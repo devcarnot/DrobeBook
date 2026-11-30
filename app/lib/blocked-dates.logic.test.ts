@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  defaultBlockedDayMessage,
   formatWeekdayMask,
+  hireBlockedReasonForDeliveryDate,
   hireWindowBlockedByRule,
   isDateBlockedByRule,
   weekdayBit,
@@ -115,5 +117,31 @@ describe("blocked-dates.logic", () => {
 
   it("formats weekday mask for admin display", () => {
     expect(formatWeekdayMask(weekdayBit(0) | weekdayBit(6))).toBe("Sunday, Saturday");
+  });
+
+  it("prefers merchant reason over default weekly post message", () => {
+    const rule = {
+      blockKind: "weekly" as const,
+      startDate: new Date("1970-01-01T12:00:00.000Z"),
+      endDate: new Date("2099-12-31T12:00:00.000Z"),
+      weekdayMask: weekdayBit(0) | weekdayBit(6),
+      appliesToHire: true,
+      appliesToTryOn: false,
+      appliesToPost: true,
+      appliesToPickup: false,
+      productId: null,
+      variantId: null,
+      reason: "Closed for public holiday — try pickup instead.",
+    };
+
+    expect(defaultBlockedDayMessage(rule, "post")).toBe(
+      "Closed for public holiday — try pickup instead.",
+    );
+
+    const saturday = new Date("2026-12-05T12:00:00.000Z");
+    const returnDate = new Date("2026-12-08T12:00:00.000Z");
+    expect(
+      hireBlockedReasonForDeliveryDate(saturday, returnDate, rule, "post"),
+    ).toBe("Closed for public holiday — try pickup instead.");
   });
 });
