@@ -207,41 +207,46 @@
   }
 
   .gk-drobe-search__fields {
-    flex: 0 0 auto;
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
     flex-wrap: nowrap;
     justify-content: center;
     align-items: stretch;
-    gap: 0.75rem;
+    gap: 1rem;
     margin-inline: auto;
+    box-sizing: border-box;
   }
 
   .gk-drobe-search__field-box--date {
-    flex: 0 0 auto;
-    width: 11.25rem;
-    min-width: 11.25rem;
+    flex: 1 1 0;
+    width: auto;
+    min-width: 12.75rem;
     max-width: none;
-    padding: 0.65rem 0.85rem;
+    padding: 0.7rem 1rem;
   }
 
   .gk-drobe-search__field-box--size {
-    flex: 0 0 auto;
-    width: 10.5rem;
-    min-width: 10.5rem;
+    flex: 1 1 0;
+    width: auto;
+    min-width: 11.5rem;
     max-width: none;
-    padding: 0.65rem 0.85rem;
+    padding: 0.7rem 1rem;
   }
 
   .gk-drobe-search__field-box--duration {
-    flex: 0 0 auto;
-    width: 9.25rem;
-    min-width: 9.25rem;
+    flex: 1 1 0;
+    width: auto;
+    min-width: 10.5rem;
     max-width: none;
-    padding: 0.65rem 0.85rem;
+    padding: 0.7rem 1rem;
   }
 
   .gk-drobe-search__field-box--date .gk-drobe-search__field-input[type="date"] {
     font-size: 0.9375em;
     text-align: center;
+    width: 100%;
+    min-width: 9.75rem;
   }
 
   .gk-drobe-search__field-box--date .gk-drobe-search__field-label,
@@ -269,7 +274,7 @@
 @media (min-width: 1150px) {
   .gk-drobe-search__panel-row {
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: minmax(18rem, auto) minmax(0, 1fr) auto;
     align-items: center;
     column-gap: 1.25rem;
     row-gap: 1rem;
@@ -278,14 +283,27 @@
   .gk-drobe-search__method {
     flex: none;
     width: auto;
-    min-width: 27.5rem;
+    min-width: 30.5rem;
+    max-width: none;
     margin-inline: 0;
     justify-self: start;
   }
 
+  .gk-drobe-search__method-btn {
+    overflow: visible;
+    text-overflow: clip;
+  }
+
   .gk-drobe-search__fields {
-    justify-self: center;
+    width: 100%;
+    max-width: 100%;
+    justify-self: stretch;
     margin-inline: 0;
+    gap: 1.15rem;
+  }
+
+  .gk-drobe-search__field-box--date {
+    min-width: 13.5rem;
   }
 
   .gk-drobe-search__submit {
