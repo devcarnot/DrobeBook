@@ -107,18 +107,22 @@
 .gk-drobe-search__method {
   display: inline-flex;
   flex-direction: row;
-  align-items: center;
-  gap: 0.2rem;
-  padding: 0.28rem;
+  align-items: stretch;
+  gap: 0.25rem;
+  padding: 0.35rem 0.4rem;
   background: #ebe4da;
   border-radius: 999px;
-  flex-shrink: 0;
+  flex: 0 1 auto;
+  min-width: min(100%, 20.5rem);
+  max-width: 100%;
 }
 
 .gk-drobe-search__method-btn {
   border: 0;
   margin: 0;
-  padding: 0.7rem 1.2rem;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0.8rem 1.55rem;
   font: inherit;
   font-size: 0.9375em;
   font-weight: 600;
@@ -165,6 +169,11 @@
   min-width: 0;
 }
 
+.gk-drobe-search__field-box--size {
+  flex: 1 1 9.5rem;
+  min-width: 9.25rem;
+}
+
 .gk-drobe-search__field-label {
   font-size: 0.9375em;
   font-weight: 400;
@@ -193,10 +202,33 @@
   color-scheme: light;
 }
 
-select.gk-drobe-search__field-input {
+select.gk-drobe-search__field-input,
+.gk-drobe-search__field-input--select {
   appearance: none;
   -webkit-appearance: none;
   cursor: pointer;
+  width: 100%;
+  padding: 0.2rem 1.85rem 0.2rem 0.45rem;
+  margin: 0;
+  border: 0;
+  box-sizing: border-box;
+  background-color: transparent;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    calc(100% - 1.05rem) calc(50% + 0.1rem),
+    calc(100% - 0.8rem) calc(50% + 0.1rem);
+  background-size:
+    0.35rem 0.35rem,
+    0.35rem 0.35rem;
+  background-repeat: no-repeat;
+}
+
+select.gk-drobe-search__field-input option {
+  padding: 0.45rem 0.75rem;
+  font-weight: 500;
+  color: #1a1a1a;
+  background: #ffffff;
 }
 
 .gk-drobe-search__submit {

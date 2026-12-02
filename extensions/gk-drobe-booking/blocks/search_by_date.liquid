@@ -44,10 +44,9 @@
                   required
                 >
               </label>
-              <label class="gk-drobe-search__field-box">
+              <label class="gk-drobe-search__field-box gk-drobe-search__field-box--size">
                 <span class="gk-drobe-search__field-label">{{ 'search.size_label' | t }}</span>
-                <select class="gk-drobe-search__field-input" name="size" id="gk-search-size" required>
-                  <option value="__all__" selected>{{ 'search.all_sizes' | t }}</option>
+                <select class="gk-drobe-search__field-input gk-drobe-search__field-input--select" name="size" id="gk-search-size" required>
                   <option value="">{{ 'search.size_placeholder' | t }}</option>
                   {% assign size_values = block.settings.sizes | split: ',' %}
                   {% for size in size_values %}
@@ -56,11 +55,12 @@
                       <option value="{{ trimmed }}">{{ trimmed }}</option>
                     {% endif %}
                   {% endfor %}
+                  <option value="__all__" selected>{{ 'search.all_sizes' | t }}</option>
                 </select>
               </label>
               <label class="gk-drobe-search__field-box">
                 <span class="gk-drobe-search__field-label">{{ 'search.duration_label' | t }}</span>
-                <select class="gk-drobe-search__field-input" name="durationDays" data-gk-filter-duration>
+                <select class="gk-drobe-search__field-input gk-drobe-search__field-input--select" name="durationDays" data-gk-filter-duration>
                   <option value="4">4 Days</option>
                   <option value="8">8 Days</option>
                 </select>

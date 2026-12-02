@@ -519,11 +519,6 @@
 
       this.sizeSelect.innerHTML = "";
 
-      const allOption = document.createElement("option");
-      allOption.value = "__all__";
-      allOption.textContent = config.allSizesLabel || "All sizes";
-      this.sizeSelect.appendChild(allOption);
-
       const placeholder = document.createElement("option");
       placeholder.value = "";
       placeholder.textContent = config.sizePlaceholder || "Select size";
@@ -535,6 +530,11 @@
         option.textContent = size;
         this.sizeSelect.appendChild(option);
       });
+
+      const allOption = document.createElement("option");
+      allOption.value = "__all__";
+      allOption.textContent = config.allSizesLabel || "All sizes";
+      this.sizeSelect.appendChild(allOption);
 
       if (selectedValue === "__all__" || isAllSizes(selectedValue)) {
         this.sizeSelect.value = "__all__";
