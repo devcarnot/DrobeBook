@@ -168,6 +168,26 @@ export default function SearchSettingsPage() {
                       updateDraft("formButtonLabel", event.currentTarget.value)
                     }
                   />
+                  <ResponsiveGrid layout="2">
+                    <s-text-field
+                      label="Express delivery label"
+                      name="deliveryExpressLabel"
+                      value={draft.deliveryExpressLabel}
+                      onChange={(event) =>
+                        updateDraft("deliveryExpressLabel", event.currentTarget.value)
+                      }
+                      details="Toggle pill on the search form (post delivery)."
+                    />
+                    <s-text-field
+                      label="Studio pickup label"
+                      name="deliveryStudioLabel"
+                      value={draft.deliveryStudioLabel}
+                      onChange={(event) =>
+                        updateDraft("deliveryStudioLabel", event.currentTarget.value)
+                      }
+                      details='Shorten if needed, e.g. "Studio pickup".'
+                    />
+                  </ResponsiveGrid>
                   <s-text-field
                     label="Results page URL"
                     name="resultsPageUrl"

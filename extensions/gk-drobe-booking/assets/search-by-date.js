@@ -524,6 +524,18 @@
       if (submitButton && config.formButtonLabel) {
         submitButton.textContent = config.formButtonLabel;
       }
+      const expressDeliveryBtn = this.deliveryToggle?.querySelector(
+        '[data-delivery-value="post"]',
+      );
+      const studioDeliveryBtn = this.deliveryToggle?.querySelector(
+        '[data-delivery-value="pickup"]',
+      );
+      if (expressDeliveryBtn && config.deliveryExpressLabel) {
+        expressDeliveryBtn.textContent = config.deliveryExpressLabel;
+      }
+      if (studioDeliveryBtn && config.deliveryStudioLabel) {
+        studioDeliveryBtn.textContent = config.deliveryStudioLabel;
+      }
       if (eventDateLabel && config.eventDateLabel) {
         eventDateLabel.textContent = config.eventDateLabel;
       }

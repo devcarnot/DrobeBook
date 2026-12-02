@@ -103,6 +103,8 @@ export type AppointmentConfig = {
 export type SearchConfig = {
   pageTitle: string;
   formButtonLabel: string;
+  deliveryExpressLabel: string;
+  deliveryStudioLabel: string;
   eventDateLabel: string;
   sizeLabel: string;
   sizePlaceholder: string;
@@ -213,6 +215,8 @@ export const DEFAULT_APPOINTMENT_CONFIG: AppointmentConfig = {
 export const DEFAULT_SEARCH_CONFIG: SearchConfig = {
   pageTitle: "Search By Date",
   formButtonLabel: "Find your dream 'Fit",
+  deliveryExpressLabel: "Express Post",
+  deliveryStudioLabel: "Sydney Studio Pickup",
   eventDateLabel: "Your event date",
   sizeLabel: "Size",
   sizePlaceholder: "Select size",
@@ -410,6 +414,14 @@ export function searchConfigFromFormData(formData: FormData): SearchConfig {
     formButtonLabel: String(
       formData.get("formButtonLabel") ?? DEFAULT_SEARCH_CONFIG.formButtonLabel,
     ),
+    deliveryExpressLabel: String(
+      formData.get("deliveryExpressLabel") ??
+        DEFAULT_SEARCH_CONFIG.deliveryExpressLabel,
+    ).trim() || DEFAULT_SEARCH_CONFIG.deliveryExpressLabel,
+    deliveryStudioLabel: String(
+      formData.get("deliveryStudioLabel") ??
+        DEFAULT_SEARCH_CONFIG.deliveryStudioLabel,
+    ).trim() || DEFAULT_SEARCH_CONFIG.deliveryStudioLabel,
     eventDateLabel: String(
       formData.get("eventDateLabel") ?? DEFAULT_SEARCH_CONFIG.eventDateLabel,
     ),
