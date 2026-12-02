@@ -112,9 +112,11 @@
   padding: 0.35rem 0.4rem;
   background: #ebe4da;
   border-radius: 999px;
-  flex: 0 1 auto;
-  min-width: min(100%, 20.5rem);
+  flex: 0 0 auto;
+  flex-shrink: 0;
+  min-width: min(100%, 29rem);
   max-width: 100%;
+  box-sizing: border-box;
 }
 
 .gk-drobe-search__method-btn {
@@ -122,7 +124,8 @@
   margin: 0;
   flex: 1 1 0;
   min-width: 0;
-  padding: 0.8rem 1.55rem;
+  max-width: 100%;
+  padding: 0.75rem 1.1rem;
   font: inherit;
   font-size: 0.9375em;
   font-weight: 600;
@@ -132,6 +135,8 @@
   border-radius: 999px;
   cursor: pointer;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   transition:
     background 140ms ease,
     color 140ms ease,
@@ -172,6 +177,67 @@
 .gk-drobe-search__field-box--size {
   flex: 1 1 9.5rem;
   min-width: 9.25rem;
+}
+
+@media (min-width: 901px) {
+  .gk-drobe-search__method-btn {
+    font-size: 0.875em;
+    padding: 0.7rem 0.95rem;
+  }
+
+  .gk-drobe-search__method {
+    min-width: min(100%, 27.5rem);
+  }
+
+  .gk-drobe-search__fields {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: 0.65rem;
+  }
+
+  .gk-drobe-search__field-box--date {
+    flex: 0 1 8.5rem;
+    max-width: 9rem;
+    padding: 0.6rem 0.7rem;
+  }
+
+  .gk-drobe-search__field-box--size {
+    flex: 0 1 7.25rem;
+    min-width: 6.25rem;
+    max-width: 8rem;
+    padding: 0.6rem 0.65rem;
+  }
+
+  .gk-drobe-search__field-box--duration {
+    flex: 0 1 6.5rem;
+    max-width: 7.25rem;
+    padding: 0.6rem 0.65rem;
+  }
+
+  .gk-drobe-search__field-box--date .gk-drobe-search__field-input[type="date"] {
+    font-size: 0.9375em;
+  }
+
+  .gk-drobe-search__field-box--date .gk-drobe-search__field-label,
+  .gk-drobe-search__field-box--size .gk-drobe-search__field-label,
+  .gk-drobe-search__field-box--duration .gk-drobe-search__field-label {
+    font-size: 0.875em;
+  }
+
+  select.gk-drobe-search__field-input,
+  .gk-drobe-search__field-input--select {
+    padding-right: 1.65rem;
+    font-size: 0.9375em;
+  }
+}
+
+@media (min-width: 1060px) {
+  .gk-drobe-search__panel-row {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
 }
 
 .gk-drobe-search__field-label {
