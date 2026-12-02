@@ -120,7 +120,6 @@
       pink: "#e8a4b8",
       green: "#2f5d42",
       blue: "#2d5b9e",
-      white: "#f4f2ee",
       gold: "#c9a227",
       silver: "#b8bcc4",
       grey: "#8a8680",
