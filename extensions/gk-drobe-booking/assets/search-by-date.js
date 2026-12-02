@@ -55,6 +55,24 @@
     return { deliveryIso, returnIso, eventIso };
   }
 
+  function normalizeSizeToken(value) {
+    return String(value ?? "")
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, " ");
+  }
+
+  function sizesMatch(preferred, variantSize) {
+    const a = normalizeSizeToken(preferred);
+    const b = normalizeSizeToken(variantSize);
+    if (!a || !b) return false;
+    if (a === b) return true;
+    const stripAu = (token) => token.replace(/^au\s*/, "");
+    if (stripAu(a) === stripAu(b)) return true;
+    if (stripAu(a) === b || a === stripAu(b)) return true;
+    return false;
+  }
+
   function formatPriceAud(priceFrom) {
     const raw = String(priceFrom || "").trim();
     if (!raw) return "From —";
@@ -893,7 +911,9 @@
           ? true
           : activeSizes.length === 0
             ? false
-            : productSizes.some((size) => activeSizes.includes(size));
+            : productSizes.some((size) =>
+                activeSizes.some((active) => sizesMatch(active, size)),
+              );
         const designerOk =
           activeDesigners.length === 0 ||
           activeDesigners.includes(String(product.vendor));

@@ -10,6 +10,7 @@ import prisma from "../../db.server";
 import {
   evaluateProductAvailability,
   loadShopAvailabilityData,
+  parseHireDuration,
   parseIsoDate,
 } from "../booking/availability.server";
 import {
@@ -82,8 +83,28 @@ function deliveryDateFromEventDate(eventDate: Date): Date {
   return addDays(toDateOnly(eventDate), -1);
 }
 
-function normalizeSize(value: string): string {
-  return value.trim().toLowerCase();
+function normalizeSizeToken(value: string): string {
+  return value.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+/** Match storefront search size with variant Size option (e.g. AU 6 ↔ 6, M ↔ m). */
+export function sizesMatch(preferred: string, variantSize: string): boolean {
+  const a = normalizeSizeToken(preferred);
+  const b = normalizeSizeToken(variantSize);
+  if (!a || !b) {
+    return false;
+  }
+  if (a === b) {
+    return true;
+  }
+  const stripAu = (token: string) => token.replace(/^au\s*/, "");
+  if (stripAu(a) === stripAu(b)) {
+    return true;
+  }
+  if (stripAu(a) === b || a === stripAu(b)) {
+    return true;
+  }
+  return false;
 }
 
 export function resolveSearchPreferredSize<T>(
@@ -95,11 +116,118 @@ export function resolveSearchPreferredSize<T>(
     return null;
   }
   for (const [size, entry] of availableBySize) {
-    if (normalizeSize(size) === normalizeSize(preferred)) {
+    if (sizesMatch(preferred, size)) {
       return entry;
     }
   }
   return null;
+}
+
+function extractVariantDurationDays(variant: ShopifyVariantNode): number | null {
+  const option = variant.selectedOptions.find((entry) =>
+    /duration/i.test(entry.name),
+  );
+  if (!option?.value?.trim()) {
+    return null;
+  }
+  const parsed = parseHireDuration(option.value.trim());
+  return parsed ?? null;
+}
+
+function variantMatchesDuration(
+  variant: ShopifyVariantNode,
+  durationDays: HireDurationDays,
+): boolean {
+  const variantDays = extractVariantDurationDays(variant);
+  if (variantDays == null) {
+    return true;
+  }
+  return variantDays === durationDays;
+}
+
+const SEARCH_PRODUCT_NODES_QUERY = `#graphql
+  query SearchRentalProductsByIds($ids: [ID!]!) {
+    nodes(ids: $ids) {
+      ... on Product {
+        id
+        title
+        handle
+        vendor
+        productType
+        featuredImage {
+          url
+        }
+        options {
+          name
+          values
+        }
+        variants(first: 100) {
+          nodes {
+            id
+            title
+            availableForSale
+            price
+            selectedOptions {
+              name
+              value
+            }
+          }
+        }
+      }
+    }
+  }
+`;
+
+const COLLECTION_PRODUCT_IDS_QUERY = `#graphql
+  query SearchCollectionProductIds($handle: String!) {
+    collection(handle: $handle) {
+      products(first: 250) {
+        nodes {
+          id
+        }
+      }
+    }
+  }
+`;
+
+async function fetchCollectionProductIds(
+  admin: { graphql: (query: string, options?: { variables?: Record<string, unknown> }) => Promise<Response> },
+  handle: string,
+): Promise<Set<string>> {
+  const response = await admin.graphql(COLLECTION_PRODUCT_IDS_QUERY, {
+    variables: { handle },
+  });
+  const payload = await response.json();
+  const nodes = payload.data?.collection?.products?.nodes ?? [];
+  return new Set(
+    nodes.map((row: { id: string }) => extractNumericId(row.id)),
+  );
+}
+
+async function fetchShopifyProductsByIds(
+  admin: { graphql: (query: string, options?: { variables?: Record<string, unknown> }) => Promise<Response> },
+  productIds: string[],
+): Promise<ShopifyProductNode[]> {
+  const products: ShopifyProductNode[] = [];
+  const chunkSize = 50;
+
+  for (let index = 0; index < productIds.length; index += chunkSize) {
+    const chunk = productIds.slice(index, index + chunkSize);
+    const gids = chunk.map((id) => `gid://shopify/Product/${id}`);
+    const response = await admin.graphql(SEARCH_PRODUCT_NODES_QUERY, {
+      variables: { ids: gids },
+    });
+    const payload = await response.json();
+    const nodes = payload.data?.nodes ?? [];
+
+    for (const node of nodes) {
+      if (node?.id && node?.variants) {
+        products.push(node as ShopifyProductNode);
+      }
+    }
+  }
+
+  return products;
 }
 
 async function loadRentalEnabledProductIds(shop: string): Promise<Set<string>> {
@@ -242,95 +370,33 @@ export async function searchProductsByDate(
     loadInventoryQuantityByVariant(params.shop),
   ]);
 
-  const query =
-    params.collectionHandle && params.collectionHandle !== "all"
-      ? `#graphql
-    query SearchCollectionProducts($handle: String!) {
-      collection(handle: $handle) {
-        products(first: 100) {
-          nodes {
-            id
-            title
-            handle
-            vendor
-            productType
-            featuredImage {
-              url
-            }
-            options {
-              name
-              values
-            }
-            variants(first: 50) {
-              nodes {
-                id
-                title
-                availableForSale
-                price
-                selectedOptions {
-                  name
-                  value
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  `
-      : `#graphql
-    query SearchAllProducts {
-      products(first: 100) {
-        nodes {
-          id
-          title
-          handle
-          vendor
-          productType
-          featuredImage {
-            url
-          }
-          options {
-            name
-            values
-          }
-          variants(first: 50) {
-            nodes {
-              id
-              title
-              availableForSale
-              price
-              selectedOptions {
-                name
-                value
-              }
-            }
-          }
-        }
-      }
-    }
-  `;
+  let productIds = [...rentalProductIds];
+  const collectionHandle = params.collectionHandle?.trim();
+  if (collectionHandle && collectionHandle !== "all") {
+    const inCollection = await fetchCollectionProductIds(admin, collectionHandle);
+    productIds = productIds.filter((id) => inCollection.has(id));
+  }
 
-  const response =
-    params.collectionHandle && params.collectionHandle !== "all"
-      ? await admin.graphql(query, {
-          variables: { handle: params.collectionHandle },
-        })
-      : await admin.graphql(query);
-  const payload = await response.json();
-  const products =
-    payload.data?.collection?.products?.nodes ??
-    payload.data?.products?.nodes ??
-    ([] as ShopifyProductNode[]);
+  if (productIds.length === 0) {
+    return {
+      eventDate: formatDateIso(eventDate),
+      deliveryDate: formatDateIso(deliveryDate),
+      returnDate: formatDateIso(returnDate),
+      durationDays: params.durationDays,
+      size: params.size?.trim() || "",
+      availableSizes: [],
+      products: [],
+      total: 0,
+    };
+  }
+
+  const products = await fetchShopifyProductsByIds(admin, productIds);
 
   const results: SearchProductResult[] = [];
   const preferredSize = params.size?.trim() || "";
 
   for (const product of products) {
     const productId = extractNumericId(product.id);
-    if (!rentalProductIds.has(productId)) {
-      continue;
-    }
 
     const availableBySize = new Map<
       string,
@@ -346,6 +412,10 @@ export async function searchProductsByDate(
         normalizeSelectedOption(row),
       );
       if (!isCustomerFacingHireVariant(normalizedOptions)) {
+        continue;
+      }
+
+      if (!variantMatchesDuration(variant, params.durationDays)) {
         continue;
       }
 

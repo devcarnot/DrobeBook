@@ -216,7 +216,7 @@ export const DEFAULT_SEARCH_CONFIG: SearchConfig = {
   eventDateLabel: "Your event date",
   sizeLabel: "Size",
   sizePlaceholder: "Select size",
-  sizeOptions: "4,6,8,10,12,14",
+  sizeOptions: "S,M,L,6,8,10,12,14",
   refineSearchLabel: "Search",
   emptyResultsLabel: "No gowns found for these dates and size.",
   loadingLabel: "Searching available gowns…",

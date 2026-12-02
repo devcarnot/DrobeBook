@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveSearchPreferredSize } from "./search-by-date.server";
+import { resolveSearchPreferredSize, sizesMatch } from "./search-by-date.server";
+
+describe("sizesMatch", () => {
+  it("matches numeric and AU-prefixed sizes", () => {
+    expect(sizesMatch("AU 6", "6")).toBe(true);
+    expect(sizesMatch("6", "AU 6")).toBe(true);
+    expect(sizesMatch("M", "m")).toBe(true);
+    expect(sizesMatch("L", "S")).toBe(false);
+  });
+});
 
 describe("resolveSearchPreferredSize", () => {
   it("returns the entry when size matches (case-insensitive)", () => {
@@ -9,6 +18,12 @@ describe("resolveSearchPreferredSize", () => {
       ["AU 8", { id: "b" }],
     ]);
     expect(resolveSearchPreferredSize("au 6", map)?.id).toBe("a");
+    expect(resolveSearchPreferredSize("6", map)?.id).toBe("a");
+  });
+
+  it("matches letter sizes on variants", () => {
+    const map = new Map([["M", { id: "m" }]]);
+    expect(resolveSearchPreferredSize("m", map)?.id).toBe("m");
   });
 
   it("returns null when preferred size is not available", () => {
