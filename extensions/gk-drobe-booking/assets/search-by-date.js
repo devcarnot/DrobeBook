@@ -82,6 +82,52 @@
     return false;
   }
 
+  function formatReserveDay(iso) {
+    if (!iso) return "";
+    const date = new Date(`${iso}T12:00:00.000Z`);
+    return date.toLocaleDateString("en-AU", {
+      day: "numeric",
+      month: "short",
+      timeZone: "UTC",
+    });
+  }
+
+  function formatSizesRange(sizes) {
+    if (!sizes?.length) return "—";
+    const list = sizes.map(String);
+    const numeric = list
+      .filter((entry) => /^\d+$/.test(entry))
+      .map(Number)
+      .sort((a, b) => a - b);
+    if (numeric.length >= 2) {
+      return `AU ${numeric[0]}–${numeric[numeric.length - 1]}`;
+    }
+    if (numeric.length === 1) {
+      return `AU ${numeric[0]}`;
+    }
+    return list.join(", ");
+  }
+
+  function colourSwatchCss(name) {
+    const token = String(name || "").trim().toLowerCase();
+    const map = {
+      navy: "#1c2d4a",
+      black: "#1a1a1a",
+      white: "#f4f2ee",
+      beige: "#d4c4ab",
+      nude: "#e3c6a8",
+      red: "#9b1f2e",
+      pink: "#e8a4b8",
+      green: "#2f5d42",
+      blue: "#3d5a80",
+      gold: "#c9a227",
+      silver: "#b8bcc4",
+      grey: "#8a8680",
+      gray: "#8a8680",
+    };
+    return map[token] || "#c8c4bc";
+  }
+
   function formatPriceAud(priceFrom) {
     const raw = String(priceFrom || "").trim();
     if (!raw) return "From —";
@@ -1031,7 +1077,11 @@
       const eventLabel = params.eventDate
         ? formatShortDate(params.eventDate)
         : "";
+      const reserveLabel = params.eventDate
+        ? formatReserveDay(params.eventDate)
+        : "";
       const hireDays = params.durationDays || "4";
+      const isPickup = params.deliveryMethod === "pickup";
 
       sorted.forEach((product) => {
         const link = document.createElement("a");
@@ -1055,16 +1105,14 @@
         const media = document.createElement("div");
         media.className = "gk-drobe-search__card-media";
 
-        if (eventLabel) {
-          const badge = document.createElement("span");
-          badge.className = "gk-drobe-search__card-badge";
-          const dot = document.createElement("span");
-          dot.className = "gk-drobe-search__card-badge-dot";
-          dot.setAttribute("aria-hidden", "true");
-          badge.appendChild(dot);
-          badge.appendChild(document.createTextNode(`Available · ${eventLabel}`));
-          media.appendChild(badge);
-        }
+        const badge = document.createElement("span");
+        badge.className = "gk-drobe-search__card-badge";
+        badge.textContent = isPickup
+          ? "Studio Try-On"
+          : eventLabel
+            ? `Available · ${eventLabel}`
+            : "Available";
+        media.appendChild(badge);
 
         const wish = document.createElement("button");
         wish.type = "button";
@@ -1091,19 +1139,33 @@
           media.appendChild(img);
         }
 
+        const overlay = document.createElement("div");
+        overlay.className = "gk-drobe-search__card-overlay";
+        const reserve = document.createElement("span");
+        reserve.className = "gk-drobe-search__card-reserve";
+        if (reserveLabel) {
+          reserve.innerHTML =
+            '<span class="gk-drobe-search__card-reserve-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 11h16"/></svg></span>' +
+            ` Reserve for ${reserveLabel}`;
+        } else {
+          reserve.textContent = "Quick book";
+        }
+        const quickView = document.createElement("span");
+        quickView.className = "gk-drobe-search__card-quickview";
+        quickView.textContent = "Quick View";
+        overlay.appendChild(reserve);
+        overlay.appendChild(quickView);
+        media.appendChild(overlay);
+
         const body = document.createElement("div");
         body.className = "gk-drobe-search__card-body";
 
-        const designer = document.createElement("p");
-        designer.className = "gk-drobe-search__card-designer";
-        designer.textContent = (product.vendor || "Designer").toUpperCase();
+        const head = document.createElement("div");
+        head.className = "gk-drobe-search__card-head";
 
         const title = document.createElement("h3");
         title.className = "gk-drobe-search__card-title";
         title.textContent = product.title;
-
-        const footer = document.createElement("div");
-        footer.className = "gk-drobe-search__card-footer";
 
         const pricing = document.createElement("div");
         pricing.className = "gk-drobe-search__card-pricing";
@@ -1112,33 +1174,41 @@
         price.textContent = formatPriceAud(product.priceFrom);
         const hire = document.createElement("p");
         hire.className = "gk-drobe-search__card-hire";
-        hire.textContent = `${hireDays}-day hire`;
+        hire.textContent = `/ ${hireDays} days`;
         pricing.appendChild(price);
         pricing.appendChild(hire);
 
-        const sizesWrap = document.createElement("div");
-        sizesWrap.className = "gk-drobe-search__card-sizes";
+        head.appendChild(title);
+        head.appendChild(pricing);
+
         const sizes = product.availableSizes?.length
           ? product.availableSizes
           : [product.availableSize];
-        sizes.slice(0, 5).forEach((size) => {
-          const chip = document.createElement("span");
-          chip.className = "gk-drobe-search__card-size";
-          chip.textContent = String(size);
-          sizesWrap.appendChild(chip);
-        });
+        const meta = document.createElement("p");
+        meta.className = "gk-drobe-search__card-meta";
+        meta.textContent = `${product.vendor || "Designer"} · Sizes ${formatSizesRange(sizes)}`;
 
-        const quick = document.createElement("span");
-        quick.className = "gk-drobe-search__card-quick";
-        quick.textContent = "Quick book";
+        body.appendChild(head);
+        body.appendChild(meta);
 
-        footer.appendChild(pricing);
-        footer.appendChild(sizesWrap);
-        footer.appendChild(quick);
-
-        body.appendChild(designer);
-        body.appendChild(title);
-        body.appendChild(footer);
+        const colours = product.colours?.length
+          ? product.colours
+          : product.colour
+            ? [product.colour]
+            : [];
+        if (colours.length > 0) {
+          const swatches = document.createElement("div");
+          swatches.className = "gk-drobe-search__card-swatches";
+          colours.slice(0, 6).forEach((colour) => {
+            const dot = document.createElement("span");
+            dot.className = "gk-drobe-search__card-swatch";
+            dot.style.backgroundColor = colourSwatchCss(colour);
+            dot.title = String(colour);
+            dot.setAttribute("aria-label", String(colour));
+            swatches.appendChild(dot);
+          });
+          body.appendChild(swatches);
+        }
 
         link.appendChild(media);
         link.appendChild(body);
