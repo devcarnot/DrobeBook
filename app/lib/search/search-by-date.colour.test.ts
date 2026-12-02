@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { extractProductColour } from "./search-by-date.server";
+import {
+  extractColoursFromColorPatternMetafield,
+  extractProductColour,
+  mergeProductColours,
+} from "./search-by-date.server";
 
 describe("extractProductColour", () => {
   it("reads Color from the matched variant", () => {
@@ -43,5 +47,59 @@ describe("extractProductColour", () => {
       },
     );
     expect(colour).toBeNull();
+  });
+});
+
+describe("extractColoursFromColorPatternMetafield", () => {
+  it("reads colour labels from taxonomy metaobject references", () => {
+    const colours = extractColoursFromColorPatternMetafield({
+      type: "list.metaobject_reference",
+      references: {
+        nodes: [
+          {
+            displayName: "Blue",
+            fields: [
+              { key: "label", value: "Blue" },
+              { key: "color", value: "#005BD3" },
+            ],
+          },
+          {
+            displayName: "White",
+            fields: [{ key: "label", value: "White" }],
+          },
+        ],
+      },
+    });
+    expect(colours).toEqual(["Blue", "White"]);
+  });
+
+  it("reads jsonValue colour labels when storefront uses array of objects", () => {
+    const colours = extractColoursFromColorPatternMetafield({
+      jsonValue: [
+        { label: "Blue", color: "#005BD3" },
+        { label: "White", color: "#FFFFFF" },
+      ],
+    });
+    expect(colours).toEqual(["Blue", "White"]);
+  });
+});
+
+describe("mergeProductColours", () => {
+  it("merges variant, option, and category metafield colours", () => {
+    const colours = mergeProductColours({
+      product: {
+        options: [{ name: "Size", values: ["6", "8"] }],
+        colorPatternMetafield: {
+          references: {
+            nodes: [
+              { displayName: "Blue", fields: [{ key: "label", value: "Blue" }] },
+              { displayName: "White", fields: [{ key: "label", value: "White" }] },
+            ],
+          },
+        },
+      },
+      variantColours: [],
+    });
+    expect(colours).toEqual(["Blue", "White"]);
   });
 });

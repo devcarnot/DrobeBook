@@ -68,6 +68,7 @@ type ShopifyProductNode = {
   productType: string | null;
   featuredImage: { url: string } | null;
   options: Array<{ name: string; values: string[] }>;
+  colorPatternMetafield?: ColorPatternMetafieldNode | null;
   variants: {
     nodes: Array<{
       id: string;
@@ -80,6 +81,18 @@ type ShopifyProductNode = {
 };
 
 type ShopifyVariantNode = ShopifyProductNode["variants"]["nodes"][number];
+
+type ColorPatternMetafieldNode = {
+  type?: string;
+  jsonValue?: unknown;
+  value?: string | null;
+  references?: {
+    nodes?: Array<{
+      displayName?: string | null;
+      fields?: Array<{ key: string; value?: string | null }>;
+    } | null> | null;
+  } | null;
+};
 
 function deliveryDateFromEventDate(eventDate: Date): Date {
   return addDays(toDateOnly(eventDate), -1);
@@ -172,6 +185,22 @@ const SEARCH_PRODUCT_NODES_QUERY = `#graphql
         options {
           name
           values
+        }
+        colorPatternMetafield: metafield(namespace: "shopify", key: "color-pattern") {
+          type
+          jsonValue
+          value
+          references(first: 20) {
+            nodes {
+              ... on Metaobject {
+                displayName
+                fields {
+                  key
+                  value
+                }
+              }
+            }
+          }
         }
         variants(first: 100) {
           nodes {
@@ -325,6 +354,97 @@ export function extractProductColour(
   }
 
   return null;
+}
+
+/** All values on a Color/Colour product option (when the product is not sized by colour). */
+export function extractProductOptionColours(
+  product: Pick<ShopifyProductNode, "options">,
+): string[] {
+  const colourOption = product.options.find((option) =>
+    isColourOptionName(option.name),
+  );
+  return (colourOption?.values ?? [])
+    .map((value) => value.trim())
+    .filter(Boolean);
+}
+
+type ColorPatternMetaobjectNode = {
+  displayName?: string | null;
+  fields?: Array<{ key: string; value?: string | null }>;
+};
+
+function readMetaobjectColourLabel(node: ColorPatternMetaobjectNode | null): string | null {
+  if (!node || typeof node !== "object") return null;
+  const fields = node.fields ?? [];
+  for (const key of ["label", "name", "color", "colour"]) {
+    const match = fields.find((field) => field.key === key);
+    if (match?.value?.trim()) {
+      return match.value.trim();
+    }
+  }
+  return node.displayName?.trim() || null;
+}
+
+/** Shopify standard category metafield: shopify.color-pattern (taxonomy colours). */
+export function extractColoursFromColorPatternMetafield(
+  metafield: ColorPatternMetafieldNode | null | undefined,
+): string[] {
+  if (!metafield) return [];
+
+  const fromReferences = (metafield.references?.nodes ?? [])
+    .map((node) => readMetaobjectColourLabel(node))
+    .filter((value): value is string => Boolean(value?.trim()));
+
+  if (fromReferences.length > 0) {
+    return [...new Set(fromReferences)];
+  }
+
+  const json = metafield.jsonValue;
+  if (Array.isArray(json)) {
+    const labels = json
+      .map((entry) => {
+        if (typeof entry === "string") return entry.trim();
+        if (entry && typeof entry === "object") {
+          const row = entry as Record<string, unknown>;
+          return String(row.label ?? row.name ?? row.color ?? row.colour ?? "").trim();
+        }
+        return "";
+      })
+      .filter(Boolean);
+    if (labels.length > 0) return [...new Set(labels)];
+  }
+
+  if (typeof json === "string" && json.trim()) {
+    return [json.trim()];
+  }
+
+  if (metafield.value?.trim()) {
+    try {
+      const parsed = JSON.parse(metafield.value) as unknown;
+      if (Array.isArray(parsed)) {
+        return extractColoursFromColorPatternMetafield({
+          ...metafield,
+          jsonValue: parsed,
+          references: null,
+        });
+      }
+    } catch {
+      // ignore non-json value (e.g. gid list without references)
+    }
+  }
+
+  return [];
+}
+
+export function mergeProductColours(input: {
+  product: Pick<ShopifyProductNode, "options" | "colorPatternMetafield">;
+  variantColours: string[];
+}): string[] {
+  const meta = extractColoursFromColorPatternMetafield(input.product.colorPatternMetafield);
+  const options = extractProductOptionColours(input.product);
+  return [...new Set([...input.variantColours, ...meta, ...options])].sort((a, b) =>
+    a.localeCompare(b),
+  );
 }
 
 function formatMoney(amount: string): string {
@@ -506,13 +626,14 @@ export async function searchProductsByDate(
     const chosenSize =
       extractVariantSize(chosen.variant) ?? availableSizes[0] ?? preferredSize;
 
-    const colours = [
+    const variantColours = [
       ...new Set(
         [...availableBySize.values()]
           .map((entry) => extractProductColour(product, entry.variant))
           .filter((value): value is string => Boolean(value?.trim())),
       ),
-    ].sort((a, b) => a.localeCompare(b));
+    ];
+    const colours = mergeProductColours({ product, variantColours });
 
     results.push({
       id: productId,
