@@ -373,21 +373,130 @@ type ColorPatternMetaobjectNode = {
   fields?: Array<{ key: string; value?: string | null }>;
 };
 
+export function isShopifyGid(value: string): boolean {
+  return /^gid:\/\/shopify\//i.test(value.trim());
+}
+
 function readMetaobjectColourLabel(node: ColorPatternMetaobjectNode | null): string | null {
   if (!node || typeof node !== "object") return null;
   const fields = node.fields ?? [];
-  for (const key of ["label", "name", "color", "colour"]) {
+  for (const key of ["label", "name", "color_taxonomy_value", "base_color", "colour", "color"]) {
     const match = fields.find((field) => field.key === key);
-    if (match?.value?.trim()) {
-      return match.value.trim();
+    const raw = match?.value?.trim();
+    if (!raw || isShopifyGid(raw)) continue;
+    if (raw.startsWith("{")) {
+      try {
+        const parsed = JSON.parse(raw) as Record<string, unknown>;
+        const nested = parsed.label ?? parsed.name;
+        if (typeof nested === "string" && nested.trim() && !isShopifyGid(nested)) {
+          return nested.trim();
+        }
+      } catch {
+        // ignore
+      }
+    }
+    if (!/^#[\da-f]{3,8}$/i.test(raw)) {
+      return raw;
     }
   }
-  return node.displayName?.trim() || null;
+  const display = node.displayName?.trim();
+  return display && !isShopifyGid(display) ? display : null;
+}
+
+const COLOR_METAOBJECT_NODES_QUERY = `#graphql
+  query ColorMetaobjectLabels($ids: [ID!]!) {
+    nodes(ids: $ids) {
+      ... on Metaobject {
+        id
+        displayName
+        fields {
+          key
+          value
+        }
+      }
+    }
+  }
+`;
+
+function collectColorPatternGids(
+  metafield: ColorPatternMetafieldNode | null | undefined,
+): string[] {
+  if (!metafield) return [];
+  const gids: string[] = [];
+  const fromArray = (entries: unknown[]) => {
+    for (const entry of entries) {
+      if (typeof entry === "string" && isShopifyGid(entry)) {
+        gids.push(entry.trim());
+      }
+    }
+  };
+  if (Array.isArray(metafield.jsonValue)) {
+    fromArray(metafield.jsonValue);
+  }
+  if (metafield.value?.trim()) {
+    try {
+      const parsed = JSON.parse(metafield.value) as unknown;
+      if (Array.isArray(parsed)) {
+        fromArray(parsed);
+      }
+    } catch {
+      if (isShopifyGid(metafield.value)) {
+        gids.push(metafield.value.trim());
+      }
+    }
+  }
+  return gids;
+}
+
+async function loadColorMetaobjectLabelMap(
+  admin: { graphql: (query: string, options?: { variables?: Record<string, unknown> }) => Promise<Response> },
+  products: ShopifyProductNode[],
+): Promise<Map<string, string>> {
+  const ids = [
+    ...new Set(
+      products.flatMap((product) =>
+        collectColorPatternGids(product.colorPatternMetafield),
+      ),
+    ),
+  ];
+  const map = new Map<string, string>();
+  if (ids.length === 0) return map;
+
+  const chunkSize = 50;
+  for (let index = 0; index < ids.length; index += chunkSize) {
+    const chunk = ids.slice(index, index + chunkSize);
+    const response = await admin.graphql(COLOR_METAOBJECT_NODES_QUERY, {
+      variables: { ids: chunk },
+    });
+    const payload = await response.json();
+    const nodes = payload.data?.nodes ?? [];
+    for (const node of nodes) {
+      if (!node?.id) continue;
+      const label = readMetaobjectColourLabel(node as ColorPatternMetaobjectNode);
+      if (label) {
+        map.set(String(node.id), label);
+      }
+    }
+  }
+  return map;
 }
 
 /** Shopify standard category metafield: shopify.color-pattern (taxonomy colours). */
+function resolveColourToken(
+  raw: string,
+  gidLabelMap?: Map<string, string>,
+): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (isShopifyGid(trimmed)) {
+    return gidLabelMap?.get(trimmed) ?? null;
+  }
+  return trimmed;
+}
+
 export function extractColoursFromColorPatternMetafield(
   metafield: ColorPatternMetafieldNode | null | undefined,
+  gidLabelMap?: Map<string, string>,
 ): string[] {
   if (!metafield) return [];
 
@@ -403,33 +512,45 @@ export function extractColoursFromColorPatternMetafield(
   if (Array.isArray(json)) {
     const labels = json
       .map((entry) => {
-        if (typeof entry === "string") return entry.trim();
+        if (typeof entry === "string") {
+          return resolveColourToken(entry, gidLabelMap);
+        }
         if (entry && typeof entry === "object") {
           const row = entry as Record<string, unknown>;
-          return String(row.label ?? row.name ?? row.color ?? row.colour ?? "").trim();
+          const label = String(row.label ?? row.name ?? row.colour ?? "").trim();
+          if (label) return resolveColourToken(label, gidLabelMap);
+          const color = String(row.color ?? "").trim();
+          if (color && !/^#[\da-f]{3,8}$/i.test(color)) {
+            return resolveColourToken(color, gidLabelMap);
+          }
         }
-        return "";
+        return null;
       })
-      .filter(Boolean);
+      .filter((value): value is string => Boolean(value?.trim()));
     if (labels.length > 0) return [...new Set(labels)];
   }
 
   if (typeof json === "string" && json.trim()) {
-    return [json.trim()];
+    const resolved = resolveColourToken(json, gidLabelMap);
+    return resolved ? [resolved] : [];
   }
 
   if (metafield.value?.trim()) {
     try {
       const parsed = JSON.parse(metafield.value) as unknown;
       if (Array.isArray(parsed)) {
-        return extractColoursFromColorPatternMetafield({
-          ...metafield,
-          jsonValue: parsed,
-          references: null,
-        });
+        return extractColoursFromColorPatternMetafield(
+          {
+            ...metafield,
+            jsonValue: parsed,
+            references: null,
+          },
+          gidLabelMap,
+        );
       }
     } catch {
-      // ignore non-json value (e.g. gid list without references)
+      const resolved = resolveColourToken(metafield.value, gidLabelMap);
+      if (resolved) return [resolved];
     }
   }
 
@@ -439,10 +560,19 @@ export function extractColoursFromColorPatternMetafield(
 export function mergeProductColours(input: {
   product: Pick<ShopifyProductNode, "options" | "colorPatternMetafield">;
   variantColours: string[];
+  gidLabelMap?: Map<string, string>;
 }): string[] {
-  const meta = extractColoursFromColorPatternMetafield(input.product.colorPatternMetafield);
-  const options = extractProductOptionColours(input.product);
-  return [...new Set([...input.variantColours, ...meta, ...options])].sort((a, b) =>
+  const meta = extractColoursFromColorPatternMetafield(
+    input.product.colorPatternMetafield,
+    input.gidLabelMap,
+  );
+  const options = extractProductOptionColours(input.product)
+    .map((value) => resolveColourToken(value, input.gidLabelMap))
+    .filter((value): value is string => Boolean(value));
+  const variants = input.variantColours
+    .map((value) => resolveColourToken(value, input.gidLabelMap))
+    .filter((value): value is string => Boolean(value));
+  return [...new Set([...variants, ...meta, ...options])].sort((a, b) =>
     a.localeCompare(b),
   );
 }
@@ -523,6 +653,7 @@ export async function searchProductsByDate(
   }
 
   const products = await fetchShopifyProductsByIds(admin, productIds);
+  const colourGidLabelMap = await loadColorMetaobjectLabelMap(admin, products);
 
   const results: SearchProductResult[] = [];
   const preferredSize = params.size?.trim() || "";
@@ -633,7 +764,11 @@ export async function searchProductsByDate(
           .filter((value): value is string => Boolean(value?.trim())),
       ),
     ];
-    const colours = mergeProductColours({ product, variantColours });
+    const colours = mergeProductColours({
+      product,
+      variantColours,
+      gidLabelMap: colourGidLabelMap,
+    });
 
     results.push({
       id: productId,

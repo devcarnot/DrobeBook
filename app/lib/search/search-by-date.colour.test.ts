@@ -82,6 +82,16 @@ describe("extractColoursFromColorPatternMetafield", () => {
     });
     expect(colours).toEqual(["Blue", "White"]);
   });
+
+  it("resolves taxonomy metaobject GIDs via label map instead of showing raw GIDs", () => {
+    const gid = "gid://shopify/Metaobject/1430016365309";
+    const gidLabelMap = new Map<string, string>([[gid, "Blue"]]);
+    const colours = extractColoursFromColorPatternMetafield(
+      { jsonValue: [gid, "gid://shopify/Metaobject/999"] },
+      gidLabelMap,
+    );
+    expect(colours).toEqual(["Blue"]);
+  });
 });
 
 describe("mergeProductColours", () => {

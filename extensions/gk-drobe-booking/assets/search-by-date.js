@@ -128,14 +128,24 @@
     return map[token] || "#c8c4bc";
   }
 
+  function isShopifyGid(value) {
+    return /^gid:\/\/shopify\//i.test(String(value || "").trim());
+  }
+
+  function humanizeColour(value) {
+    const token = String(value || "").trim();
+    if (!token || isShopifyGid(token)) return null;
+    return token;
+  }
+
   function formatPriceAud(priceFrom) {
     const raw = String(priceFrom || "").trim();
-    if (!raw) return "From —";
-    if (/AUD/i.test(raw)) {
-      return raw.startsWith("From") ? raw : `From ${raw}`;
-    }
-    const numeric = raw.replace(/^\$/, "");
-    return `From $${numeric} AUD`;
+    if (!raw) return "—";
+    const money = raw.match(/\$[\d,.]+/);
+    if (money) return money[0];
+    const numeric = Number.parseFloat(raw.replace(/[^\d.]/g, ""));
+    if (!Number.isNaN(numeric)) return `$${numeric.toFixed(2)}`;
+    return raw;
   }
 
   class SearchByDate {
@@ -790,6 +800,7 @@
           }),
         ),
       ]
+        .map((colour) => humanizeColour(colour))
         .filter(Boolean)
         .sort((a, b) => String(a).localeCompare(String(b)));
       const designers = [...new Set(this.products.map((product) => product.vendor))]
@@ -1021,12 +1032,15 @@
         const designerOk =
           activeDesigners.length === 0 ||
           activeDesigners.includes(String(product.vendor));
-        const productColours =
+        const productColours = (
           product.colours?.length > 0
             ? product.colours.map(String)
             : product.colour
               ? [String(product.colour)]
-              : [];
+              : []
+        )
+          .map((colour) => humanizeColour(colour))
+          .filter(Boolean);
         const colourOk = !hasColourFilters
           ? true
           : productColours.length === 0
@@ -1191,11 +1205,14 @@
         body.appendChild(head);
         body.appendChild(meta);
 
-        const colours = product.colours?.length
+        const colours = (product.colours?.length
           ? product.colours
           : product.colour
             ? [product.colour]
-            : [];
+            : []
+        )
+          .map((colour) => humanizeColour(colour))
+          .filter(Boolean);
         if (colours.length > 0) {
           const swatches = document.createElement("div");
           swatches.className = "gk-drobe-search__card-swatches";
