@@ -33,6 +33,7 @@ export type SearchProductResult = {
   title: string;
   handle: string;
   vendor: string;
+  productType: string | null;
   imageUrl: string | null;
   priceFrom: string;
   availableVariantId: string;
@@ -60,6 +61,7 @@ type ShopifyProductNode = {
   title: string;
   handle: string;
   vendor: string;
+  productType: string | null;
   featuredImage: { url: string } | null;
   options: Array<{ name: string; values: string[] }>;
   variants: {
@@ -176,6 +178,7 @@ export async function searchProductsByDate(
             title
             handle
             vendor
+            productType
             featuredImage {
               url
             }
@@ -208,6 +211,7 @@ export async function searchProductsByDate(
           title
           handle
           vendor
+          productType
           featuredImage {
             url
           }
@@ -349,6 +353,7 @@ export async function searchProductsByDate(
       title: product.title,
       handle: product.handle,
       vendor: product.vendor,
+      productType: product.productType?.trim() || null,
       imageUrl: product.featuredImage?.url ?? null,
       priceFrom: formatMoney(chosen.variant.price),
       availableVariantId: chosen.variantId,

@@ -1,13 +1,54 @@
 (() => {
-  function formatDisplayDate(iso) {
+  const WISHLIST_KEY = "gk-drobe-search-wishlist";
+
+  function formatShortDate(iso) {
     if (!iso) return "";
     const date = new Date(`${iso}T12:00:00.000Z`);
     return date.toLocaleDateString("en-AU", {
-      day: "2-digit",
-      month: "2-digit",
+      day: "numeric",
+      month: "short",
       year: "numeric",
       timeZone: "UTC",
     });
+  }
+
+  function formatDisplayDate(iso) {
+    return formatShortDate(iso);
+  }
+
+  function readWishlist() {
+    try {
+      const raw = localStorage.getItem(WISHLIST_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function toggleWishlist(productId) {
+    const ids = new Set(readWishlist());
+    if (ids.has(productId)) {
+      ids.delete(productId);
+    } else {
+      ids.add(productId);
+    }
+    localStorage.setItem(WISHLIST_KEY, JSON.stringify([...ids]));
+    return ids.has(productId);
+  }
+
+  function isWishlisted(productId) {
+    return readWishlist().includes(productId);
+  }
+
+  function formatPriceAud(priceFrom) {
+    const raw = String(priceFrom || "").trim();
+    if (!raw) return "From —";
+    if (/AUD/i.test(raw)) {
+      return raw.startsWith("From") ? raw : `From ${raw}`;
+    }
+    const numeric = raw.replace(/^\$/, "");
+    return `From $${numeric} AUD`;
   }
 
   class SearchByDate {
@@ -388,8 +429,7 @@
       this.sizeSelect = this.root.querySelector("#gk-search-size");
       this.durationSelect = this.root.querySelector("[data-gk-filter-duration]");
       this.deliverySelect = this.root.querySelector("[data-gk-filter-delivery]");
-      this.deliveryDateInput = this.root.querySelector("[data-gk-filter-delivery-date]");
-      this.returnDateInput = this.root.querySelector("[data-gk-filter-return-date]");
+      this.estimateEl = this.root.querySelector("[data-gk-estimate]");
       this.refineButton = this.root.querySelector("[data-gk-refine-search]");
       this.resultsCount = this.root.querySelector("[data-gk-results-count]");
       this.resultsGrid = this.root.querySelector("[data-gk-results-grid]");
@@ -399,6 +439,7 @@
       this.sidebarSizes = this.root.querySelector("[data-gk-sidebar-sizes]");
       this.sidebarColours = this.root.querySelector("[data-gk-sidebar-colours]");
       this.sidebarDesigners = this.root.querySelector("[data-gk-sidebar-designers]");
+      this.sidebarOccasions = this.root.querySelector("[data-gk-sidebar-occasions]");
       this.errorEl = this.root.querySelector("[data-gk-error]");
     }
 
@@ -415,15 +456,50 @@
         this.runSearch();
       });
 
-      this.refineButton?.addEventListener("click", () => {
-        this.updateBrowserUrl();
-        this.runSearch();
+      this.durationSelect?.addEventListener("change", () => {
+        if (this.isResultsMode()) {
+          this.updateBrowserUrl();
+          this.runSearch();
+        }
       });
       this.deliverySelect?.addEventListener("change", () => {
-        this.updateBrowserUrl();
-        this.runSearch();
+        if (this.isResultsMode()) {
+          this.updateBrowserUrl();
+          this.runSearch();
+        }
       });
       this.sortSelect?.addEventListener("change", () => this.renderResults());
+      this.bindFilterPills();
+    }
+
+    bindFilterPills() {
+      const pills = this.root.querySelectorAll("[data-gk-pill-toggle]");
+      pills.forEach((button) => {
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          const wrap = button.closest("[data-gk-pill]");
+          const panel = wrap?.querySelector(".gk-drobe-search__pill-panel");
+          if (!panel) return;
+
+          const isOpen = !panel.hidden;
+          this.closeAllPillPanels();
+          if (!isOpen) {
+            panel.hidden = false;
+            button.setAttribute("aria-expanded", "true");
+          }
+        });
+      });
+
+      document.addEventListener("click", () => this.closeAllPillPanels());
+    }
+
+    closeAllPillPanels() {
+      this.root.querySelectorAll(".gk-drobe-search__pill-panel").forEach((panel) => {
+        panel.hidden = true;
+      });
+      this.root.querySelectorAll("[data-gk-pill-toggle]").forEach((button) => {
+        button.setAttribute("aria-expanded", "false");
+      });
     }
 
     getSearchParams() {
@@ -481,11 +557,13 @@
           : [];
         this.preferredSize = data.size || params.size || "";
 
-        if (this.deliveryDateInput) {
-          this.deliveryDateInput.value = formatDisplayDate(data.deliveryDate);
-        }
-        if (this.returnDateInput) {
-          this.returnDateInput.value = formatDisplayDate(data.returnDate);
+        if (this.estimateEl) {
+          if (data.deliveryDate && data.returnDate) {
+            this.estimateEl.innerHTML = `Estimated Delivery: <strong>${formatShortDate(data.deliveryDate)}</strong> — Return: <strong>${formatShortDate(data.returnDate)}</strong>`;
+            this.estimateEl.hidden = false;
+          } else {
+            this.estimateEl.hidden = true;
+          }
         }
 
         this.renderSidebar({ resetSizeSelection: true });
@@ -510,6 +588,7 @@
         : this.getCheckedFilterValues("filter-size");
       const previousColours = this.getCheckedFilterValues("filter-colour");
       const previousDesigners = this.getCheckedFilterValues("filter-designer");
+      const previousOccasions = this.getCheckedFilterValues("filter-occasion");
 
       const sizesFromProducts = this.products.flatMap(
         (product) =>
@@ -536,6 +615,13 @@
       const designers = [...new Set(this.products.map((product) => product.vendor))]
         .filter(Boolean)
         .sort((a, b) => String(a).localeCompare(String(b)));
+      const occasions = [
+        ...new Set(
+          this.products
+            .map((product) => product.productType)
+            .filter((value) => Boolean(value && String(value).trim())),
+        ),
+      ].sort((a, b) => String(a).localeCompare(String(b)));
 
       this.sidebarSizes.innerHTML = "";
       if (sizes.length === 0) {
@@ -618,6 +704,34 @@
         );
       });
 
+      if (this.sidebarOccasions) {
+        this.sidebarOccasions.innerHTML = "";
+        if (occasions.length === 0) {
+          const empty = document.createElement("p");
+          empty.className = "gk-drobe-search__filter-empty";
+          empty.textContent = "No occasion types";
+          this.sidebarOccasions.appendChild(empty);
+        } else {
+          const preserveOccasions = occasions.some((occasion) =>
+            previousOccasions.includes(String(occasion)),
+          );
+          occasions.forEach((occasion) => {
+            const checked =
+              !preserveOccasions || previousOccasions.length === 0
+                ? true
+                : previousOccasions.includes(String(occasion));
+            this.sidebarOccasions.appendChild(
+              this.createSidebarCheckbox({
+                label: String(occasion),
+                datasetKey: "filterOccasion",
+                datasetValue: String(occasion),
+                checked,
+              }),
+            );
+          });
+        }
+      }
+
       this.applySidebarFilters();
     }
 
@@ -642,38 +756,51 @@
     }
 
     getCheckedFilterValues(dataAttr) {
-      const selector =
-        dataAttr === "filter-size"
-          ? "[data-filter-size]:checked"
-          : dataAttr === "filter-colour"
-            ? "[data-filter-colour]:checked"
-            : "[data-filter-designer]:checked";
-      const root =
-        dataAttr === "filter-size"
-          ? this.sidebarSizes
-          : dataAttr === "filter-colour"
-            ? this.sidebarColours
-            : this.sidebarDesigners;
-      if (!root) {
+      const map = {
+        "filter-size": {
+          selector: "[data-filter-size]:checked",
+          root: this.sidebarSizes,
+          key: "filterSize",
+        },
+        "filter-colour": {
+          selector: "[data-filter-colour]:checked",
+          root: this.sidebarColours,
+          key: "filterColour",
+        },
+        "filter-designer": {
+          selector: "[data-filter-designer]:checked",
+          root: this.sidebarDesigners,
+          key: "filterDesigner",
+        },
+        "filter-occasion": {
+          selector: "[data-filter-occasion]:checked",
+          root: this.sidebarOccasions,
+          key: "filterOccasion",
+        },
+      };
+      const entry = map[dataAttr];
+      if (!entry?.root) {
         return [];
       }
-      return [...root.querySelectorAll(selector)].map((input) => {
-        if (dataAttr === "filter-size") return input.dataset.filterSize;
-        if (dataAttr === "filter-colour") return input.dataset.filterColour;
-        return input.dataset.filterDesigner;
-      });
+      return [...entry.root.querySelectorAll(entry.selector)].map(
+        (input) => input.dataset[entry.key],
+      );
     }
 
     applySidebarFilters() {
       const activeSizes = this.getCheckedFilterValues("filter-size");
       const activeColours = this.getCheckedFilterValues("filter-colour");
       const activeDesigners = this.getCheckedFilterValues("filter-designer");
+      const activeOccasions = this.getCheckedFilterValues("filter-occasion");
       const hasColourFilters =
         (this.sidebarColours?.querySelectorAll("[data-filter-colour]")?.length ||
           0) > 0;
       const hasSizeFilters =
         (this.sidebarSizes?.querySelectorAll("[data-filter-size]")?.length || 0) >
         0;
+      const hasOccasionFilters =
+        (this.sidebarOccasions?.querySelectorAll("[data-filter-occasion]")?.length ||
+          0) > 0;
 
       this.filteredProducts = this.products.filter((product) => {
         const productSizes = (
@@ -694,8 +821,13 @@
           : product.colour
             ? activeColours.includes(String(product.colour))
             : true;
+        const occasionOk = !hasOccasionFilters
+          ? true
+          : product.productType
+            ? activeOccasions.includes(String(product.productType))
+            : activeOccasions.length === 0;
 
-        return sizeOk && designerOk && colourOk;
+        return sizeOk && designerOk && colourOk && occasionOk;
       });
 
       this.renderResults();
@@ -721,17 +853,27 @@
         );
       }
 
-      this.resultsCount.textContent = `${sorted.length} products found`;
+      const countLabel =
+        sorted.length === 1 ? "1 Dress Found" : `${sorted.length} Dresses Found`;
+      this.resultsCount.textContent = countLabel;
       this.resultsGrid.innerHTML = "";
       if (this.resultsEmpty) {
         this.resultsEmpty.hidden = sorted.length > 0;
       }
 
       const params = this.getSearchParams();
+      const eventLabel = params.eventDate
+        ? formatShortDate(params.eventDate)
+        : "";
+      const hireDays = params.durationDays || "4";
+
       sorted.forEach((product) => {
         const link = document.createElement("a");
         link.className = "gk-drobe-search__card";
-        const productUrl = new URL(`${this.rootUrl}products/${product.handle}`, window.location.origin);
+        const productUrl = new URL(
+          `${this.rootUrl}products/${product.handle}`,
+          window.location.origin,
+        );
         productUrl.searchParams.set("size", product.availableSize);
         if (params.eventDate) {
           productUrl.searchParams.set("eventDate", params.eventDate);
@@ -743,19 +885,97 @@
           productUrl.searchParams.set("deliveryMethod", params.deliveryMethod);
         }
         link.href = productUrl.toString();
-        link.innerHTML = `
-          <div class="gk-drobe-search__card-image">
-            ${
-              product.imageUrl
-                ? `<img src="${product.imageUrl}" alt="${product.title}">`
-                : ""
-            }
-          </div>
-          <h3 class="gk-drobe-search__card-title">${product.title}</h3>
-          <p class="gk-drobe-search__card-meta">${product.vendor}</p>
-          <p class="gk-drobe-search__card-price">From ${product.priceFrom}</p>
-          <p class="gk-drobe-search__card-price">${product.availableSize} (1)</p>
-        `;
+
+        const media = document.createElement("div");
+        media.className = "gk-drobe-search__card-media";
+
+        if (eventLabel) {
+          const badge = document.createElement("span");
+          badge.className = "gk-drobe-search__card-badge";
+          const dot = document.createElement("span");
+          dot.className = "gk-drobe-search__card-badge-dot";
+          dot.setAttribute("aria-hidden", "true");
+          badge.appendChild(dot);
+          badge.appendChild(document.createTextNode(`Available · ${eventLabel}`));
+          media.appendChild(badge);
+        }
+
+        const wish = document.createElement("button");
+        wish.type = "button";
+        wish.className = "gk-drobe-search__card-wish";
+        if (isWishlisted(product.id)) {
+          wish.classList.add("is-active");
+        }
+        wish.setAttribute("aria-label", "Save to wishlist");
+        wish.innerHTML =
+          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+        wish.addEventListener("click", (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          const active = toggleWishlist(product.id);
+          wish.classList.toggle("is-active", active);
+        });
+        media.appendChild(wish);
+
+        if (product.imageUrl) {
+          const img = document.createElement("img");
+          img.src = product.imageUrl;
+          img.alt = product.title;
+          img.loading = "lazy";
+          media.appendChild(img);
+        }
+
+        const body = document.createElement("div");
+        body.className = "gk-drobe-search__card-body";
+
+        const designer = document.createElement("p");
+        designer.className = "gk-drobe-search__card-designer";
+        designer.textContent = (product.vendor || "Designer").toUpperCase();
+
+        const title = document.createElement("h3");
+        title.className = "gk-drobe-search__card-title";
+        title.textContent = product.title;
+
+        const footer = document.createElement("div");
+        footer.className = "gk-drobe-search__card-footer";
+
+        const pricing = document.createElement("div");
+        pricing.className = "gk-drobe-search__card-pricing";
+        const price = document.createElement("p");
+        price.className = "gk-drobe-search__card-price";
+        price.textContent = formatPriceAud(product.priceFrom);
+        const hire = document.createElement("p");
+        hire.className = "gk-drobe-search__card-hire";
+        hire.textContent = `${hireDays}-day hire`;
+        pricing.appendChild(price);
+        pricing.appendChild(hire);
+
+        const sizesWrap = document.createElement("div");
+        sizesWrap.className = "gk-drobe-search__card-sizes";
+        const sizes = product.availableSizes?.length
+          ? product.availableSizes
+          : [product.availableSize];
+        sizes.slice(0, 5).forEach((size) => {
+          const chip = document.createElement("span");
+          chip.className = "gk-drobe-search__card-size";
+          chip.textContent = String(size);
+          sizesWrap.appendChild(chip);
+        });
+
+        const quick = document.createElement("span");
+        quick.className = "gk-drobe-search__card-quick";
+        quick.textContent = "Quick book";
+
+        footer.appendChild(pricing);
+        footer.appendChild(sizesWrap);
+        footer.appendChild(quick);
+
+        body.appendChild(designer);
+        body.appendChild(title);
+        body.appendChild(footer);
+
+        link.appendChild(media);
+        link.appendChild(body);
         this.resultsGrid.appendChild(link);
       });
     }
