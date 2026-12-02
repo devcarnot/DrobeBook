@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveSearchPreferredSize, sizesMatch } from "./search-by-date.server";
+import {
+  isAllSizesSearch,
+  resolveSearchPreferredSize,
+  sizesMatch,
+} from "./search-by-date.server";
+
+describe("isAllSizesSearch", () => {
+  it("treats __all__ and empty as all sizes", () => {
+    expect(isAllSizesSearch("__all__")).toBe(true);
+    expect(isAllSizesSearch("all sizes")).toBe(true);
+    expect(isAllSizesSearch("")).toBe(true);
+    expect(isAllSizesSearch("M")).toBe(false);
+  });
+});
 
 describe("sizesMatch", () => {
   it("matches numeric and AU-prefixed sizes", () => {

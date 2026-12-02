@@ -47,6 +47,7 @@
               <label class="gk-drobe-search__field-box">
                 <span class="gk-drobe-search__field-label">{{ 'search.size_label' | t }}</span>
                 <select class="gk-drobe-search__field-input" name="size" id="gk-search-size" required>
+                  <option value="__all__" selected>{{ 'search.all_sizes' | t }}</option>
                   <option value="">{{ 'search.size_placeholder' | t }}</option>
                   {% assign size_values = block.settings.sizes | split: ',' %}
                   {% for size in size_values %}
@@ -74,7 +75,6 @@
             </button>
           </div>
           <div class="gk-drobe-search__timeline" data-gk-timeline hidden>
-            <div class="gk-drobe-search__timeline-track" aria-hidden="true"></div>
             <div class="gk-drobe-search__timeline-steps">
               <div class="gk-drobe-search__timeline-step">
                 <span class="gk-drobe-search__timeline-icon" aria-hidden="true">
@@ -83,12 +83,20 @@
                 <span class="gk-drobe-search__timeline-kicker">{{ 'search.timeline_arrives' | t }}</span>
                 <strong class="gk-drobe-search__timeline-date" data-gk-timeline-delivery>—</strong>
               </div>
+              <div class="gk-drobe-search__timeline-connector" aria-hidden="true">
+                <span class="gk-drobe-search__timeline-dots"></span>
+                <span class="gk-drobe-search__timeline-arrow">›</span>
+              </div>
               <div class="gk-drobe-search__timeline-step gk-drobe-search__timeline-step--event">
                 <span class="gk-drobe-search__timeline-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>
                 </span>
                 <span class="gk-drobe-search__timeline-kicker">{{ 'search.timeline_event' | t }}</span>
                 <strong class="gk-drobe-search__timeline-date" data-gk-timeline-event>—</strong>
+              </div>
+              <div class="gk-drobe-search__timeline-connector" aria-hidden="true">
+                <span class="gk-drobe-search__timeline-dots"></span>
+                <span class="gk-drobe-search__timeline-arrow">›</span>
               </div>
               <div class="gk-drobe-search__timeline-step">
                 <span class="gk-drobe-search__timeline-icon" aria-hidden="true">

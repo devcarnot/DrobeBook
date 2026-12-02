@@ -44,6 +44,8 @@ export type SearchProductResult = {
   /** All sizes available for this event date. */
   availableSizes: string[];
   colour: string | null;
+  /** Distinct colours across available variants (for filters). */
+  colours: string[];
 };
 
 export type SearchByDateResult = {
@@ -88,6 +90,16 @@ function normalizeSizeToken(value: string): string {
 }
 
 /** Match storefront search size with variant Size option (e.g. AU 6 ↔ 6, M ↔ m). */
+export function isAllSizesSearch(size: string | null | undefined): boolean {
+  const token = size?.trim().toLowerCase();
+  return (
+    !token ||
+    token === "all" ||
+    token === "__all__" ||
+    token === "all sizes"
+  );
+}
+
 export function sizesMatch(preferred: string, variantSize: string): boolean {
   const a = normalizeSizeToken(preferred);
   const b = normalizeSizeToken(variantSize);
@@ -475,7 +487,7 @@ export async function searchProductsByDate(
 
     let chosen: { variant: ShopifyVariantNode; variantId: string } | undefined;
 
-    if (preferredSize) {
+    if (preferredSize && !isAllSizesSearch(preferredSize)) {
       chosen = resolveSearchPreferredSize(preferredSize, availableBySize) ?? undefined;
       if (!chosen) {
         continue;
@@ -494,6 +506,14 @@ export async function searchProductsByDate(
     const chosenSize =
       extractVariantSize(chosen.variant) ?? availableSizes[0] ?? preferredSize;
 
+    const colours = [
+      ...new Set(
+        [...availableBySize.values()]
+          .map((entry) => extractProductColour(product, entry.variant))
+          .filter((value): value is string => Boolean(value?.trim())),
+      ),
+    ].sort((a, b) => a.localeCompare(b));
+
     results.push({
       id: productId,
       title: product.title,
@@ -505,7 +525,8 @@ export async function searchProductsByDate(
       availableVariantId: chosen.variantId,
       availableSize: chosenSize,
       availableSizes,
-      colour: extractProductColour(product, chosen.variant),
+      colour: colours[0] ?? extractProductColour(product, chosen.variant),
+      colours,
     });
   }
 
@@ -518,7 +539,7 @@ export async function searchProductsByDate(
     deliveryDate: formatDateIso(deliveryDate),
     returnDate: formatDateIso(returnDate),
     durationDays: params.durationDays,
-    size: preferredSize,
+    size: isAllSizesSearch(preferredSize) ? "" : preferredSize,
     availableSizes,
     products: results,
     total: results.length,

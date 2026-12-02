@@ -62,6 +62,15 @@
       .replace(/\s+/g, " ");
   }
 
+  function isAllSizes(size) {
+    const token = String(size ?? "")
+      .trim()
+      .toLowerCase();
+    return (
+      !token || token === "__all__" || token === "all" || token === "all sizes"
+    );
+  }
+
   function sizesMatch(preferred, variantSize) {
     const a = normalizeSizeToken(preferred);
     const b = normalizeSizeToken(variantSize);
@@ -179,8 +188,11 @@
       }
 
       const urlParams = this.readUrlSearchParams();
-      if (urlParams.eventDate && urlParams.size) {
+      if (urlParams.eventDate) {
         this.applyParamsToForm(urlParams);
+        if (this.sizeSelect && !this.sizeSelect.value) {
+          this.sizeSelect.value = "__all__";
+        }
         this.showResultsView();
         this.runSearch();
       }
@@ -285,8 +297,12 @@
 
     redirectToResults() {
       const params = this.getSearchParams();
-      if (!params.eventDate || !params.size) {
-        this.showError("Please choose an event date and size.");
+      if (!params.eventDate) {
+        this.showError("Please choose an event date.");
+        return;
+      }
+      if (!params.size && !isAllSizes(params.size)) {
+        this.showError("Please choose a size or All sizes.");
         return;
       }
 
@@ -502,6 +518,12 @@
       }
 
       this.sizeSelect.innerHTML = "";
+
+      const allOption = document.createElement("option");
+      allOption.value = "__all__";
+      allOption.textContent = config.allSizesLabel || "All sizes";
+      this.sizeSelect.appendChild(allOption);
+
       const placeholder = document.createElement("option");
       placeholder.value = "";
       placeholder.textContent = config.sizePlaceholder || "Select size";
@@ -514,8 +536,12 @@
         this.sizeSelect.appendChild(option);
       });
 
-      if (selectedValue && sizes.includes(selectedValue)) {
+      if (selectedValue === "__all__" || isAllSizes(selectedValue)) {
+        this.sizeSelect.value = "__all__";
+      } else if (selectedValue && sizes.includes(selectedValue)) {
         this.sizeSelect.value = selectedValue;
+      } else if (!selectedValue) {
+        this.sizeSelect.value = "__all__";
       }
     }
 
@@ -615,8 +641,12 @@
 
     async runSearch() {
       const params = this.getSearchParams();
-      if (!params.eventDate || !params.size) {
-        this.showError("Please choose an event date and size.");
+      if (!params.eventDate) {
+        this.showError("Please choose an event date.");
+        return;
+      }
+      if (!params.size && !isAllSizes(params.size)) {
+        this.showError("Please choose a size or All sizes.");
         return;
       }
 
@@ -706,11 +736,16 @@
 
       const colours = [
         ...new Set(
-          this.products
-            .map((product) => product.colour)
-            .filter((colour) => Boolean(colour && String(colour).trim())),
+          this.products.flatMap((product) => {
+            if (product.colours?.length) {
+              return product.colours.map(String);
+            }
+            return product.colour ? [String(product.colour)] : [];
+          }),
         ),
-      ].sort((a, b) => String(a).localeCompare(String(b)));
+      ]
+        .filter(Boolean)
+        .sort((a, b) => String(a).localeCompare(String(b)));
       const designers = [...new Set(this.products.map((product) => product.vendor))]
         .filter(Boolean)
         .sort((a, b) => String(a).localeCompare(String(b)));
@@ -729,23 +764,16 @@
         empty.textContent = "No sizes available";
         this.sidebarSizes.appendChild(empty);
       } else {
-        const preferred = String(this.preferredSize || "").trim();
-        const preferredNorm = preferred.toLowerCase();
-        const hasPreferred = sizes.some(
-          (size) => String(size).toLowerCase() === preferredNorm,
-        );
-        const preserveSizes = sizes.some((size) =>
-          previousSizes.includes(String(size)),
-        );
+        const preserveSizes =
+          previousSizes.length > 0 &&
+          sizes.some((size) =>
+            previousSizes.some((active) => sizesMatch(active, size)),
+          );
 
         sizes.forEach((size) => {
-          let checked = true;
-          if (preserveSizes) {
-            checked = previousSizes.includes(String(size));
-          } else if (hasPreferred) {
-            // Reference behaviour: start with the searched size selected.
-            checked = String(size).toLowerCase() === preferredNorm;
-          }
+          const checked = preserveSizes
+            ? previousSizes.some((active) => sizesMatch(active, size))
+            : true;
 
           this.sidebarSizes.appendChild(
             this.createSidebarCheckbox({
@@ -832,6 +860,36 @@
       }
 
       this.applySidebarFilters();
+      this.updateFilterPillCounts();
+    }
+
+    updateFilterPillCounts() {
+      const pills = [
+        { key: "size", panel: this.sidebarSizes, attr: "filterSize" },
+        { key: "colour", panel: this.sidebarColours, attr: "filterColour" },
+        { key: "designer", panel: this.sidebarDesigners, attr: "filterDesigner" },
+        { key: "occasion", panel: this.sidebarOccasions, attr: "filterOccasion" },
+      ];
+      pills.forEach(({ key, panel, attr }) => {
+        if (!panel) return;
+        const wrap = this.root.querySelector(`[data-gk-pill="${key}"]`);
+        const button = wrap?.querySelector("[data-gk-pill-toggle]");
+        if (!button) return;
+        const inputs = [...panel.querySelectorAll(`[data-${attr}]`)];
+        const checked = inputs.filter((input) => input.checked).length;
+        const base = button.dataset.gkPillBaseLabel || button.textContent.trim();
+        if (!button.dataset.gkPillBaseLabel) {
+          button.dataset.gkPillBaseLabel = base.replace(/\s*\(\d+\)\s*$/, "");
+        }
+        const label = button.dataset.gkPillBaseLabel;
+        const caret = button.querySelector(".gk-drobe-search__pill-caret");
+        const suffix = inputs.length && checked < inputs.length ? ` (${checked})` : "";
+        button.textContent = "";
+        button.append(document.createTextNode(`${label}${suffix}`));
+        if (caret) {
+          button.append(caret);
+        }
+      });
     }
 
     createSidebarCheckbox({ label, datasetKey, datasetValue, checked }) {
@@ -917,11 +975,17 @@
         const designerOk =
           activeDesigners.length === 0 ||
           activeDesigners.includes(String(product.vendor));
+        const productColours =
+          product.colours?.length > 0
+            ? product.colours.map(String)
+            : product.colour
+              ? [String(product.colour)]
+              : [];
         const colourOk = !hasColourFilters
           ? true
-          : product.colour
-            ? activeColours.includes(String(product.colour))
-            : true;
+          : productColours.length === 0
+            ? true
+            : productColours.some((colour) => activeColours.includes(colour));
         const occasionOk = !hasOccasionFilters
           ? true
           : product.productType
@@ -932,6 +996,7 @@
       });
 
       this.renderResults();
+      this.updateFilterPillCounts();
     }
 
     renderResults() {
