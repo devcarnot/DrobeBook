@@ -732,7 +732,22 @@
         const response = await fetch(
           `${this.proxyBase}/api/search-by-date?${query.toString()}`,
         );
-        const data = await response.json();
+        const contentType = response.headers.get("content-type") || "";
+        const raw = await response.text();
+        let data;
+        if (contentType.includes("application/json")) {
+          try {
+            data = JSON.parse(raw);
+          } catch {
+            throw new Error("Search API returned invalid JSON. Please try again.");
+          }
+        } else {
+          throw new Error(
+            response.ok
+              ? "Search API returned an unexpected response. Please try again."
+              : `Search failed (${response.status}). Please refresh and try again.`,
+          );
+        }
         if (!response.ok) {
           throw new Error(data.error || "Search failed");
         }

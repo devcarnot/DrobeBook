@@ -190,17 +190,6 @@ const SEARCH_PRODUCT_NODES_QUERY = `#graphql
           type
           jsonValue
           value
-          references(first: 20) {
-            nodes {
-              ... on Metaobject {
-                displayName
-                fields {
-                  key
-                  value
-                }
-              }
-            }
-          }
         }
         variants(first: 100) {
           nodes {
@@ -462,21 +451,32 @@ async function loadColorMetaobjectLabelMap(
   const map = new Map<string, string>();
   if (ids.length === 0) return map;
 
-  const chunkSize = 50;
-  for (let index = 0; index < ids.length; index += chunkSize) {
-    const chunk = ids.slice(index, index + chunkSize);
-    const response = await admin.graphql(COLOR_METAOBJECT_NODES_QUERY, {
-      variables: { ids: chunk },
-    });
-    const payload = await response.json();
-    const nodes = payload.data?.nodes ?? [];
-    for (const node of nodes) {
-      if (!node?.id) continue;
-      const label = readMetaobjectColourLabel(node as ColorPatternMetaobjectNode);
-      if (label) {
-        map.set(String(node.id), label);
+  try {
+    const chunkSize = 50;
+    for (let index = 0; index < ids.length; index += chunkSize) {
+      const chunk = ids.slice(index, index + chunkSize);
+      const response = await admin.graphql(COLOR_METAOBJECT_NODES_QUERY, {
+        variables: { ids: chunk },
+      });
+      const payload = await response.json();
+      if (payload.errors?.length) {
+        console.warn(
+          "[search-by-date] colour metaobject lookup skipped:",
+          payload.errors.map((e: { message?: string }) => e.message).join("; "),
+        );
+        break;
+      }
+      const nodes = payload.data?.nodes ?? [];
+      for (const node of nodes) {
+        if (!node?.id) continue;
+        const label = readMetaobjectColourLabel(node as ColorPatternMetaobjectNode);
+        if (label) {
+          map.set(String(node.id), label);
+        }
       }
     }
+  } catch (error) {
+    console.warn("[search-by-date] colour metaobject lookup failed:", error);
   }
   return map;
 }
