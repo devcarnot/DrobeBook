@@ -18,11 +18,10 @@
       <h1 class="gk-drobe-search__title">{{ block.settings.heading | default: 'Search By Date' }}</h1>
     </header>
 
-    {% if display_mode == 'landing' %}
-      <div class="gk-drobe-search__form-wrap" data-gk-search-landing>
-    {% else %}
-      <div class="gk-drobe-search__toolbar-wrap" data-gk-search-filters>
-    {% endif %}
+    <div
+      class="{% if display_mode == 'landing' %}gk-drobe-search__form-wrap{% else %}gk-drobe-search__toolbar-wrap{% endif %}"
+      {% if display_mode == 'landing' %}data-gk-search-landing{% else %}data-gk-search-filters{% endif %}
+    >
         <form class="gk-drobe-search__panel" data-gk-search-form>
           <div class="gk-drobe-search__panel-row">
             <div class="gk-drobe-search__method" data-gk-delivery-toggle role="group" aria-label="{{ 'search.delivery_method' | t }}">
