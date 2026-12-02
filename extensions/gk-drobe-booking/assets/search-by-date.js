@@ -41,6 +41,20 @@
     return readWishlist().includes(productId);
   }
 
+  function addUtcDays(iso, days) {
+    if (!iso) return "";
+    const date = new Date(`${iso}T12:00:00.000Z`);
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+  }
+
+  function hireDatesFromEvent(eventIso, durationDays) {
+    const deliveryIso = addUtcDays(eventIso, -1);
+    const duration = Math.max(1, Number(durationDays) || 4);
+    const returnIso = addUtcDays(deliveryIso, duration - 1);
+    return { deliveryIso, returnIso, eventIso };
+  }
+
   function formatPriceAud(priceFrom) {
     const raw = String(priceFrom || "").trim();
     if (!raw) return "From —";
@@ -115,6 +129,9 @@
         targets.push(section);
       }
 
+      const bodySize = bodyStyles.fontSize?.trim();
+      const bodyLineHeight = bodyStyles.lineHeight?.trim();
+
       targets.forEach((element) => {
         if (themeBodyFont) {
           element.style.setProperty("--gk-font-family", themeBodyFont);
@@ -122,6 +139,12 @@
         }
         if (themeHeadingFont) {
           element.style.setProperty("--gk-font-heading-family", themeHeadingFont);
+        }
+        if (bodySize) {
+          element.style.setProperty("--gk-search-base-size", bodySize);
+        }
+        if (bodyLineHeight) {
+          element.style.setProperty("--gk-search-base-line-height", bodyLineHeight);
         }
       });
 
@@ -132,6 +155,7 @@
     }
 
     bootstrap() {
+      this.updateTimeline();
       if (this.isLandingMode()) {
         return;
       }
@@ -168,7 +192,64 @@
       }
       if (this.deliverySelect && deliveryMethod) {
         this.deliverySelect.value = deliveryMethod;
+        this.syncDeliveryToggle(deliveryMethod);
       }
+      this.updateTimeline();
+    }
+
+    syncDeliveryToggle(method) {
+      const value = method === "pickup" ? "pickup" : "post";
+      if (this.deliverySelect) {
+        this.deliverySelect.value = value;
+      }
+      this.deliveryToggle?.querySelectorAll("[data-delivery-value]").forEach((button) => {
+        button.classList.toggle("is-active", button.dataset.deliveryValue === value);
+      });
+    }
+
+    bindDeliveryToggle() {
+      if (!this.deliveryToggle) return;
+      this.deliveryToggle.querySelectorAll("[data-delivery-value]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const value = button.dataset.deliveryValue === "pickup" ? "pickup" : "post";
+          this.syncDeliveryToggle(value);
+          this.updateTimeline();
+          if (this.isResultsMode()) {
+            this.updateBrowserUrl();
+            this.runSearch();
+          }
+        });
+      });
+    }
+
+    updateTimeline(dates) {
+      const eventIso =
+        dates?.eventDate || this.eventDateInput?.value || "";
+      const durationDays =
+        dates?.durationDays || this.durationSelect?.value || "4";
+
+      if (!this.timelineEl) return;
+
+      if (!eventIso) {
+        this.timelineEl.hidden = true;
+        return;
+      }
+
+      const fromApi = dates?.deliveryDate && dates?.returnDate;
+      const computed = hireDatesFromEvent(eventIso, durationDays);
+      const deliveryIso = fromApi ? dates.deliveryDate : computed.deliveryIso;
+      const returnIso = fromApi ? dates.returnDate : computed.returnIso;
+
+      if (this.timelineDeliveryEl) {
+        this.timelineDeliveryEl.textContent = formatShortDate(deliveryIso);
+      }
+      if (this.timelineEventEl) {
+        this.timelineEventEl.textContent = formatShortDate(eventIso);
+      }
+      if (this.timelineReturnEl) {
+        this.timelineReturnEl.textContent = formatShortDate(returnIso);
+      }
+      this.timelineEl.hidden = false;
     }
 
     getResultsPageUrl() {
@@ -429,7 +510,11 @@
       this.sizeSelect = this.root.querySelector("#gk-search-size");
       this.durationSelect = this.root.querySelector("[data-gk-filter-duration]");
       this.deliverySelect = this.root.querySelector("[data-gk-filter-delivery]");
-      this.estimateEl = this.root.querySelector("[data-gk-estimate]");
+      this.timelineEl = this.root.querySelector("[data-gk-timeline]");
+      this.timelineDeliveryEl = this.root.querySelector("[data-gk-timeline-delivery]");
+      this.timelineEventEl = this.root.querySelector("[data-gk-timeline-event]");
+      this.timelineReturnEl = this.root.querySelector("[data-gk-timeline-return]");
+      this.deliveryToggle = this.root.querySelector("[data-gk-delivery-toggle]");
       this.refineButton = this.root.querySelector("[data-gk-refine-search]");
       this.resultsCount = this.root.querySelector("[data-gk-results-count]");
       this.resultsGrid = this.root.querySelector("[data-gk-results-grid]");
@@ -456,20 +541,18 @@
         this.runSearch();
       });
 
-      this.durationSelect?.addEventListener("change", () => {
-        if (this.isResultsMode()) {
-          this.updateBrowserUrl();
-          this.runSearch();
-        }
-      });
-      this.deliverySelect?.addEventListener("change", () => {
-        if (this.isResultsMode()) {
-          this.updateBrowserUrl();
-          this.runSearch();
-        }
-      });
       this.sortSelect?.addEventListener("change", () => this.renderResults());
+      this.eventDateInput?.addEventListener("change", () => this.updateTimeline());
+      this.eventDateInput?.addEventListener("input", () => this.updateTimeline());
+      this.durationSelect?.addEventListener("change", () => {
+        this.updateTimeline();
+        if (this.isResultsMode()) {
+          this.updateBrowserUrl();
+          this.runSearch();
+        }
+      });
       this.bindFilterPills();
+      this.bindDeliveryToggle();
     }
 
     bindFilterPills() {
@@ -557,14 +640,12 @@
           : [];
         this.preferredSize = data.size || params.size || "";
 
-        if (this.estimateEl) {
-          if (data.deliveryDate && data.returnDate) {
-            this.estimateEl.innerHTML = `Estimated Delivery: <strong>${formatShortDate(data.deliveryDate)}</strong> — Return: <strong>${formatShortDate(data.returnDate)}</strong>`;
-            this.estimateEl.hidden = false;
-          } else {
-            this.estimateEl.hidden = true;
-          }
-        }
+        this.updateTimeline({
+          eventDate: data.eventDate || params.eventDate,
+          deliveryDate: data.deliveryDate,
+          returnDate: data.returnDate,
+          durationDays: data.durationDays || params.durationDays,
+        });
 
         this.renderSidebar({ resetSizeSelection: true });
         this.renderResults();

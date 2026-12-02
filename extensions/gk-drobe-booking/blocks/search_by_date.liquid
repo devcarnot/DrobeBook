@@ -20,99 +20,89 @@
 
     {% if display_mode == 'landing' %}
       <div class="gk-drobe-search__form-wrap" data-gk-search-landing>
-        <form class="gk-drobe-search__search-bar" data-gk-search-form>
-          <div class="gk-drobe-search__bar-fields">
-            <label class="gk-drobe-search__bar-field">
-              <span class="gk-drobe-search__bar-label">{{ 'search.event_date' | t }}</span>
-              <input
-                class="gk-drobe-search__bar-control"
-                type="date"
-                name="eventDate"
-                id="gk-search-event-date"
-                required
-              >
-            </label>
-            <label class="gk-drobe-search__bar-field">
-              <span class="gk-drobe-search__bar-label">{{ 'search.size' | t }}</span>
-              <select class="gk-drobe-search__bar-control" name="size" id="gk-search-size" required>
-                <option value="">{{ 'search.size_placeholder' | t }}</option>
-                {% assign size_values = block.settings.sizes | split: ',' %}
-                {% for size in size_values %}
-                  {% assign trimmed = size | strip %}
-                  {% if trimmed != blank %}
-                    <option value="{{ trimmed }}">{{ trimmed }}</option>
-                  {% endif %}
-                {% endfor %}
-              </select>
-            </label>
-            <label class="gk-drobe-search__bar-field">
-              <span class="gk-drobe-search__bar-label">{{ 'search.duration' | t }}</span>
-              <select class="gk-drobe-search__bar-control" name="durationDays" data-gk-filter-duration>
-                <option value="4">4 Days</option>
-                <option value="8">8 Days</option>
-              </select>
-            </label>
-            <label class="gk-drobe-search__bar-field">
-              <span class="gk-drobe-search__bar-label">{{ 'search.delivery_method' | t }}</span>
-              <select class="gk-drobe-search__bar-control" name="deliveryMethod" data-gk-filter-delivery>
-                <option value="post">{{ 'search.delivery_express' | t }}</option>
-                <option value="pickup">{{ 'search.delivery_studio' | t }}</option>
-              </select>
-            </label>
-          </div>
-          <button type="submit" class="gk-drobe-search__bar-submit">
-            {{ block.settings.button_label | default: 'Search' }}
-          </button>
-        </form>
-      </div>
     {% else %}
       <div class="gk-drobe-search__toolbar-wrap" data-gk-search-filters>
-        <form class="gk-drobe-search__search-bar" data-gk-search-form>
-          <div class="gk-drobe-search__bar-fields">
-            <label class="gk-drobe-search__bar-field">
-              <span class="gk-drobe-search__bar-label">{{ 'search.event_date' | t }}</span>
-              <input
-                class="gk-drobe-search__bar-control"
-                type="date"
-                name="eventDate"
-                id="gk-search-event-date"
-                required
-              >
-            </label>
-            <label class="gk-drobe-search__bar-field">
-              <span class="gk-drobe-search__bar-label">{{ 'search.size' | t }}</span>
-              <select class="gk-drobe-search__bar-control" name="size" id="gk-search-size" required>
-                <option value="">{{ 'search.size_placeholder' | t }}</option>
-                {% assign size_values = block.settings.sizes | split: ',' %}
-                {% for size in size_values %}
-                  {% assign trimmed = size | strip %}
-                  {% if trimmed != blank %}
-                    <option value="{{ trimmed }}">{{ trimmed }}</option>
-                  {% endif %}
-                {% endfor %}
-              </select>
-            </label>
-            <label class="gk-drobe-search__bar-field">
-              <span class="gk-drobe-search__bar-label">{{ 'search.duration' | t }}</span>
-              <select class="gk-drobe-search__bar-control" data-gk-filter-duration>
-                <option value="4">4 Days</option>
-                <option value="8">8 Days</option>
-              </select>
-            </label>
-            <label class="gk-drobe-search__bar-field">
-              <span class="gk-drobe-search__bar-label">{{ 'search.delivery_method' | t }}</span>
-              <select class="gk-drobe-search__bar-control" data-gk-filter-delivery>
-                <option value="post">{{ 'search.delivery_express' | t }}</option>
-                <option value="pickup">{{ 'search.delivery_studio' | t }}</option>
-              </select>
-            </label>
+    {% endif %}
+        <form class="gk-drobe-search__panel" data-gk-search-form>
+          <div class="gk-drobe-search__panel-row">
+            <div class="gk-drobe-search__method" data-gk-delivery-toggle role="group" aria-label="{{ 'search.delivery_method' | t }}">
+              <input type="hidden" name="deliveryMethod" value="post" data-gk-filter-delivery>
+              <button type="button" class="gk-drobe-search__method-btn is-active" data-delivery-value="post">
+                {{ 'search.delivery_express' | t }}
+              </button>
+              <button type="button" class="gk-drobe-search__method-btn" data-delivery-value="pickup">
+                {{ 'search.delivery_studio' | t }}
+              </button>
+            </div>
+            <div class="gk-drobe-search__fields">
+              <label class="gk-drobe-search__field-box">
+                <span class="gk-drobe-search__field-label">{{ 'search.event_date_label' | t }}</span>
+                <input
+                  class="gk-drobe-search__field-input"
+                  type="date"
+                  name="eventDate"
+                  id="gk-search-event-date"
+                  required
+                >
+              </label>
+              <label class="gk-drobe-search__field-box">
+                <span class="gk-drobe-search__field-label">{{ 'search.size_label' | t }}</span>
+                <select class="gk-drobe-search__field-input" name="size" id="gk-search-size" required>
+                  <option value="">{{ 'search.size_placeholder' | t }}</option>
+                  {% assign size_values = block.settings.sizes | split: ',' %}
+                  {% for size in size_values %}
+                    {% assign trimmed = size | strip %}
+                    {% if trimmed != blank %}
+                      <option value="{{ trimmed }}">{{ trimmed }}</option>
+                    {% endif %}
+                  {% endfor %}
+                </select>
+              </label>
+              <label class="gk-drobe-search__field-box">
+                <span class="gk-drobe-search__field-label">{{ 'search.duration_label' | t }}</span>
+                <select class="gk-drobe-search__field-input" name="durationDays" data-gk-filter-duration>
+                  <option value="4">4 Days</option>
+                  <option value="8">8 Days</option>
+                </select>
+              </label>
+            </div>
+            <button type="submit" class="gk-drobe-search__submit" data-gk-refine-search>
+              {% if block.settings.button_label != blank %}
+                {{ block.settings.button_label }}
+              {% else %}
+                {{ 'search.find_dresses' | t }}
+              {% endif %}
+            </button>
           </div>
-          <button type="submit" class="gk-drobe-search__bar-submit" data-gk-refine-search>
-            {{ 'search.search_button' | t }}
-          </button>
+          <div class="gk-drobe-search__timeline" data-gk-timeline hidden>
+            <div class="gk-drobe-search__timeline-track" aria-hidden="true"></div>
+            <div class="gk-drobe-search__timeline-steps">
+              <div class="gk-drobe-search__timeline-step">
+                <span class="gk-drobe-search__timeline-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6h11v8H3z"/><path d="M14 10h4l3 3v5h-7v-8z"/><circle cx="7" cy="17" r="2"/><circle cx="18" cy="17" r="2"/></svg>
+                </span>
+                <span class="gk-drobe-search__timeline-kicker">{{ 'search.timeline_arrives' | t }}</span>
+                <strong class="gk-drobe-search__timeline-date" data-gk-timeline-delivery>—</strong>
+              </div>
+              <div class="gk-drobe-search__timeline-step gk-drobe-search__timeline-step--event">
+                <span class="gk-drobe-search__timeline-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>
+                </span>
+                <span class="gk-drobe-search__timeline-kicker">{{ 'search.timeline_event' | t }}</span>
+                <strong class="gk-drobe-search__timeline-date" data-gk-timeline-event>—</strong>
+              </div>
+              <div class="gk-drobe-search__timeline-step">
+                <span class="gk-drobe-search__timeline-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16v12H4z"/><path d="M4 11h16"/><path d="M9 15h6"/></svg>
+                </span>
+                <span class="gk-drobe-search__timeline-kicker">{{ 'search.timeline_return' | t }}</span>
+                <strong class="gk-drobe-search__timeline-date" data-gk-timeline-return>—</strong>
+              </div>
+            </div>
+          </div>
         </form>
-        <p class="gk-drobe-search__estimate" data-gk-estimate hidden></p>
       </div>
+    {% if display_mode == 'results' %}
 
       <div class="gk-drobe-search__results" data-gk-results hidden>
         <div class="gk-drobe-search__filters-row">
@@ -212,7 +202,7 @@
       "type": "text",
       "id": "button_label",
       "label": "Search button label",
-      "default": "Search"
+      "default": "FIND DRESSES"
     },
     {
       "type": "collection",

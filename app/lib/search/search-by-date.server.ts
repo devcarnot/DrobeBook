@@ -3,9 +3,10 @@ import {
   computeReturnDate,
   formatDateIso,
   type HireDurationDays,
-  meetsLeadTime,
   toDateOnly,
 } from "../booking/availability";
+import { meetsDeliveryLeadTime } from "../booking/buffer";
+import prisma from "../../db.server";
 import {
   evaluateProductAvailability,
   loadShopAvailabilityData,
@@ -85,6 +86,64 @@ function normalizeSize(value: string): string {
   return value.trim().toLowerCase();
 }
 
+export function resolveSearchPreferredSize<T>(
+  preferredSize: string,
+  availableBySize: Map<string, T>,
+): T | null {
+  const preferred = preferredSize.trim();
+  if (!preferred) {
+    return null;
+  }
+  for (const [size, entry] of availableBySize) {
+    if (normalizeSize(size) === normalizeSize(preferred)) {
+      return entry;
+    }
+  }
+  return null;
+}
+
+async function loadRentalEnabledProductIds(shop: string): Promise<Set<string>> {
+  const rows = await prisma.rentalProduct.findMany({
+    where: {
+      shop,
+      removedAt: null,
+      rentalEnabled: true,
+    },
+    select: { shopifyProductId: true },
+  });
+  return new Set(
+    rows.map((row) => extractNumericId(String(row.shopifyProductId))),
+  );
+}
+
+async function loadInventoryQuantityByVariant(
+  shop: string,
+): Promise<Map<string, number>> {
+  const rows = await prisma.rentalProductVariant.findMany({
+    where: {
+      shop,
+      rentalProduct: {
+        removedAt: null,
+        rentalEnabled: true,
+      },
+    },
+    select: {
+      shopifyVariantId: true,
+      inventoryQuantity: true,
+      rentalProduct: { select: { shopifyProductId: true } },
+    },
+  });
+
+  const map = new Map<string, number>();
+  for (const row of rows) {
+    const productId = row.rentalProduct.shopifyProductId;
+    const qty = row.inventoryQuantity;
+    const capacity = qty != null && qty > 0 ? qty : 1;
+    map.set(`${productId}:${row.shopifyVariantId}`, capacity);
+  }
+  return map;
+}
+
 function extractVariantSize(
   variant: ShopifyProductNode["variants"]["nodes"][number],
 ): string | null {
@@ -153,8 +212,19 @@ export async function searchProductsByDate(
   const deliveryDate = deliveryDateFromEventDate(eventDate);
   const returnDate = computeReturnDate(deliveryDate, params.durationDays);
   const today = params.today ?? new Date();
+  const deliveryMethod = params.deliveryMethod ?? "post";
 
-  if (!meetsLeadTime(deliveryDate, today)) {
+  const availabilityData = await loadShopAvailabilityData(params.shop);
+
+  if (
+    !meetsDeliveryLeadTime(
+      deliveryDate,
+      deliveryMethod,
+      availabilityData.bufferConfig,
+      today,
+      availabilityData.holidays,
+    )
+  ) {
     return {
       eventDate: formatDateIso(eventDate),
       deliveryDate: formatDateIso(deliveryDate),
@@ -166,6 +236,11 @@ export async function searchProductsByDate(
       total: 0,
     };
   }
+
+  const [rentalProductIds, inventoryByVariant] = await Promise.all([
+    loadRentalEnabledProductIds(params.shop),
+    loadInventoryQuantityByVariant(params.shop),
+  ]);
 
   const query =
     params.collectionHandle && params.collectionHandle !== "all"
@@ -248,12 +323,15 @@ export async function searchProductsByDate(
     payload.data?.products?.nodes ??
     ([] as ShopifyProductNode[]);
 
-  const availabilityData = await loadShopAvailabilityData(params.shop);
   const results: SearchProductResult[] = [];
   const preferredSize = params.size?.trim() || "";
 
   for (const product of products) {
     const productId = extractNumericId(product.id);
+    if (!rentalProductIds.has(productId)) {
+      continue;
+    }
+
     const availableBySize = new Map<
       string,
       { variant: ShopifyVariantNode; variantId: string }
@@ -294,6 +372,7 @@ export async function searchProductsByDate(
             availabilityData.bookingsByVariant.get(`${productId}:${variantId}`) ??
             [],
           blockedDates: availabilityData.blockedDates,
+          inventoryQuantity: inventoryByVariant.get(`${productId}:${variantId}`),
         },
       );
 
@@ -324,17 +403,14 @@ export async function searchProductsByDate(
 
     const availableSizes = sortSizes([...availableBySize.keys()]);
 
-    // Prefer the landing-form size when available; otherwise lowest priced available size.
     let chosen: { variant: ShopifyVariantNode; variantId: string } | undefined;
+
     if (preferredSize) {
-      for (const [size, entry] of availableBySize) {
-        if (normalizeSize(size) === normalizeSize(preferredSize)) {
-          chosen = entry;
-          break;
-        }
+      chosen = resolveSearchPreferredSize(preferredSize, availableBySize) ?? undefined;
+      if (!chosen) {
+        continue;
       }
-    }
-    if (!chosen) {
+    } else {
       chosen = [...availableBySize.values()].sort(
         (a, b) =>
           Number.parseFloat(a.variant.price) - Number.parseFloat(b.variant.price),
