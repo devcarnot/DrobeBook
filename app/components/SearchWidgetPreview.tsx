@@ -24,8 +24,7 @@ function PreviewFrame({
               <s-text type="strong">Search preview</s-text>
             </s-stack>
             <s-paragraph tone="neutral" color="subdued">
-              Matches the live Search By Date panel: delivery toggle, fields, CTA,
-              and your saved labels.
+              Mobile-style stacked layout — same structure shoppers see on phones.
             </s-paragraph>
           </s-stack>
 
@@ -72,14 +71,16 @@ function PreviewFrame({
                 border: 0;
                 margin: 0;
                 padding: 0.65rem 0.55rem;
-                font-size: 11px;
+                font-size: 12px;
                 font-weight: 600;
                 line-height: 1.25;
                 border-radius: 999px;
                 cursor: default;
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
+                text-align: center;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                white-space: normal;
               }
               .gk-admin-search-preview__method-btn--active {
                 color: #fff;
@@ -99,7 +100,8 @@ function PreviewFrame({
                 display: flex;
                 flex-direction: column;
                 gap: 0.35rem;
-                padding: 0.85rem 1rem;
+                width: 100%;
+                padding: 0.85rem 1.35rem;
                 border: 1px solid #e0dcd6;
                 border-radius: 12px;
                 background: #fff;
@@ -125,7 +127,7 @@ function PreviewFrame({
                 padding: 0.95rem 1.25rem;
                 min-height: 3.35rem;
                 font: inherit;
-                font-size: 10px;
+                font-size: 12px;
                 font-weight: 700;
                 line-height: 1.25;
                 letter-spacing: 0.05em;
@@ -156,70 +158,6 @@ function PreviewFrame({
                 font-size: 14px;
                 font-weight: 700;
                 color: #1a1a1a;
-              }
-              @media (min-width: 520px) {
-                .gk-admin-search-preview__panel-row {
-                  display: grid;
-                  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-                  align-items: center;
-                  column-gap: 0.75rem;
-                  row-gap: 0.85rem;
-                }
-                .gk-admin-search-preview__method {
-                  grid-column: 1 / -1;
-                }
-                .gk-admin-search-preview__fields {
-                  flex-direction: row;
-                  flex-wrap: nowrap;
-                  grid-column: 1;
-                }
-                .gk-admin-search-preview__field {
-                  flex: 1 1 0;
-                  min-width: 0;
-                  align-items: flex-start;
-                  text-align: left;
-                  padding: 0.65rem 0.85rem;
-                }
-                .gk-admin-search-preview__field-label,
-                .gk-admin-search-preview__field-value {
-                  text-align: left;
-                }
-                .gk-admin-search-preview__submit {
-                  grid-column: 2;
-                  grid-row: 2;
-                  width: auto;
-                  min-width: 6.75rem;
-                  max-width: 11.5rem;
-                  justify-self: end;
-                  font-size: 10px;
-                }
-                .gk-admin-search-preview__timeline {
-                  flex-direction: row;
-                  justify-content: space-between;
-                  width: 100%;
-                  grid-column: 1 / -1;
-                }
-              }
-              @media (min-width: 720px) {
-                .gk-admin-search-preview__panel-row {
-                  grid-template-columns: minmax(12rem, 1.25fr) minmax(0, 1.5fr) auto;
-                }
-                .gk-admin-search-preview__method {
-                  grid-column: 1;
-                  grid-row: 1;
-                }
-                .gk-admin-search-preview__fields {
-                  grid-column: 2;
-                }
-                .gk-admin-search-preview__submit {
-                  grid-column: 3;
-                  font-size: 11px;
-                  max-width: 12.5rem;
-                }
-                .gk-admin-search-preview__method-btn {
-                  font-size: 12px;
-                  padding: 0.68rem 0.75rem;
-                }
               }
             `}</style>
             {children}
