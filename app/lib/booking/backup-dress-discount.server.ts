@@ -28,7 +28,7 @@ const CREATE_AUTOMATIC_APP_DISCOUNT = `#graphql
 
 const LIST_AUTOMATIC_APP_DISCOUNTS = `#graphql
   query ListAutomaticAppDiscounts {
-    automaticDiscountNodes(first: 25) {
+    automaticDiscountNodes(first: 50) {
       nodes {
         id
         automaticDiscount {
@@ -36,6 +36,9 @@ const LIST_AUTOMATIC_APP_DISCOUNTS = `#graphql
             title
             status
             discountId
+            appDiscountType {
+              functionId
+            }
           }
         }
       }
@@ -71,7 +74,7 @@ const FIND_SHOPIFY_FUNCTIONS = `#graphql
 
 import { BACKUP_DRESS_DISCOUNT_TITLE } from "./backup-dress-discount";
 
-const BACKUP_FUNCTION_TITLE_HINT = "backup dress";
+const BACKUP_FUNCTION_TITLE_HINTS = ["backup dress", "drobebook", "clutch"];
 
 type AdminGraphql = {
   graphql: (
@@ -142,9 +145,11 @@ export async function resolveBackupDressFunctionId(
   }
   const match =
     nodes.find((node) =>
-      String(node.title ?? "")
-        .toLowerCase()
-        .includes(BACKUP_FUNCTION_TITLE_HINT),
+      BACKUP_FUNCTION_TITLE_HINTS.some((hint) =>
+        String(node.title ?? "")
+          .toLowerCase()
+          .includes(hint),
+      ),
     ) ??
     nodes.find((node) =>
       String(node.apiType ?? "").includes("purchase.product-discount"),
@@ -154,6 +159,29 @@ export async function resolveBackupDressFunctionId(
     id: match?.id ?? null,
     title: match?.title ?? null,
   };
+}
+
+function discountNodeMatchesApp(
+  node: {
+    automaticDiscount?: {
+      title?: string | null;
+      appDiscountType?: { functionId?: string | null } | null;
+    } | null;
+  },
+  functionId: string | null,
+): boolean {
+  const title = String(node.automaticDiscount?.title ?? "").toLowerCase();
+  const nodeFunctionId = node.automaticDiscount?.appDiscountType?.functionId ?? null;
+
+  if (functionId && nodeFunctionId === functionId) {
+    return true;
+  }
+
+  if (node.automaticDiscount?.title === BACKUP_DRESS_DISCOUNT_TITLE) {
+    return true;
+  }
+
+  return BACKUP_FUNCTION_TITLE_HINTS.some((hint) => title.includes(hint));
 }
 
 export async function getBackupDressDiscountStatus(
@@ -173,6 +201,7 @@ export async function getBackupDressDiscountStatus(
             title?: string | null;
             status?: string | null;
             discountId?: string | null;
+            appDiscountType?: { functionId?: string | null } | null;
           } | null;
         }>;
       };
@@ -187,11 +216,7 @@ export async function getBackupDressDiscountStatus(
   }
 
   const discountNode = (listJson.data?.automaticDiscountNodes?.nodes ?? []).find(
-    (node) =>
-      node.automaticDiscount?.title === BACKUP_DRESS_DISCOUNT_TITLE ||
-      String(node.automaticDiscount?.title ?? "")
-        .toLowerCase()
-        .includes(BACKUP_FUNCTION_TITLE_HINT),
+    (node) => discountNodeMatchesApp(node, functionId),
   );
 
   const status = discountNode?.automaticDiscount?.status ?? null;

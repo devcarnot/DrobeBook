@@ -31,8 +31,20 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin, session } = await authenticate.admin(request);
   const clutchUpsell = await getShopClutchUpsellConfig(session.shop);
-  const checkoutDiscount = await getBackupDressDiscountStatus(admin);
-  return { clutchUpsell, checkoutDiscount };
+  let checkoutDiscount = await getBackupDressDiscountStatus(admin);
+  let checkoutEnsure: Awaited<ReturnType<typeof ensureBackupDressAutomaticDiscount>> | null =
+    null;
+
+  if (
+    clutchUpsell.enabled &&
+    clutchCollectionConfigured(clutchUpsell) &&
+    !checkoutDiscount.active
+  ) {
+    checkoutEnsure = await ensureBackupDressAutomaticDiscount(admin);
+    checkoutDiscount = await getBackupDressDiscountStatus(admin);
+  }
+
+  return { clutchUpsell, checkoutDiscount, checkoutEnsure };
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
@@ -40,14 +52,19 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const formData = await request.formData();
   const intent = String(formData.get("intent") ?? "save");
 
-  if (intent === "reset") {
+  let checkoutEnsure: Awaited<ReturnType<typeof ensureBackupDressAutomaticDiscount>> | null =
+    null;
+
+  if (intent === "activate-checkout-discount") {
+    checkoutEnsure = await ensureBackupDressAutomaticDiscount(admin);
+  } else if (intent === "reset") {
     await saveShopClutchUpsellConfig(session.shop, DEFAULT_CLUTCH_UPSELL_CONFIG);
   } else {
     const clutchUpsell = clutchUpsellConfigFromFormData(formData);
     await saveShopClutchUpsellConfig(session.shop, clutchUpsell);
 
     if (clutchUpsell.enabled && clutchCollectionConfigured(clutchUpsell)) {
-      await ensureBackupDressAutomaticDiscount(admin);
+      checkoutEnsure = await ensureBackupDressAutomaticDiscount(admin);
     }
   }
 
@@ -60,14 +77,19 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   return {
     clutchUpsell,
     checkoutDiscount,
-    saved: true,
+    checkoutEnsure,
+    saved: intent !== "activate-checkout-discount",
+    activated: intent === "activate-checkout-discount",
     reset: intent === "reset",
   };
 };
 
 export default function CartUpsellSettingsPage() {
-  const { clutchUpsell: loaderConfig, checkoutDiscount: loaderCheckoutDiscount } =
-    useLoaderData<typeof loader>();
+  const {
+    clutchUpsell: loaderConfig,
+    checkoutDiscount: loaderCheckoutDiscount,
+    checkoutEnsure: loaderCheckoutEnsure,
+  } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const [showSaved, setShowSaved] = useState(false);
@@ -98,7 +120,9 @@ export default function CartUpsellSettingsPage() {
 
   const collectionReady = clutchCollectionConfigured(draft);
   const checkoutDiscount = actionData?.checkoutDiscount ?? loaderCheckoutDiscount;
+  const checkoutEnsure = actionData?.checkoutEnsure ?? loaderCheckoutEnsure;
   const checkoutDiscountLive = checkoutDiscount?.active === true;
+  const ensureErrors = checkoutEnsure?.errors?.filter(Boolean) ?? [];
 
   return (
     <s-page heading="Store Front widget" inlineSize="large">
@@ -107,7 +131,11 @@ export default function CartUpsellSettingsPage() {
           <s-banner tone="success" dismissible onDismiss={() => setShowSaved(false)}>
             {actionData?.reset
               ? "Cart clutch upsell reset to defaults."
-              : "Cart clutch upsell saved. Hard-refresh the cart page on your storefront to test checkout."}
+              : actionData?.activated
+                ? checkoutDiscountLive
+                  ? "Checkout discount is active — clutch % will apply at checkout."
+                  : "Tried to activate checkout discount — see status below."
+                : "Cart clutch upsell saved. Hard-refresh the cart page on your storefront to test checkout."}
           </s-banner>
         ) : null}
 
@@ -205,12 +233,34 @@ export default function CartUpsellSettingsPage() {
 
                     {draft.enabled && collectionReady && !checkoutDiscountLive ? (
                       <s-banner tone="warning">
-                        Checkout discount is not active yet. Save these settings again after the
-                        app is deployed, or open Backup dress discount and turn the automatic
-                        discount on in Shopify.
+                        Checkout discount is not active — clutch hire % will not apply at checkout
+                        until this is fixed.
+                        {checkoutDiscount.functionId
+                          ? null
+                          : " Deploy DrobeBook (gown-backup-discount) to this store, then activate below."}
                         {checkoutDiscount.loadErrors.length
                           ? ` ${checkoutDiscount.loadErrors.join(" ")}`
                           : null}
+                        {ensureErrors.length ? ` ${ensureErrors.join(" ")}` : null}
+                        <s-stack direction="inline" gap="small">
+                          <Form method="post">
+                            <input
+                              type="hidden"
+                              name="intent"
+                              value="activate-checkout-discount"
+                            />
+                            <s-button type="submit" variant="primary">
+                              Activate checkout discount
+                            </s-button>
+                          </Form>
+                          <s-link href="/app/backup-discount">Backup dress discount</s-link>
+                          <s-link
+                            href="shopify://admin/discounts"
+                            target="_top"
+                          >
+                            Shopify Discounts
+                          </s-link>
+                        </s-stack>
                       </s-banner>
                     ) : null}
 
