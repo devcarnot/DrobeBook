@@ -27,10 +27,17 @@ function normalizeToken(value) {
 }
 
 /**
+ * @param {{ value?: string | null } | null | undefined} attr
+ */
+function attributeTruthy(attr) {
+  return /^true$/i.test(String(attr?.value ?? "").trim());
+}
+
+/**
  * @param {RunInput["cart"]["lines"][number]} line
  */
 function isGownHireLine(line) {
-  if (line.clutch?.value === "true") {
+  if (attributeTruthy(line.clutch)) {
     return false;
   }
   if (line.forItem?.value && !line.deliveryDate?.value) {
@@ -80,74 +87,103 @@ function lineAmountCents(amount) {
 }
 
 /**
+ * @param {number} cents
+ */
+function formatDecimalAmount(cents) {
+  return (Math.max(0, cents) / 100).toFixed(2);
+}
+
+/**
  * @param {RunInput} input
  * @returns {FunctionRunResult}
  */
 export function run(input) {
   const lines = input?.cart?.lines ?? [];
-  const eligible = lines.filter(isGownHireLine);
-
-  if (!eligible.length) {
-    return EMPTY_DISCOUNT;
-  }
-
-  /** @type {Map<string, typeof eligible>} */
-  const groups = new Map();
-
-  for (const line of eligible) {
-    const key = hirePeriodGroupKey(line);
-    if (!key) {
-      continue;
-    }
-    const bucket = groups.get(key) ?? [];
-    bucket.push(line);
-    groups.set(key, bucket);
-  }
-
-  /** @type {Array<{ cartLine: { id: string }, quantity: number }>} */
-  const targets = [];
-
-  for (const groupLines of groups.values()) {
-    const sorted = [...groupLines].sort(
-      (a, b) =>
-        lineAmountCents(b.cost?.amountPerQuantity?.amount) -
-        lineAmountCents(a.cost?.amountPerQuantity?.amount),
-    );
-    const { fullPriceCount } = allocateHireTierCounts(sorted.length);
-
-    sorted.forEach((line, index) => {
-      if (index < fullPriceCount) {
-        return;
-      }
-      targets.push({
-        cartLine: { id: line.id },
-        quantity: line.quantity ?? 1,
-      });
-    });
-  }
 
   /** @type {FunctionRunResult["discounts"]} */
   const discounts = [];
 
-  if (targets.length) {
-    discounts.push({
-      targets,
-      value: {
-        percentage: {
-          value: String(BACKUP_DISCOUNT_PERCENT),
+  const eligible = lines.filter(isGownHireLine);
+
+  if (eligible.length) {
+    /** @type {Map<string, typeof eligible>} */
+    const groups = new Map();
+
+    for (const line of eligible) {
+      const key = hirePeriodGroupKey(line);
+      if (!key) {
+        continue;
+      }
+      const bucket = groups.get(key) ?? [];
+      bucket.push(line);
+      groups.set(key, bucket);
+    }
+
+    /** @type {Array<{ cartLine: { id: string }, quantity: number }>} */
+    const targets = [];
+
+    for (const groupLines of groups.values()) {
+      const sorted = [...groupLines].sort(
+        (a, b) =>
+          lineAmountCents(b.cost?.amountPerQuantity?.amount) -
+          lineAmountCents(a.cost?.amountPerQuantity?.amount),
+      );
+      const { fullPriceCount } = allocateHireTierCounts(sorted.length);
+
+      sorted.forEach((line, index) => {
+        if (index < fullPriceCount) {
+          return;
+        }
+        targets.push({
+          cartLine: { id: line.id },
+          quantity: line.quantity ?? 1,
+        });
+      });
+    }
+
+    if (targets.length) {
+      discounts.push({
+        targets,
+        value: {
+          percentage: {
+            value: String(BACKUP_DISCOUNT_PERCENT),
+          },
         },
-      },
-      message: "Backup dress — 80% off",
-    });
+        message: "Backup dress — 80% off",
+      });
+    }
   }
 
   /** @type {Map<string, typeof lines>} */
   const clutchByPercent = new Map();
 
   for (const line of lines) {
-    if (line.clutch?.value !== "true") {
+    if (!attributeTruthy(line.clutch)) {
       continue;
     }
+
+    const unitCents = lineAmountCents(line.cost?.amountPerQuantity?.amount);
+    const hireCents = lineAmountCents(line.clutchHirePrice?.value);
+
+    if (hireCents > 0 && unitCents > 0 && hireCents < unitCents) {
+      discounts.push({
+        targets: [
+          {
+            cartLine: { id: line.id },
+            quantity: line.quantity ?? 1,
+          },
+        ],
+        value: {
+          fixedAmount: {
+            amount: formatDecimalAmount(unitCents - hireCents),
+            appliesToEachItem: true,
+          },
+        },
+        message: "Clutch hire discount",
+      });
+      continue;
+    }
+
     const pct = Number.parseFloat(String(line.clutchDiscountPct?.value ?? ""));
     if (!Number.isFinite(pct) || pct <= 0 || pct > 90) {
       continue;

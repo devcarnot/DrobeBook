@@ -22,6 +22,8 @@ export type ClutchUpsellProduct = {
   originalDisplayPrice: string;
   /** Percentage sent on the line item for Shopify discount functions at checkout (0 when compare-at pricing applies). */
   checkoutDiscountPercent: number;
+  /** Hire unit price for checkout/cart (e.g. "42.50"), matches modal displayPrice. */
+  checkoutHirePrice: string;
 };
 
 type ShopifyProductNode = {
@@ -59,6 +61,16 @@ function extractVariantSize(
     return variant.title;
   }
   return "One Size";
+}
+
+function parseMoneyAmount(amount: number | string): number | null {
+  const value = Number.parseFloat(String(amount).replace(/[^\d.-]/g, ""));
+  return Number.isFinite(value) ? value : null;
+}
+
+function checkoutPriceFromDisplay(displayPrice: string): string {
+  const value = parseMoneyAmount(displayPrice);
+  return value == null ? "" : value.toFixed(2);
 }
 
 function formatMoney(amount: number | string): string {
@@ -278,6 +290,7 @@ export async function searchAvailableClutches(
         displayPrice: priced.displayPrice,
         originalDisplayPrice: priced.originalDisplayPrice,
         checkoutDiscountPercent,
+        checkoutHirePrice: checkoutPriceFromDisplay(priced.displayPrice),
       };
 
       const candidateAmount = Number.parseFloat(variant.price);

@@ -26,6 +26,19 @@
   pointer-events: none !important;
 }
 
+.gk-drobe-clutch-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+
+.gk-drobe-clutch-price__sale {
+  color: inherit;
+}
+
 @keyframes gk-clutch-backdrop-in {
   from {
     opacity: 0;

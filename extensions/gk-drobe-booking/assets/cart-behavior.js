@@ -22,6 +22,81 @@
     return Boolean(getBookingSize(item.properties) && getBookingDuration(item.properties));
   }
 
+  function isClutchUpsellItem(item) {
+    return String(item.properties?._gk_clutch_upsell ?? "").toLowerCase() === "true";
+  }
+
+  function formatMoneyFromCents(cents) {
+    return `$${(Math.max(0, cents) / 100).toFixed(2)}`;
+  }
+
+  function clutchTargetUnitCents(item) {
+    const hireRaw = item.properties?._gk_clutch_hire_price;
+    const hire = Number.parseFloat(String(hireRaw ?? ""));
+    if (Number.isFinite(hire) && hire > 0) {
+      return Math.round(hire * 100);
+    }
+    const pct = Number.parseFloat(String(item.properties?._gk_clutch_discount_pct ?? ""));
+    const unitCents = item.price ?? item.original_price ?? 0;
+    if (Number.isFinite(pct) && pct > 0 && unitCents > 0) {
+      return Math.round(unitCents * (1 - pct / 100));
+    }
+    return null;
+  }
+
+  function applyClutchCartLinePricing(row, item) {
+    if (!row || !isClutchUpsellItem(item)) {
+      return;
+    }
+
+    const targetUnitCents = clutchTargetUnitCents(item);
+    const listUnitCents = item.original_price || item.price || 0;
+    if (targetUnitCents == null || targetUnitCents >= listUnitCents) {
+      return;
+    }
+
+    const qty = item.quantity ?? 1;
+    const lineListCents = listUnitCents * qty;
+    const lineSaleCents = targetUnitCents * qty;
+
+    const totals =
+      row.querySelector(
+        ".cart-item__totals, .cart-items__totals, .cart__item-totals, [class*='item__totals']",
+      ) ?? row;
+
+    if (totals.dataset.gkClutchPriceLine === `${item.key || item.id}`) {
+      return;
+    }
+    totals.dataset.gkClutchPriceLine = String(item.key || item.id);
+
+    const priceNodes = totals.querySelectorAll(
+      ".price, .price-item, .cart-item__price, .cart-items__price, [class*='line-price']",
+    );
+
+    const host =
+      priceNodes.length > 0 ? priceNodes[0].parentElement : totals;
+    if (!host) {
+      return;
+    }
+
+    let wrap = host.querySelector(".gk-drobe-clutch-price");
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.className = "gk-drobe-clutch-price cart-item__discounted-prices";
+      host.prepend(wrap);
+    }
+
+    wrap.innerHTML = `<s class="gk-drobe-clutch-price__compare" style="opacity:0.55;margin-right:0.35rem;">${formatMoneyFromCents(lineListCents)}</s><span class="gk-drobe-clutch-price__sale">${formatMoneyFromCents(lineSaleCents)}</span>`;
+
+    priceNodes.forEach((node) => {
+      if (node.closest(".gk-drobe-clutch-price")) {
+        return;
+      }
+      node.classList.add("gk-drobe-hide-line-detail-price");
+      hideNode(node);
+    });
+  }
+
   function normalizeToken(value) {
     return String(value ?? "")
       .replace(/\s+/g, " ")
@@ -997,11 +1072,14 @@
       const cart = await fetchCart();
 
       cart.items.forEach((item, index) => {
+        const row = findCartRow(item, index) || findCartRowFallback(item);
+        if (isClutchUpsellItem(item)) {
+          applyClutchCartLinePricing(row, item);
+        }
         if (!isBookingItem(item)) {
           return;
         }
 
-        const row = findCartRow(item, index) || findCartRowFallback(item);
         hideVariantSummaryInRow(row, item);
       });
     } catch {

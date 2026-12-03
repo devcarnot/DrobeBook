@@ -203,6 +203,16 @@
     return `gk-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   }
 
+  function clutchHirePriceAmount(product) {
+    const raw =
+      product.checkoutHirePrice ||
+      String(product.displayPrice ?? "")
+        .replace(/[^\d.]/g, "")
+        .trim();
+    const value = Number.parseFloat(raw);
+    return Number.isFinite(value) && value > 0 ? value.toFixed(2) : "";
+  }
+
   function parseVariantIdForCart(raw) {
     const digits = String(raw ?? "").replace(/\D/g, "");
     const id = Number.parseInt(digits, 10);
@@ -941,6 +951,11 @@
         : 0;
     if (discountPct > 0) {
       properties._gk_clutch_discount_pct = String(discountPct);
+    }
+
+    const hirePrice = clutchHirePriceAmount(input.product);
+    if (hirePrice) {
+      properties._gk_clutch_hire_price = hirePrice;
     }
 
     Object.keys(properties).forEach((key) => {
