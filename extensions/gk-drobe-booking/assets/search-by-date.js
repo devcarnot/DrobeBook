@@ -685,7 +685,14 @@
         });
       });
 
-      document.addEventListener("click", () => this.closeAllPillPanels());
+      document.addEventListener("click", (event) => {
+        if (event.target.closest("[data-gk-pill]")) return;
+        this.closeAllPillPanels();
+      });
+
+      this.root.querySelectorAll(".gk-drobe-search__pill-panel").forEach((panel) => {
+        panel.addEventListener("click", (event) => event.stopPropagation());
+      });
     }
 
     closeAllPillPanels() {
