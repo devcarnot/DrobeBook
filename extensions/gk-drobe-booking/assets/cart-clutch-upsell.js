@@ -1314,9 +1314,120 @@
     );
   }
 
+  function computeHirePriceFromUnitCents(unitCents, discountPercent) {
+    const pct = Number(discountPercent);
+    if (!Number.isFinite(pct) || pct <= 0 || !unitCents) {
+      return null;
+    }
+    return ((unitCents / 100) * (1 - pct / 100)).toFixed(2);
+  }
+
+  async function fetchUpsellAdminConfig() {
+    const response = await fetch(`${PROXY_BASE}/api/cart-upsell-config`, {
+      credentials: "same-origin",
+    });
+    if (!response.ok) {
+      return null;
+    }
+    return response.json();
+  }
+
+  let repairingClutchDiscount = false;
+
+  async function repairClutchLinesDiscountProperties() {
+    if (!isCartPage() || repairingClutchDiscount) {
+      return;
+    }
+    repairingClutchDiscount = true;
+
+    try {
+    let config;
+    try {
+      config = await fetchUpsellAdminConfig();
+    } catch {
+      return;
+    }
+
+    if (!config?.enabled || !config.discountPercent) {
+      return;
+    }
+
+    let cart;
+    try {
+      cart = await fetchCartSnapshot({ preferCache: false });
+    } catch {
+      return;
+    }
+
+    const discountPercent = String(config.discountPercent);
+    const pending = cart.items.filter((item) => {
+      const props = normalizeProperties(item.properties);
+      if (String(props._gk_clutch_upsell) !== "true") {
+        return false;
+      }
+      return (
+        props._gk_clutch_discount_pct !== discountPercent || !props._gk_clutch_hire_price
+      );
+    });
+
+    if (!pending.length) {
+      return;
+    }
+
+    pauseCartSyncBriefly();
+
+    let repaired = 0;
+
+    for (const item of pending) {
+      const unitCents = item.price ?? item.original_price;
+      const hirePrice = computeHirePriceFromUnitCents(unitCents, config.discountPercent);
+      if (!hirePrice) {
+        continue;
+      }
+
+      const properties = {
+        ...normalizeProperties(item.properties),
+        _gk_clutch_upsell: "true",
+        _gk_clutch_discount_pct: discountPercent,
+        _gk_clutch_hire_price: hirePrice,
+      };
+
+      try {
+        const response = await fetch(`${ROOT}cart/change.js`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({
+            id: item.key,
+            quantity: item.quantity ?? 1,
+            properties,
+          }),
+        });
+        if (!response.ok) {
+          continue;
+        }
+        repaired += 1;
+      } catch {
+        continue;
+      }
+    }
+
+    if (repaired > 0) {
+      invalidateClutchOfferCache();
+      lastCartSnapshotAt = 0;
+      document.dispatchEvent(new CustomEvent("cart:refresh", { bubbles: true }));
+    }
+    } finally {
+      repairingClutchDiscount = false;
+    }
+  }
+
   function init() {
     attachCheckoutInterceptor();
     warmClutchOfferCache();
+    if (isCartPage()) {
+      void repairClutchLinesDiscountProperties();
+    }
     document.addEventListener("cart:updated", () => {
       clutchOfferCache = null;
       clutchOfferPromise = null;
@@ -1333,6 +1444,9 @@
     document.addEventListener("cart:refresh", () => {
       invalidateClutchOfferCache();
       lastCartSnapshotAt = 0;
+      if (isCartPage()) {
+        void repairClutchLinesDiscountProperties();
+      }
     });
     debugLog("init", { cartPage: isCartPage(), proxy: PROXY_BASE, embed: window.__gkDrobeCartUpsell });
   }
