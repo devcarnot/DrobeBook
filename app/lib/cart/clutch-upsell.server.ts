@@ -20,6 +20,8 @@ export type ClutchUpsellProduct = {
   compareAtPrice: string | null;
   displayPrice: string;
   originalDisplayPrice: string;
+  /** Percentage sent on the line item for Shopify discount functions at checkout (0 when compare-at pricing applies). */
+  checkoutDiscountPercent: number;
 };
 
 type ShopifyProductNode = {
@@ -254,6 +256,16 @@ export async function searchAvailableClutches(
         params.config.discountPercent,
       );
 
+      const base = Number.parseFloat(variant.price);
+      const compareAt = variant.compareAtPrice
+        ? Number.parseFloat(variant.compareAtPrice)
+        : null;
+      const usesCompareAt =
+        compareAt != null && !Number.isNaN(compareAt) && !Number.isNaN(base) && compareAt > base;
+      const checkoutDiscountPercent = usesCompareAt
+        ? 0
+        : Math.min(90, Math.max(0, params.config.discountPercent));
+
       const candidate: ClutchUpsellProduct = {
         productId,
         variantId,
@@ -265,6 +277,7 @@ export async function searchAvailableClutches(
         compareAtPrice: variant.compareAtPrice,
         displayPrice: priced.displayPrice,
         originalDisplayPrice: priced.originalDisplayPrice,
+        checkoutDiscountPercent,
       };
 
       const candidateAmount = Number.parseFloat(variant.price);

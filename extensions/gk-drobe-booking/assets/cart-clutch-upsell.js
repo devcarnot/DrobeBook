@@ -436,7 +436,7 @@
       return false;
     }
 
-    const key = bookingCacheKey(booking);
+    const key = clutchOfferClientCacheKey(booking, cart);
     const fresh =
       clutchOfferCache?.key === key &&
       Date.now() - clutchOfferCache.at < 120_000 &&
@@ -622,6 +622,23 @@
     ].join("|");
   }
 
+  function cartExcludeSignature(cart) {
+    return (cart?.items ?? [])
+      .map((item) => String(item.product_id))
+      .filter(Boolean)
+      .sort()
+      .join(",");
+  }
+
+  function clutchOfferClientCacheKey(booking, cart) {
+    return `${bookingCacheKey(booking)}|ex:${cartExcludeSignature(cart)}`;
+  }
+
+  function invalidateClutchOfferCache() {
+    clutchOfferCache = null;
+    clutchOfferPromise = null;
+  }
+
   function showLoadingState(modal, options = {}) {
     const { booking } = options;
     stopLoadingStepTimer();
@@ -710,7 +727,7 @@
         return;
       }
 
-      const key = bookingCacheKey(booking);
+      const key = clutchOfferClientCacheKey(booking, cart);
       if (clutchOfferCache?.key === key && Date.now() - clutchOfferCache.at < 120000) {
         return;
       }
@@ -727,7 +744,7 @@
   }
 
   async function resolveClutchOffer(booking, cart) {
-    const key = bookingCacheKey(booking);
+    const key = clutchOfferClientCacheKey(booking, cart);
     if (clutchOfferCache?.key === key && Date.now() - clutchOfferCache.at < 120000) {
       return clutchOfferCache.data;
     }
@@ -869,6 +886,7 @@
             deliveryMethodLabel,
             deliveryIso,
             returnIso,
+            configDiscountPercent: Number(config.discountPercent) || 0,
           });
           addButton.textContent = "Added";
           card.classList.add("gk-clutch-card--added");
@@ -915,6 +933,16 @@
       _gk_clutch_upsell: "true",
     };
 
+    const lineDiscountPct = Number(input.product.checkoutDiscountPercent);
+    const discountPct = Number.isFinite(lineDiscountPct) && lineDiscountPct > 0
+      ? lineDiscountPct
+      : Number(input.configDiscountPercent) > 0
+        ? Number(input.configDiscountPercent)
+        : 0;
+    if (discountPct > 0) {
+      properties._gk_clutch_discount_pct = String(discountPct);
+    }
+
     Object.keys(properties).forEach((key) => {
       if (!properties[key]) {
         delete properties[key];
@@ -957,6 +985,8 @@
       throw new Error("Clutch was not added to your cart. Try again or skip to checkout.");
     }
 
+    invalidateClutchOfferCache();
+    lastCartSnapshotAt = 0;
     document.dispatchEvent(new CustomEvent("cart:refresh", { bubbles: true }));
   }
 
@@ -1102,7 +1132,8 @@
     try {
       let cart;
       try {
-        cart = await fetchCartSnapshot();
+        invalidateClutchOfferCache();
+        cart = await fetchCartSnapshot({ preferCache: false });
       } catch {
         hideModal();
         return false;
@@ -1279,11 +1310,14 @@
       warmClutchOfferCache();
     });
     document.addEventListener("cart:change", () => {
-      clutchOfferCache = null;
-      clutchOfferPromise = null;
+      invalidateClutchOfferCache();
       lastCartSnapshot = null;
       lastCartSnapshotAt = 0;
       warmClutchOfferCache();
+    });
+    document.addEventListener("cart:refresh", () => {
+      invalidateClutchOfferCache();
+      lastCartSnapshotAt = 0;
     });
     debugLog("init", { cartPage: isCartPage(), proxy: PROXY_BASE, embed: window.__gkDrobeCartUpsell });
   }

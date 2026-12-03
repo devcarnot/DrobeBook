@@ -126,22 +126,59 @@ export function run(input) {
     });
   }
 
-  if (!targets.length) {
+  /** @type {FunctionRunResult["discounts"]} */
+  const discounts = [];
+
+  if (targets.length) {
+    discounts.push({
+      targets,
+      value: {
+        percentage: {
+          value: String(BACKUP_DISCOUNT_PERCENT),
+        },
+      },
+      message: "Backup dress — 80% off",
+    });
+  }
+
+  /** @type {Map<string, typeof lines>} */
+  const clutchByPercent = new Map();
+
+  for (const line of lines) {
+    if (line.clutch?.value !== "true") {
+      continue;
+    }
+    const pct = Number.parseFloat(String(line.clutchDiscountPct?.value ?? ""));
+    if (!Number.isFinite(pct) || pct <= 0 || pct > 90) {
+      continue;
+    }
+    const key = String(pct);
+    const bucket = clutchByPercent.get(key) ?? [];
+    bucket.push(line);
+    clutchByPercent.set(key, bucket);
+  }
+
+  for (const [pct, clutchLines] of clutchByPercent) {
+    discounts.push({
+      targets: clutchLines.map((line) => ({
+        cartLine: { id: line.id },
+        quantity: line.quantity ?? 1,
+      })),
+      value: {
+        percentage: {
+          value: pct,
+        },
+      },
+      message: "Clutch hire discount",
+    });
+  }
+
+  if (!discounts.length) {
     return EMPTY_DISCOUNT;
   }
 
   return {
     discountApplicationStrategy: DiscountApplicationStrategy.All,
-    discounts: [
-      {
-        targets,
-        value: {
-          percentage: {
-            value: String(BACKUP_DISCOUNT_PERCENT),
-          },
-        },
-        message: "Backup dress — 80% off",
-      },
-    ],
+    discounts,
   };
 }

@@ -23,6 +23,9 @@ query RunInput {
       clutch: attribute(key: "_gk_clutch_upsell") {
         value
       }
+      clutchDiscountPct: attribute(key: "_gk_clutch_discount_pct") {
+        value
+      }
       forItem: attribute(key: "For item") {
         value
       }
