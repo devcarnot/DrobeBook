@@ -582,6 +582,14 @@ html.gk-clutch-modal-open {
   transform: translateY(-1px);
 }
 
+.gk-clutch-modal__actions--solo {
+  flex-direction: column;
+}
+
+.gk-clutch-modal__checkout--solo {
+  width: 100%;
+}
+
 @media (min-width: 640px) {
   .gk-clutch-modal {
     padding: 1.25rem;
@@ -591,13 +599,13 @@ html.gk-clutch-modal-open {
     padding: 1.65rem 1.5rem 1.25rem;
   }
 
-  .gk-clutch-modal__actions {
+  .gk-clutch-modal__actions:not(.gk-clutch-modal__actions--solo) {
     flex-direction: row-reverse;
     gap: 0.65rem;
   }
 
-  .gk-clutch-modal__skip,
-  .gk-clutch-modal__checkout {
+  .gk-clutch-modal__actions:not(.gk-clutch-modal__actions--solo) .gk-clutch-modal__skip,
+  .gk-clutch-modal__actions:not(.gk-clutch-modal__actions--solo) .gk-clutch-modal__checkout {
     flex: 1;
   }
 

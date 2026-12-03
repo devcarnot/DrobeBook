@@ -70,6 +70,10 @@
           return false;
         }
 
+        if (item.properties?._gk_clutch_upsell === "true") {
+          return !mainDescriptors.has(normalizeDescriptor(forItem));
+        }
+
         const linkedId = item.properties?.[LINKED_BOOKING_ID_KEY];
         if (linkedId) {
           return !bookingIds.has(linkedId);

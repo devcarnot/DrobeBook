@@ -203,6 +203,88 @@
     return `gk-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   }
 
+  function parseVariantIdForCart(raw) {
+    const digits = String(raw ?? "").replace(/\D/g, "");
+    const id = Number.parseInt(digits, 10);
+    if (!Number.isFinite(id) || id < 1) {
+      throw new Error("This clutch variant could not be added. Refresh and try again.");
+    }
+    return id;
+  }
+
+  function pauseCartSyncBriefly() {
+    window.__gkDrobeIgnoreCartMutationsUntil = Date.now() + 10_000;
+    if (typeof window.__gkDrobePauseBackupPricing === "function") {
+      window.__gkDrobePauseBackupPricing(10_000);
+    }
+  }
+
+  async function ensureGownBookingId(booking) {
+    const existing = booking.properties?.[BOOKING_ID_KEY];
+    if (existing) {
+      return String(existing);
+    }
+
+    if (!booking.key) {
+      throw new Error("Could not link clutch to your gown — refresh the cart and try again.");
+    }
+
+    const bookingId = createBookingId();
+    const properties = {
+      ...booking.properties,
+      [BOOKING_ID_KEY]: bookingId,
+    };
+
+    const response = await fetch(`${ROOT}cart/change.js`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({
+        id: booking.key,
+        quantity: booking.quantity ?? 1,
+        properties,
+      }),
+    });
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.description || data.message || "Could not prepare your gown line item");
+    }
+
+    booking.properties[BOOKING_ID_KEY] = bookingId;
+    lastCartSnapshot = hydrateCart(data);
+    lastCartSnapshotAt = Date.now();
+    return bookingId;
+  }
+
+  function resetModalFooterActions(modal) {
+    const skipBtn = modal.querySelector("[data-gk-clutch-skip]");
+    const continueBtn = modal.querySelector("[data-gk-clutch-continue]");
+    const actions = modal.querySelector(".gk-clutch-modal__actions");
+    if (skipBtn) {
+      skipBtn.hidden = false;
+    }
+    if (continueBtn) {
+      continueBtn.hidden = true;
+    }
+    actions?.classList.remove("gk-clutch-modal__actions--solo");
+    continueBtn?.classList.remove("gk-clutch-modal__checkout--solo");
+  }
+
+  function showContinueCheckoutOnly(modal) {
+    const skipBtn = modal.querySelector("[data-gk-clutch-skip]");
+    const continueBtn = modal.querySelector("[data-gk-clutch-continue]");
+    const actions = modal.querySelector(".gk-clutch-modal__actions");
+    if (skipBtn) {
+      skipBtn.hidden = true;
+    }
+    if (continueBtn) {
+      continueBtn.hidden = false;
+      continueBtn.classList.add("gk-clutch-modal__checkout--solo");
+    }
+    actions?.classList.add("gk-clutch-modal__actions--solo");
+  }
+
   function isLinkedLine(properties) {
     return Boolean(properties?.["For item"]) && !properties?.["Delivery Date"];
   }
@@ -683,10 +765,10 @@
       datesEl.innerHTML = `<span class="gk-clutch-modal__dates-pill">Hire window</span> ${formatDisplayDate(deliveryIso)} <span class="gk-clutch-modal__dates-arrow" aria-hidden="true">→</span> ${formatDisplayDate(returnIso)}`;
       datesEl.hidden = false;
     }
+    resetModalFooterActions(modal);
     if (skipBtn) skipBtn.textContent = config.skipButtonLabel || "Skip & checkout";
     if (continueBtn) {
       continueBtn.textContent = config.continueCheckoutLabel || "Continue to checkout";
-      continueBtn.hidden = true;
     }
 
     listEl.innerHTML = "";
@@ -710,7 +792,6 @@
       statusEl.innerHTML = "";
     }
 
-    const bookingId = booking.properties?.[BOOKING_ID_KEY] || createBookingId();
     const linkedDescriptor = buildItemDescriptor(booking);
     const durationDaysResolved = resolveDurationDays(booking.properties);
     const durationLabel =
@@ -776,24 +857,30 @@
       addButton.textContent = config.addToCartLabel || "Add to cart";
       addButton.addEventListener("click", async () => {
         addButton.disabled = true;
+        addButton.textContent = "Adding…";
         try {
+          const gownBookingId = await ensureGownBookingId(booking);
           await addClutchToCart({
             product,
             booking,
-            bookingId,
+            gownBookingId,
             linkedDescriptor,
             durationLabel,
             deliveryMethodLabel,
             deliveryIso,
             returnIso,
           });
-          if (continueBtn) {
-            continueBtn.hidden = false;
-          }
           addButton.textContent = "Added";
           card.classList.add("gk-clutch-card--added");
+          listEl.querySelectorAll(".gk-clutch-card__add").forEach((btn) => {
+            if (btn !== addButton) {
+              btn.disabled = true;
+            }
+          });
+          showContinueCheckoutOnly(modal);
         } catch (error) {
           addButton.disabled = false;
+          addButton.textContent = config.addToCartLabel || "Add to cart";
           if (statusEl) {
             statusEl.textContent =
               error?.message || "Could not add this clutch. Try again or skip to checkout.";
@@ -811,6 +898,8 @@
   }
 
   async function addClutchToCart(input) {
+    pauseCartSyncBriefly();
+
     const clutchBookingId = createBookingId();
     const properties = {
       _Size: input.product.size || "One Size",
@@ -822,7 +911,7 @@
       "Event Date": input.booking.properties?.["Event Date"] || "",
       "For item": input.linkedDescriptor,
       _gk_booking_id: clutchBookingId,
-      _gk_linked_booking_id: input.bookingId,
+      _gk_linked_booking_id: input.gownBookingId,
       _gk_clutch_upsell: "true",
     };
 
@@ -832,13 +921,16 @@
       }
     });
 
+    const variantId = parseVariantIdForCart(input.product.variantId);
+
     const response = await fetch(`${ROOT}cart/add.js`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
       body: JSON.stringify({
         items: [
           {
-            id: Number(input.product.variantId),
+            id: variantId,
             quantity: 1,
             properties,
           },
@@ -846,9 +938,23 @@
       }),
     });
 
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       throw new Error(data.description || data.message || "Could not add to cart");
+    }
+
+    const cart = await fetchCartSnapshot({ preferCache: false });
+    const clutchLine = cart?.items?.find((item) => {
+      const props = item.properties || {};
+      return (
+        props._gk_clutch_upsell === "true" &&
+        props._gk_linked_booking_id === input.gownBookingId &&
+        String(item.variant_id) === String(variantId)
+      );
+    });
+
+    if (!clutchLine) {
+      throw new Error("Clutch was not added to your cart. Try again or skip to checkout.");
     }
 
     document.dispatchEvent(new CustomEvent("cart:refresh", { bubbles: true }));
