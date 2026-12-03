@@ -4,7 +4,13 @@ import type {
   HeadersFunction,
   LoaderFunctionArgs,
 } from "react-router";
-import { Form, useActionData, useLoaderData, useNavigation } from "react-router";
+import {
+  Form,
+  useActionData,
+  useFetcher,
+  useLoaderData,
+  useNavigation,
+} from "react-router";
 
 import { ClutchCollectionPicker } from "../components/ClutchCollectionPicker";
 import { ClutchUpsellPreview } from "../components/ClutchUpsellPreview";
@@ -38,7 +44,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   if (
     clutchUpsell.enabled &&
     clutchCollectionConfigured(clutchUpsell) &&
-    !checkoutDiscount.active
+    !checkoutDiscount.active &&
+    checkoutDiscount.eligibility.allowed
   ) {
     checkoutEnsure = await ensureBackupDressAutomaticDiscount(admin);
     checkoutDiscount = await getBackupDressDiscountStatus(admin);
@@ -91,8 +98,10 @@ export default function CartUpsellSettingsPage() {
     checkoutEnsure: loaderCheckoutEnsure,
   } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
+  const activateFetcher = useFetcher<typeof action>();
   const navigation = useNavigation();
   const [showSaved, setShowSaved] = useState(false);
+  const [showActivateResult, setShowActivateResult] = useState(false);
   const [draft, setDraft] = useState<ClutchUpsellConfig>(loaderConfig);
 
   const clutchUpsell = actionData?.clutchUpsell ?? loaderConfig;
@@ -109,6 +118,12 @@ export default function CartUpsellSettingsPage() {
     }
   }, [actionData]);
 
+  useEffect(() => {
+    if (activateFetcher.data?.activated) {
+      setShowActivateResult(true);
+    }
+  }, [activateFetcher.data]);
+
   const isDirty = useMemo(
     () => JSON.stringify(draft) !== JSON.stringify(clutchUpsell),
     [draft, clutchUpsell],
@@ -119,10 +134,18 @@ export default function CartUpsellSettingsPage() {
   };
 
   const collectionReady = clutchCollectionConfigured(draft);
-  const checkoutDiscount = actionData?.checkoutDiscount ?? loaderCheckoutDiscount;
-  const checkoutEnsure = actionData?.checkoutEnsure ?? loaderCheckoutEnsure;
+  const checkoutDiscount =
+    activateFetcher.data?.checkoutDiscount ??
+    actionData?.checkoutDiscount ??
+    loaderCheckoutDiscount;
+  const checkoutEnsure =
+    activateFetcher.data?.checkoutEnsure ??
+    actionData?.checkoutEnsure ??
+    loaderCheckoutEnsure;
   const checkoutDiscountLive = checkoutDiscount?.active === true;
   const ensureErrors = checkoutEnsure?.errors?.filter(Boolean) ?? [];
+  const canActivateCheckoutDiscount = checkoutDiscount.eligibility.allowed === true;
+  const isActivatingCheckout = activateFetcher.state !== "idle";
 
   return (
     <s-page heading="Store Front widget" inlineSize="large">
@@ -131,11 +154,20 @@ export default function CartUpsellSettingsPage() {
           <s-banner tone="success" dismissible onDismiss={() => setShowSaved(false)}>
             {actionData?.reset
               ? "Cart clutch upsell reset to defaults."
-              : actionData?.activated
-                ? checkoutDiscountLive
-                  ? "Checkout discount is active — clutch % will apply at checkout."
-                  : "Tried to activate checkout discount — see status below."
-                : "Cart clutch upsell saved. Hard-refresh the cart page on your storefront to test checkout."}
+              : "Cart clutch upsell saved. Hard-refresh the cart page on your storefront to test checkout."}
+          </s-banner>
+        ) : null}
+
+        {showActivateResult ? (
+          <s-banner
+            tone={checkoutDiscountLive ? "success" : "warning"}
+            dismissible
+            onDismiss={() => setShowActivateResult(false)}
+          >
+            {checkoutDiscountLive
+              ? "Checkout discount is active — clutch % will apply at checkout."
+              : ensureErrors[0] ??
+                "Could not activate checkout discount — see details in Setup below."}
           </s-banner>
         ) : null}
 
@@ -157,6 +189,71 @@ export default function CartUpsellSettingsPage() {
 
         <SettingsSplitLayout
           editor={
+            <>
+              {draft.enabled && collectionReady && !checkoutDiscountLive ? (
+                <s-box
+                  padding="large"
+                  background="base"
+                  border="base"
+                  borderRadius="large"
+                >
+                  <s-stack direction="block" gap="small">
+                    <s-banner tone="warning">
+                      Checkout discount is not active — clutch hire % will not apply at checkout
+                      until this is fixed.
+                    </s-banner>
+                    {!checkoutDiscount.functionId ? (
+                      <s-paragraph tone="neutral" color="subdued">
+                        Deploy DrobeBook (gown-backup-discount) to this store, then activate below.
+                      </s-paragraph>
+                    ) : null}
+                    {!canActivateCheckoutDiscount && checkoutDiscount.eligibility.reason ? (
+                      <s-paragraph tone="neutral" color="subdued">
+                        {checkoutDiscount.eligibility.reason}
+                      </s-paragraph>
+                    ) : null}
+                    {checkoutDiscount.loadErrors.length ? (
+                      <s-paragraph tone="critical">
+                        {checkoutDiscount.loadErrors.join(" ")}
+                      </s-paragraph>
+                    ) : null}
+                    {ensureErrors.length ? (
+                      <s-paragraph tone="critical">{ensureErrors.join(" ")}</s-paragraph>
+                    ) : null}
+                    <s-stack direction="inline" gap="small" alignItems="center">
+                      {canActivateCheckoutDiscount ? (
+                        <activateFetcher.Form method="post">
+                          <input
+                            type="hidden"
+                            name="intent"
+                            value="activate-checkout-discount"
+                          />
+                          <s-button
+                            type="submit"
+                            variant="primary"
+                            {...(isActivatingCheckout ? { loading: true } : {})}
+                          >
+                            Activate checkout discount
+                          </s-button>
+                        </activateFetcher.Form>
+                      ) : null}
+                      <s-link href="/app/backup-discount">Backup dress discount</s-link>
+                      <s-link href="shopify://admin/discounts" target="_top">
+                        Shopify Discounts
+                      </s-link>
+                    </s-stack>
+                  </s-stack>
+                </s-box>
+              ) : null}
+
+              {draft.enabled && collectionReady && checkoutDiscountLive ? (
+                <s-banner tone="success">
+                  Checkout will apply {draft.discountPercent}% off clutch lines added from this
+                  pop-up (automatic discount:{" "}
+                  {checkoutDiscount.discountTitle ?? "DrobeBook"}).
+                </s-banner>
+              ) : null}
+
             <Form method="post">
               <input type="hidden" name="intent" value="save" />
               <input
@@ -230,47 +327,6 @@ export default function CartUpsellSettingsPage() {
                       }
                       details="Applies to every clutch added from your selected collection: pop-up strikethrough price, cart line total, and checkout (via DrobeBook automatic discount — same as backup dress hire)."
                     />
-
-                    {draft.enabled && collectionReady && !checkoutDiscountLive ? (
-                      <s-banner tone="warning">
-                        Checkout discount is not active — clutch hire % will not apply at checkout
-                        until this is fixed.
-                        {checkoutDiscount.functionId
-                          ? null
-                          : " Deploy DrobeBook (gown-backup-discount) to this store, then activate below."}
-                        {checkoutDiscount.loadErrors.length
-                          ? ` ${checkoutDiscount.loadErrors.join(" ")}`
-                          : null}
-                        {ensureErrors.length ? ` ${ensureErrors.join(" ")}` : null}
-                        <s-stack direction="inline" gap="small">
-                          <Form method="post">
-                            <input
-                              type="hidden"
-                              name="intent"
-                              value="activate-checkout-discount"
-                            />
-                            <s-button type="submit" variant="primary">
-                              Activate checkout discount
-                            </s-button>
-                          </Form>
-                          <s-link href="/app/backup-discount">Backup dress discount</s-link>
-                          <s-link
-                            href="shopify://admin/discounts"
-                            target="_top"
-                          >
-                            Shopify Discounts
-                          </s-link>
-                        </s-stack>
-                      </s-banner>
-                    ) : null}
-
-                    {draft.enabled && collectionReady && checkoutDiscountLive ? (
-                      <s-banner tone="success">
-                        Checkout will apply {draft.discountPercent}% off clutch lines added from
-                        this pop-up (automatic discount:{" "}
-                        {checkoutDiscount.discountTitle ?? "DrobeBook"}).
-                      </s-banner>
-                    ) : null}
 
                     {draft.enabled && !collectionReady ? (
                       <s-banner tone="warning">
@@ -370,6 +426,7 @@ export default function CartUpsellSettingsPage() {
                 </s-box>
               </s-stack>
             </Form>
+            </>
           }
           preview={<ClutchUpsellPreview config={draft} />}
         />
@@ -397,3 +454,5 @@ export default function CartUpsellSettingsPage() {
 export const headers: HeadersFunction = (headersArgs) => {
   return boundary.headers(headersArgs);
 };
+
+export const ErrorBoundary = boundary.error;

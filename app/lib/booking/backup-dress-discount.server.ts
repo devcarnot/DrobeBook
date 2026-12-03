@@ -72,9 +72,119 @@ const FIND_SHOPIFY_FUNCTIONS = `#graphql
   }
 `;
 
+const SHOP_CHECKOUT_ELIGIBILITY = `#graphql
+  query ShopCheckoutDiscountEligibility {
+    shop {
+      plan {
+        shopifyPlus
+        partnerDevelopment
+        displayName
+      }
+    }
+  }
+`;
+
 import { BACKUP_DRESS_DISCOUNT_TITLE } from "./backup-dress-discount";
 
 const BACKUP_FUNCTION_TITLE_HINTS = ["backup dress", "drobebook", "clutch"];
+
+export type CheckoutDiscountEligibility = {
+  allowed: boolean;
+  planDisplayName: string | null;
+  reason: string | null;
+};
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export function normalizeShopifyFunctionId(functionId: string): string {
+  const trimmed = functionId.trim();
+  if (!trimmed) {
+    return trimmed;
+  }
+  if (trimmed.startsWith("gid://")) {
+    return trimmed;
+  }
+  if (/^\d+$/.test(trimmed)) {
+    return `gid://shopify/ShopifyFunction/${trimmed}`;
+  }
+  return trimmed;
+}
+
+function functionIdsMatch(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (!a || !b) {
+    return false;
+  }
+  const na = normalizeShopifyFunctionId(a);
+  const nb = normalizeShopifyFunctionId(b);
+  if (na === nb) {
+    return true;
+  }
+  const numA = na.match(/(\d+)$/)?.[1];
+  const numB = nb.match(/(\d+)$/)?.[1];
+  return Boolean(numA && numB && numA === numB);
+}
+
+export function humanizeAutomaticDiscountErrors(messages: string[]): string[] {
+  return messages.map((message) => {
+    const lower = message.toLowerCase();
+    if (lower.includes("shopify plus") || lower.includes("plus plan")) {
+      return [
+        "Shopify does not allow activating checkout discount Functions on this store",
+        "(custom single-store apps require Shopify Plus).",
+        "Pop-up and cart still show the discounted hire price;",
+        "checkout uses the full product variant price unless you upgrade to Plus",
+        "or install DrobeBook from the public App Store.",
+      ].join(" ");
+    }
+    if (lower.includes("write_discounts") || lower.includes("access denied")) {
+      return "Approve the write_discounts permission: close DrobeBook, open it again from Shopify Admin, accept access, then activate.";
+    }
+    if (lower.includes("function") && lower.includes("not found")) {
+      return "Deploy the gown-backup-discount extension (shopify app deploy), then try again.";
+    }
+    return message;
+  });
+}
+
+export async function getCheckoutDiscountEligibility(
+  admin: AdminGraphql,
+): Promise<CheckoutDiscountEligibility> {
+  const response = await admin.graphql(SHOP_CHECKOUT_ELIGIBILITY);
+  const json = (await response.json()) as {
+    data?: {
+      shop?: {
+        plan?: {
+          shopifyPlus?: boolean;
+          partnerDevelopment?: boolean;
+          displayName?: string | null;
+        };
+      };
+    };
+    errors?: Array<{ message: string }>;
+  };
+
+  const plan = json.data?.shop?.plan;
+  const planDisplayName = plan?.displayName?.trim() || null;
+  const allowed = plan?.shopifyPlus === true || plan?.partnerDevelopment === true;
+
+  if (json.errors?.length) {
+    return {
+      allowed: true,
+      planDisplayName,
+      reason: null,
+    };
+  }
+
+  return {
+    allowed,
+    planDisplayName,
+    reason: allowed
+      ? null
+      : `Plan ${planDisplayName ?? "on this store"}: checkout discount Functions need Shopify Plus for custom apps (cart clutch display still works).`,
+  };
+}
 
 type AdminGraphql = {
   graphql: (
@@ -91,6 +201,7 @@ export type BackupDressDiscountStatus = {
   discountStatus: string | null;
   active: boolean;
   loadErrors: string[];
+  eligibility: CheckoutDiscountEligibility;
 };
 
 export const EMPTY_BACKUP_DRESS_DISCOUNT_STATUS: BackupDressDiscountStatus = {
@@ -101,6 +212,11 @@ export const EMPTY_BACKUP_DRESS_DISCOUNT_STATUS: BackupDressDiscountStatus = {
   discountStatus: null,
   active: false,
   loadErrors: [],
+  eligibility: {
+    allowed: true,
+    planDisplayName: null,
+    reason: null,
+  },
 };
 
 function pickUserErrors(
@@ -173,7 +289,7 @@ function discountNodeMatchesApp(
   const title = String(node.automaticDiscount?.title ?? "").toLowerCase();
   const nodeFunctionId = node.automaticDiscount?.appDiscountType?.functionId ?? null;
 
-  if (functionId && nodeFunctionId === functionId) {
+  if (functionIdsMatch(nodeFunctionId, functionId)) {
     return true;
   }
 
@@ -184,10 +300,44 @@ function discountNodeMatchesApp(
   return BACKUP_FUNCTION_TITLE_HINTS.some((hint) => title.includes(hint));
 }
 
+async function activateDiscountNode(
+  admin: AdminGraphql,
+  discountNodeId: string,
+): Promise<{ ok: boolean; errors: string[]; discountNodeId: string }> {
+  const activateResponse = await admin.graphql(ACTIVATE_AUTOMATIC_DISCOUNT, {
+    variables: { id: discountNodeId },
+  });
+  const activateJson = (await activateResponse.json()) as {
+    data?: {
+      discountAutomaticActivate?: {
+        automaticDiscountNode?: { id: string } | null;
+        userErrors?: Array<{ message: string }>;
+      };
+    };
+    errors?: Array<{ message: string }>;
+  };
+
+  const errors = humanizeAutomaticDiscountErrors(
+    pickUserErrors(
+      activateJson.data?.discountAutomaticActivate?.userErrors,
+      activateJson.errors,
+    ),
+  );
+
+  return {
+    ok: errors.length === 0,
+    errors,
+    discountNodeId:
+      activateJson.data?.discountAutomaticActivate?.automaticDiscountNode?.id ??
+      discountNodeId,
+  };
+}
+
 export async function getBackupDressDiscountStatus(
   admin: AdminGraphql,
 ): Promise<BackupDressDiscountStatus> {
   const loadErrors: string[] = [];
+  const eligibility = await getCheckoutDiscountEligibility(admin);
   const { id: functionId, title: functionTitle } =
     await resolveBackupDressFunctionId(admin);
 
@@ -229,6 +379,7 @@ export async function getBackupDressDiscountStatus(
     discountStatus: status,
     active: status === "ACTIVE",
     loadErrors,
+    eligibility,
   };
 }
 
@@ -244,10 +395,22 @@ export async function ensureBackupDressAutomaticDiscount(
   admin: AdminGraphql,
   functionId?: string | null,
 ): Promise<EnsureBackupDressDiscountResult> {
-  const resolved =
+  const eligibility = await getCheckoutDiscountEligibility(admin);
+  if (!eligibility.allowed) {
+    return {
+      ok: false,
+      created: false,
+      activated: false,
+      discountNodeId: null,
+      errors: eligibility.reason ? [eligibility.reason] : [],
+    };
+  }
+
+  const resolvedRaw =
     functionId?.trim() ||
     (await resolveBackupDressFunctionId(admin)).id ||
     "";
+  const resolved = normalizeShopifyFunctionId(resolvedRaw);
 
   if (!resolved) {
     return {
@@ -274,32 +437,13 @@ export async function ensureBackupDressAutomaticDiscount(
   }
 
   if (status.discountNodeId && !status.active) {
-    const activateResponse = await admin.graphql(ACTIVATE_AUTOMATIC_DISCOUNT, {
-      variables: { id: status.discountNodeId },
-    });
-    const activateJson = (await activateResponse.json()) as {
-      data?: {
-        discountAutomaticActivate?: {
-          automaticDiscountNode?: { id: string } | null;
-          userErrors?: Array<{ message: string }>;
-        };
-      };
-      errors?: Array<{ message: string }>;
-    };
-
-    const errors = pickUserErrors(
-      activateJson.data?.discountAutomaticActivate?.userErrors,
-      activateJson.errors,
-    );
-
+    const activateResult = await activateDiscountNode(admin, status.discountNodeId);
     return {
-      ok: errors.length === 0,
+      ok: activateResult.ok,
       created: false,
-      activated: errors.length === 0,
-      discountNodeId:
-        activateJson.data?.discountAutomaticActivate?.automaticDiscountNode
-          ?.id ?? status.discountNodeId,
-      errors,
+      activated: activateResult.ok,
+      discountNodeId: activateResult.discountNodeId,
+      errors: activateResult.errors,
     };
   }
 
@@ -320,9 +464,11 @@ export async function ensureBackupDressAutomaticDiscount(
     errors?: Array<{ message: string }>;
   };
 
-  const errors = pickUserErrors(
-    json.data?.discountAutomaticAppCreate?.userErrors,
-    json.errors,
+  const errors = humanizeAutomaticDiscountErrors(
+    pickUserErrors(
+      json.data?.discountAutomaticAppCreate?.userErrors,
+      json.errors,
+    ),
   );
 
   if (errors.length) {
@@ -335,16 +481,50 @@ export async function ensureBackupDressAutomaticDiscount(
     };
   }
 
-  const afterCreate = await getBackupDressDiscountStatus(admin);
-  if (afterCreate.discountNodeId && !afterCreate.active) {
-    return ensureBackupDressAutomaticDiscount(admin, resolved);
+  let afterCreate: BackupDressDiscountStatus | null = null;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    afterCreate = await getBackupDressDiscountStatus(admin);
+    if (afterCreate.discountNodeId) {
+      break;
+    }
+    await sleep(350 * (attempt + 1));
   }
 
+  if (!afterCreate?.discountNodeId) {
+    return {
+      ok: false,
+      created: true,
+      activated: false,
+      discountNodeId: null,
+      errors: [
+        "Discount was created but could not be loaded yet. Wait a few seconds and click Activate again.",
+      ],
+    };
+  }
+
+  if (afterCreate.active) {
+    return {
+      ok: true,
+      created: true,
+      activated: true,
+      discountNodeId: afterCreate.discountNodeId,
+      errors: [],
+    };
+  }
+
+  const activateResult = await activateDiscountNode(
+    admin,
+    afterCreate.discountNodeId,
+  );
+  const finalStatus = activateResult.ok
+    ? await getBackupDressDiscountStatus(admin)
+    : afterCreate;
+
   return {
-    ok: true,
+    ok: activateResult.ok && finalStatus.active,
     created: true,
-    activated: afterCreate.active,
-    discountNodeId: afterCreate.discountNodeId,
-    errors: [],
+    activated: activateResult.ok && finalStatus.active,
+    discountNodeId: activateResult.discountNodeId,
+    errors: activateResult.errors,
   };
 }
