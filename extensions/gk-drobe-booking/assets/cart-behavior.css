@@ -637,9 +637,11 @@ html.gk-clutch-modal-open {
 }
 
 .gk-clutch-card__meta {
-  font-size: 0.72rem;
+  font-size: 0.92rem;
   color: #8a817c;
-  margin-top: 0.2rem;
+  margin-top: 0.3rem;
+  font-weight: 500;
+  line-height: 1.35;
 }
 
 .gk-clutch-card__actions {
@@ -760,15 +762,26 @@ html.gk-clutch-modal-open {
 
 @media (max-width: 767px) {
   .gk-clutch-modal {
-    align-items: flex-end;
-    padding: 0;
+    align-items: center;
+    justify-content: center;
+    padding: max(0.85rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right))
+      max(0.85rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+  }
+
+  .gk-clutch-modal__backdrop {
+    background: rgba(18, 12, 14, 0.55);
   }
 
   .gk-clutch-modal__panel {
     width: 100%;
-    max-height: min(94vh, 900px);
+    max-width: 26.5rem;
+    max-height: min(calc(100dvh - 1.75rem), 40rem);
     min-height: 0;
-    border-radius: 18px 18px 0 0;
+    margin: 0 auto;
+    border-radius: 18px;
+    box-shadow:
+      0 24px 64px rgba(0, 0, 0, 0.32),
+      0 0 0 1px rgba(255, 255, 255, 0.06) inset;
   }
 
   .gk-clutch-modal__aside {
@@ -841,6 +854,10 @@ html.gk-clutch-modal-open {
 
   .gk-clutch-card__title {
     font-size: var(--gk-clutch-product-title-size, 1.12rem);
+  }
+
+  .gk-clutch-card__meta {
+    font-size: 0.95rem;
   }
 
   .gk-clutch-card__actions {
