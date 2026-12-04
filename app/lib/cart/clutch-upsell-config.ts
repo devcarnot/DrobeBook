@@ -1,3 +1,10 @@
+import {
+  EMPTY_CLUTCH_UPSELL_DESIGN,
+  clutchDesignFromFormData,
+  normalizeClutchUpsellDesign,
+  type ClutchUpsellDesignSettings,
+} from "./clutch-upsell-design";
+
 export type ClutchUpsellConfig = {
   enabled: boolean;
   modalTitle: string;
@@ -12,6 +19,7 @@ export type ClutchUpsellConfig = {
   addToCartLabel: string;
   loadingLabel: string;
   emptyLabel: string;
+  design: ClutchUpsellDesignSettings;
 };
 
 export const DEFAULT_CLUTCH_UPSELL_CONFIG: ClutchUpsellConfig = {
@@ -27,6 +35,7 @@ export const DEFAULT_CLUTCH_UPSELL_CONFIG: ClutchUpsellConfig = {
   addToCartLabel: "Add to cart",
   loadingLabel: "Loading clutches…",
   emptyLabel: "No clutches are available for your hire dates.",
+  design: { ...EMPTY_CLUTCH_UPSELL_DESIGN },
 };
 
 function normalizeCollectionId(value: unknown): string {
@@ -79,6 +88,9 @@ export function normalizeClutchUpsellConfig(
       value.loadingLabel ?? DEFAULT_CLUTCH_UPSELL_CONFIG.loadingLabel,
     ).trim(),
     emptyLabel: String(value.emptyLabel ?? DEFAULT_CLUTCH_UPSELL_CONFIG.emptyLabel).trim(),
+    design: normalizeClutchUpsellDesign(
+      (value as { design?: Partial<ClutchUpsellDesignSettings> }).design,
+    ),
   };
 }
 
@@ -100,5 +112,6 @@ export function clutchUpsellConfigFromFormData(formData: FormData): ClutchUpsell
     addToCartLabel: formData.get("addToCartLabel"),
     loadingLabel: formData.get("loadingLabel"),
     emptyLabel: formData.get("emptyLabel"),
+    design: clutchDesignFromFormData(formData),
   });
 }

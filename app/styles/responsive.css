@@ -1521,12 +1521,13 @@
   z-index: 1;
   display: flex;
   flex-direction: row;
-  max-width: 36rem;
+  max-width: 44rem;
   margin: 0 auto;
   border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 16px 40px rgba(20, 8, 12, 0.35);
-  min-height: 14rem;
+  min-height: 16rem;
+  font-family: var(--gk-clutch-font-family, inherit);
 }
 
 .gk-clutch-admin-preview__shell--disabled {
@@ -1555,18 +1556,18 @@
 
 .gk-clutch-admin-preview__title {
   margin: 0 0 0.35rem;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 0.92rem;
+  font-family: var(--gk-clutch-font-family, inherit);
+  font-size: var(--gk-clutch-heading-size, 0.98rem);
   font-weight: 400;
   line-height: 1.2;
-  color: #fff;
+  color: var(--gk-clutch-heading-color, #fff);
 }
 
 .gk-clutch-admin-preview__subtitle {
   margin: 0;
-  font-size: 0.58rem;
+  font-size: var(--gk-clutch-description-size, 0.62rem);
   line-height: 1.45;
-  color: rgba(255, 255, 255, 0.75);
+  color: var(--gk-clutch-description-color, rgba(255, 255, 255, 0.75));
 }
 
 .gk-clutch-admin-preview__rule {
@@ -1616,7 +1617,8 @@
   position: relative;
   flex: 1;
   padding: 1.5rem 0.65rem 0.65rem;
-  background: #f6f3ee;
+  background: var(--gk-clutch-main-bg, #f6f3ee);
+  color: var(--gk-clutch-text-color, #2c2624);
 }
 
 .gk-clutch-admin-preview__main--empty {
@@ -1651,9 +1653,9 @@
 }
 
 .gk-clutch-admin-preview__card-title {
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 0.68rem;
-  color: #2c2624;
+  font-family: var(--gk-clutch-font-family, inherit);
+  font-size: var(--gk-clutch-product-title-size, 0.74rem);
+  color: var(--gk-clutch-product-title-color, #2c2624);
 }
 
 .gk-clutch-admin-preview__card-meta {
@@ -1666,17 +1668,18 @@
   flex-direction: column;
   align-items: flex-end;
   gap: 0.25rem;
-  font-size: 0.62rem;
+  font-size: var(--gk-clutch-product-price-size, 0.66rem);
+  color: var(--gk-clutch-product-price-color, #2c2624);
 }
 
 .gk-clutch-admin-preview__card-side .gk-clutch-admin-preview__add {
   border: none;
   border-radius: 4px;
   padding: 0.2rem 0.4rem;
-  font-size: 0.5rem;
+  font-size: var(--gk-clutch-button-size, 0.52rem);
   font-weight: 600;
-  background: #4a101d;
-  color: #fff;
+  background: var(--gk-clutch-button-bg, #4a101d);
+  color: var(--gk-clutch-button-text, #fff);
 }
 
 /* Notification settings */

@@ -691,6 +691,41 @@
     return String(raw ?? "").trim();
   }
 
+  const POPUP_DESIGN_CSS_VARS = {
+    fontFamily: "--gk-clutch-font-family",
+    headingFontSize: "--gk-clutch-heading-size",
+    productTitleFontSize: "--gk-clutch-product-title-size",
+    productPriceFontSize: "--gk-clutch-product-price-size",
+    descriptionFontSize: "--gk-clutch-description-size",
+    buttonFontSize: "--gk-clutch-button-size",
+    popupBackgroundColor: "--gk-clutch-main-bg",
+    headingColor: "--gk-clutch-heading-color",
+    productTitleColor: "--gk-clutch-product-title-color",
+    productPriceColor: "--gk-clutch-product-price-color",
+    descriptionColor: "--gk-clutch-description-color",
+    buttonBackgroundColor: "--gk-clutch-button-bg",
+    buttonTextColor: "--gk-clutch-button-text",
+    textColor: "--gk-clutch-text-color",
+    borderColor: "--gk-clutch-border-color",
+  };
+
+  function applyPopupDesign(modal, config) {
+    if (!modal?.style) {
+      return;
+    }
+
+    const design = config?.design && typeof config.design === "object" ? config.design : {};
+
+    Object.entries(POPUP_DESIGN_CSS_VARS).forEach(([key, cssVar]) => {
+      const value = String(design[key] ?? "").trim();
+      if (value) {
+        modal.style.setProperty(cssVar, value);
+      } else {
+        modal.style.removeProperty(cssVar);
+      }
+    });
+  }
+
   async function copyDiscountCodeToClipboard(modal, code) {
     const toast = modal.querySelector("[data-gk-clutch-promo-toast]");
     const copyBtn = modal.querySelector("[data-gk-clutch-promo-copy]");
@@ -916,6 +951,7 @@
       subtitleEl.textContent =
         config.modalSubtitle || "Complete your look for these hire dates.";
     }
+    applyPopupDesign(modal, config);
     updateDiscountCodePromo(modal, config);
     setModalDates(modal, deliveryIso, returnIso);
     resetModalFooterActions(modal);

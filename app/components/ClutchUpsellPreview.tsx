@@ -1,8 +1,12 @@
+import type { CSSProperties } from "react";
+
 import type { ClutchUpsellConfig } from "../lib/cart/clutch-upsell-config";
+import { clutchDesignPreviewStyle } from "../lib/cart/clutch-upsell-design";
 
 export function ClutchUpsellPreview({ config }: { config: ClutchUpsellConfig }) {
   const enabled = config.enabled && Boolean(config.collectionId || config.collectionHandle);
   const promoCode = config.discountCodeDisplay.trim();
+  const designStyle = clutchDesignPreviewStyle(config.design);
 
   return (
     <div style={{ minWidth: 0, maxWidth: "100%", width: "100%" }}>
@@ -22,6 +26,7 @@ export function ClutchUpsellPreview({ config }: { config: ClutchUpsellConfig }) 
             <div className="gk-clutch-admin-preview__backdrop" />
             <div
               className={`gk-clutch-admin-preview__shell${enabled ? "" : " gk-clutch-admin-preview__shell--disabled"}`}
+              style={designStyle as CSSProperties}
               role="presentation"
             >
               <aside className="gk-clutch-admin-preview__aside">

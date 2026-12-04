@@ -11,12 +11,14 @@ import { ClutchUpsellPreview } from "../components/ClutchUpsellPreview";
 import { ResponsiveGrid } from "../components/ResponsiveGrid";
 import { SettingsFeatureNav } from "../components/SettingsFeatureNav";
 import { SettingsSplitLayout } from "../components/SettingsSplitLayout";
+import { ClutchUpsellDesignSection } from "../components/ClutchUpsellDesignSection";
 import {
   DEFAULT_CLUTCH_UPSELL_CONFIG,
   clutchCollectionConfigured,
   clutchUpsellConfigFromFormData,
   type ClutchUpsellConfig,
 } from "../lib/cart/clutch-upsell-config";
+import { EMPTY_CLUTCH_UPSELL_DESIGN } from "../lib/cart/clutch-upsell-design";
 import {
   getShopClutchUpsellConfig,
   saveShopClutchUpsellConfig,
@@ -35,7 +37,13 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const formData = await request.formData();
   const intent = String(formData.get("intent") ?? "save");
 
-  if (intent === "reset") {
+  if (intent === "reset-design") {
+    const current = await getShopClutchUpsellConfig(session.shop);
+    await saveShopClutchUpsellConfig(session.shop, {
+      ...current,
+      design: { ...EMPTY_CLUTCH_UPSELL_DESIGN },
+    });
+  } else if (intent === "reset") {
     await saveShopClutchUpsellConfig(session.shop, DEFAULT_CLUTCH_UPSELL_CONFIG);
   } else {
     const clutchUpsell = clutchUpsellConfigFromFormData(formData);
@@ -49,8 +57,9 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
   return {
     clutchUpsell,
-    saved: true,
+    saved: intent !== "reset-design",
     reset: intent === "reset",
+    designReset: intent === "reset-design",
   };
 };
 
@@ -84,6 +93,10 @@ export default function CartUpsellSettingsPage() {
     setDraft((current) => ({ ...current, [field]: value }));
   };
 
+  const updateDesign = (design: ClutchUpsellConfig["design"]) => {
+    setDraft((current) => ({ ...current, design }));
+  };
+
   const collectionReady = clutchCollectionConfigured(draft);
 
   return (
@@ -95,6 +108,10 @@ export default function CartUpsellSettingsPage() {
               ? "Cart clutch upsell reset to defaults."
               : "Cart clutch upsell saved. Hard-refresh the cart page on your storefront to test checkout."}
           </s-banner>
+        ) : null}
+
+        {actionData?.designReset ? (
+          <s-banner tone="success">Pop-up design reset to theme defaults.</s-banner>
         ) : null}
 
         <SettingsFeatureNav active="cart" />
@@ -265,28 +282,32 @@ export default function CartUpsellSettingsPage() {
                       onChange={(event) => updateDraft("emptyLabel", event.currentTarget.value)}
                       details="When no clutches are available for the hire dates in cart"
                     />
-
-                    <s-divider />
-
-                    <s-stack direction="inline" gap="large" alignItems="center">
-                      <s-button
-                        type="submit"
-                        variant="primary"
-                        icon="save"
-                        accessibilityLabel="Save cart clutch upsell"
-                        disabled={!isDirty}
-                        {...(isSaving ? { loading: true } : {})}
-                      >
-                        Save cart upsell
-                      </s-button>
-                      {isDirty ? (
-                        <s-badge tone="warning">Unsaved changes</s-badge>
-                      ) : (
-                        <s-badge tone="success">All saved</s-badge>
-                      )}
-                    </s-stack>
                   </s-stack>
                 </s-box>
+
+                <ClutchUpsellDesignSection
+                  design={draft.design}
+                  onChange={updateDesign}
+                  isSaving={isSaving}
+                />
+
+                <s-stack direction="inline" gap="large" alignItems="center">
+                  <s-button
+                    type="submit"
+                    variant="primary"
+                    icon="save"
+                    accessibilityLabel="Save cart clutch upsell"
+                    disabled={!isDirty}
+                    {...(isSaving ? { loading: true } : {})}
+                  >
+                    Save cart upsell
+                  </s-button>
+                  {isDirty ? (
+                    <s-badge tone="warning">Unsaved changes</s-badge>
+                  ) : (
+                    <s-badge tone="success">All saved</s-badge>
+                  )}
+                </s-stack>
               </s-stack>
             </Form>
           }
