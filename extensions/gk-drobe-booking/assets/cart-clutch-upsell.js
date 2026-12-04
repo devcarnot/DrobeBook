@@ -587,6 +587,7 @@
     modalEl.innerHTML = `
       <div class="gk-clutch-modal__backdrop" data-gk-clutch-close></div>
       <motion-div class="gk-clutch-modal__panel" role="dialog" aria-modal="true" aria-labelledby="gk-clutch-dialog-title">
+        <button type="button" class="gk-clutch-modal__close" data-gk-clutch-close aria-label="Close">&times;</button>
         <aside class="gk-clutch-modal__aside">
           <p class="gk-clutch-modal__eyebrow">Styling add-on</p>
           <h2 class="gk-clutch-modal__title" id="gk-clutch-dialog-title" data-gk-clutch-title></h2>
@@ -610,7 +611,6 @@
           </motion-div>
         </aside>
         <motion-div class="gk-clutch-modal__main">
-          <button type="button" class="gk-clutch-modal__close" data-gk-clutch-close aria-label="Close">&times;</button>
           <div class="gk-clutch-modal__main-promo" data-gk-clutch-main-promo hidden>
             <p class="gk-clutch-modal__promo-line" data-gk-clutch-promo-line></p>
           </div>

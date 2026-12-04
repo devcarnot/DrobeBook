@@ -774,9 +774,9 @@ html.gk-clutch-modal-open {
 
   .gk-clutch-modal__panel {
     width: 100%;
-    max-width: 26.5rem;
-    max-height: min(calc(100dvh - 1.75rem), 40rem);
-    min-height: 0;
+    max-width: 41.5rem;
+    max-height: min(calc(100dvh - 1.75rem), 62.5rem);
+    min-height: min(36rem, calc(100dvh - 1.75rem));
     margin: 0 auto;
     border-radius: 18px;
     box-shadow:
@@ -785,7 +785,7 @@ html.gk-clutch-modal-open {
   }
 
   .gk-clutch-modal__aside {
-    padding: 1.25rem 1.15rem 1rem;
+    padding: 1.25rem 2.65rem 1rem 1.15rem;
     max-height: none;
   }
 
@@ -816,7 +816,7 @@ html.gk-clutch-modal-open {
   }
 
   .gk-clutch-modal__main-promo {
-    padding: 2.65rem 1.1rem 0.35rem;
+    padding: 1rem 1.1rem 0.35rem;
   }
 
   .gk-clutch-modal__promo-line {
@@ -831,8 +831,16 @@ html.gk-clutch-modal-open {
   }
 
   .gk-clutch-modal__close {
-    top: 0.55rem;
+    top: 0.5rem;
     right: 0.55rem;
+    width: 2.35rem;
+    height: 2.35rem;
+    font-size: 1.65rem;
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  .gk-clutch-modal__close:hover {
+    color: #fff;
   }
 
   .gk-clutch-modal {
