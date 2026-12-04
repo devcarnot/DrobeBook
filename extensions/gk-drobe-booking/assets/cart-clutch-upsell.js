@@ -203,16 +203,6 @@
     return `gk-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   }
 
-  function clutchHirePriceAmount(product) {
-    const raw =
-      product.checkoutHirePrice ||
-      String(product.displayPrice ?? "")
-        .replace(/[^\d.]/g, "")
-        .trim();
-    const value = Number.parseFloat(raw);
-    return Number.isFinite(value) && value > 0 ? value.toFixed(2) : "";
-  }
-
   function parseVariantIdForCart(raw) {
     const digits = String(raw ?? "").replace(/\D/g, "");
     const id = Number.parseInt(digits, 10);
@@ -578,6 +568,18 @@
         <h2 class="gk-clutch-modal__title" data-gk-clutch-title></h2>
         <p class="gk-clutch-modal__subtitle" data-gk-clutch-subtitle></p>
         <p class="gk-clutch-modal__dates" data-gk-clutch-dates hidden></p>
+        <motion-div class="gk-clutch-modal__promo" data-gk-clutch-promo hidden>
+          <p class="gk-clutch-modal__promo-label">Your hire discount</p>
+          <div class="gk-clutch-modal__promo-row">
+            <code class="gk-clutch-modal__promo-code" data-gk-clutch-promo-code></code>
+            <button type="button" class="gk-clutch-modal__promo-copy" data-gk-clutch-promo-copy>
+              Copy code
+            </button>
+          </div>
+          <p class="gk-clutch-modal__promo-toast" data-gk-clutch-promo-toast hidden aria-live="polite">
+            Code copied!
+          </p>
+        </motion-div>
         <p class="gk-clutch-modal__status" data-gk-clutch-status hidden></p>
         <div class="gk-clutch-modal__list" data-gk-clutch-list></div>
         <motion-div class="gk-clutch-modal__actions">
@@ -601,6 +603,14 @@
       hideModal();
       if (pendingCheckoutUrl) {
         window.location.href = pendingCheckoutUrl;
+      }
+    });
+
+    modalEl.querySelector("[data-gk-clutch-promo-copy]")?.addEventListener("click", () => {
+      const code =
+        modalEl.querySelector("[data-gk-clutch-promo-code]")?.textContent?.trim() || "";
+      if (code) {
+        void copyDiscountCodeToClipboard(modalEl, code);
       }
     });
 
@@ -647,6 +657,88 @@
   function invalidateClutchOfferCache() {
     clutchOfferCache = null;
     clutchOfferPromise = null;
+  }
+
+  function normalizeDiscountCodeDisplay(raw) {
+    return String(raw ?? "").trim();
+  }
+
+  async function copyDiscountCodeToClipboard(modal, code) {
+    const toast = modal.querySelector("[data-gk-clutch-promo-toast]");
+    const copyBtn = modal.querySelector("[data-gk-clutch-promo-copy]");
+
+    let copied = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(code);
+        copied = true;
+      }
+    } catch {
+      copied = false;
+    }
+
+    if (!copied) {
+      try {
+        const textarea = document.createElement("textarea");
+        textarea.value = code;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.left = "-9999px";
+        document.body.appendChild(textarea);
+        textarea.select();
+        copied = document.execCommand("copy");
+        textarea.remove();
+      } catch {
+        copied = false;
+      }
+    }
+
+    if (copied && toast) {
+      toast.hidden = false;
+      if (copyBtn) {
+        copyBtn.textContent = "Copied!";
+      }
+      window.setTimeout(() => {
+        toast.hidden = true;
+        if (copyBtn) {
+          copyBtn.textContent = "Copy code";
+        }
+      }, 2000);
+    } else if (statusElFallback(modal)) {
+      statusElFallback(modal).textContent =
+        "Could not copy — select the code and copy manually.";
+      statusElFallback(modal).hidden = false;
+    }
+  }
+
+  function statusElFallback(modal) {
+    return modal.querySelector("[data-gk-clutch-status]");
+  }
+
+  function updateDiscountCodePromo(modal, config) {
+    const wrap = modal.querySelector("[data-gk-clutch-promo]");
+    const codeEl = modal.querySelector("[data-gk-clutch-promo-code]");
+    if (!wrap || !codeEl) {
+      return;
+    }
+
+    const code = normalizeDiscountCodeDisplay(config?.discountCodeDisplay);
+    if (!code) {
+      wrap.hidden = true;
+      codeEl.textContent = "";
+      return;
+    }
+
+    wrap.hidden = false;
+    codeEl.textContent = code;
+    const toast = modal.querySelector("[data-gk-clutch-promo-toast]");
+    if (toast) {
+      toast.hidden = true;
+    }
+    const copyBtn = modal.querySelector("[data-gk-clutch-promo-copy]");
+    if (copyBtn) {
+      copyBtn.textContent = "Copy code";
+    }
   }
 
   function showLoadingState(modal, options = {}) {
@@ -785,9 +877,9 @@
     if (titleEl) titleEl.textContent = config.modalTitle || "Add a clutch to your hire";
     if (subtitleEl) {
       subtitleEl.textContent =
-        config.modalSubtitle ||
-        "Complete your look — discounted hire rates for these dates.";
+        config.modalSubtitle || "Complete your look for these hire dates.";
     }
+    updateDiscountCodePromo(modal, config);
     if (datesEl) {
       datesEl.innerHTML = `<span class="gk-clutch-modal__dates-pill">Hire window</span> ${formatDisplayDate(deliveryIso)} <span class="gk-clutch-modal__dates-arrow" aria-hidden="true">→</span> ${formatDisplayDate(returnIso)}`;
       datesEl.hidden = false;
@@ -896,7 +988,6 @@
             deliveryMethodLabel,
             deliveryIso,
             returnIso,
-            configDiscountPercent: Number(config.discountPercent) || 0,
           });
           addButton.textContent = "Added";
           card.classList.add("gk-clutch-card--added");
@@ -942,21 +1033,6 @@
       _gk_linked_booking_id: input.gownBookingId,
       _gk_clutch_upsell: "true",
     };
-
-    const lineDiscountPct = Number(input.product.checkoutDiscountPercent);
-    const discountPct = Number.isFinite(lineDiscountPct) && lineDiscountPct > 0
-      ? lineDiscountPct
-      : Number(input.configDiscountPercent) > 0
-        ? Number(input.configDiscountPercent)
-        : 0;
-    if (discountPct > 0) {
-      properties._gk_clutch_discount_pct = String(discountPct);
-    }
-
-    const hirePrice = clutchHirePriceAmount(input.product);
-    if (hirePrice) {
-      properties._gk_clutch_hire_price = hirePrice;
-    }
 
     Object.keys(properties).forEach((key) => {
       if (!properties[key]) {
@@ -1314,120 +1390,9 @@
     );
   }
 
-  function computeHirePriceFromUnitCents(unitCents, discountPercent) {
-    const pct = Number(discountPercent);
-    if (!Number.isFinite(pct) || pct <= 0 || !unitCents) {
-      return null;
-    }
-    return ((unitCents / 100) * (1 - pct / 100)).toFixed(2);
-  }
-
-  async function fetchUpsellAdminConfig() {
-    const response = await fetch(`${PROXY_BASE}/api/cart-upsell-config`, {
-      credentials: "same-origin",
-    });
-    if (!response.ok) {
-      return null;
-    }
-    return response.json();
-  }
-
-  let repairingClutchDiscount = false;
-
-  async function repairClutchLinesDiscountProperties() {
-    if (!isCartPage() || repairingClutchDiscount) {
-      return;
-    }
-    repairingClutchDiscount = true;
-
-    try {
-    let config;
-    try {
-      config = await fetchUpsellAdminConfig();
-    } catch {
-      return;
-    }
-
-    if (!config?.enabled || !config.discountPercent) {
-      return;
-    }
-
-    let cart;
-    try {
-      cart = await fetchCartSnapshot({ preferCache: false });
-    } catch {
-      return;
-    }
-
-    const discountPercent = String(config.discountPercent);
-    const pending = cart.items.filter((item) => {
-      const props = normalizeProperties(item.properties);
-      if (String(props._gk_clutch_upsell) !== "true") {
-        return false;
-      }
-      return (
-        props._gk_clutch_discount_pct !== discountPercent || !props._gk_clutch_hire_price
-      );
-    });
-
-    if (!pending.length) {
-      return;
-    }
-
-    pauseCartSyncBriefly();
-
-    let repaired = 0;
-
-    for (const item of pending) {
-      const unitCents = item.price ?? item.original_price;
-      const hirePrice = computeHirePriceFromUnitCents(unitCents, config.discountPercent);
-      if (!hirePrice) {
-        continue;
-      }
-
-      const properties = {
-        ...normalizeProperties(item.properties),
-        _gk_clutch_upsell: "true",
-        _gk_clutch_discount_pct: discountPercent,
-        _gk_clutch_hire_price: hirePrice,
-      };
-
-      try {
-        const response = await fetch(`${ROOT}cart/change.js`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "same-origin",
-          body: JSON.stringify({
-            id: item.key,
-            quantity: item.quantity ?? 1,
-            properties,
-          }),
-        });
-        if (!response.ok) {
-          continue;
-        }
-        repaired += 1;
-      } catch {
-        continue;
-      }
-    }
-
-    if (repaired > 0) {
-      invalidateClutchOfferCache();
-      lastCartSnapshotAt = 0;
-      document.dispatchEvent(new CustomEvent("cart:refresh", { bubbles: true }));
-    }
-    } finally {
-      repairingClutchDiscount = false;
-    }
-  }
-
   function init() {
     attachCheckoutInterceptor();
     warmClutchOfferCache();
-    if (isCartPage()) {
-      void repairClutchLinesDiscountProperties();
-    }
     document.addEventListener("cart:updated", () => {
       clutchOfferCache = null;
       clutchOfferPromise = null;
@@ -1444,9 +1409,6 @@
     document.addEventListener("cart:refresh", () => {
       invalidateClutchOfferCache();
       lastCartSnapshotAt = 0;
-      if (isCartPage()) {
-        void repairClutchLinesDiscountProperties();
-      }
     });
     debugLog("init", { cartPage: isCartPage(), proxy: PROXY_BASE, embed: window.__gkDrobeCartUpsell });
   }

@@ -65,7 +65,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     duration: String(durationDays),
     method: deliveryMethod,
     collectionId: upsell.collectionId || upsell.collectionHandle,
-    discount: String(upsell.discountPercent),
+    discount: upsell.discountCodeDisplay || "none",
   });
 
   const excludeSet = new Set(excludeProductIds);

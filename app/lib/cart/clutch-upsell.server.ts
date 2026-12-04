@@ -20,10 +20,6 @@ export type ClutchUpsellProduct = {
   compareAtPrice: string | null;
   displayPrice: string;
   originalDisplayPrice: string;
-  /** Percentage sent on the line item for Shopify discount functions at checkout (0 when compare-at pricing applies). */
-  checkoutDiscountPercent: number;
-  /** Hire unit price for checkout/cart (e.g. "42.50"), matches modal displayPrice. */
-  checkoutHirePrice: string;
 };
 
 type ShopifyProductNode = {
@@ -66,11 +62,6 @@ function extractVariantSize(
 function parseMoneyAmount(amount: number | string): number | null {
   const value = Number.parseFloat(String(amount).replace(/[^\d.-]/g, ""));
   return Number.isFinite(value) ? value : null;
-}
-
-function checkoutPriceFromDisplay(displayPrice: string): string {
-  const value = parseMoneyAmount(displayPrice);
-  return value == null ? "" : value.toFixed(2);
 }
 
 function formatMoney(amount: number | string): string {
@@ -262,21 +253,7 @@ export async function searchAvailableClutches(
         continue;
       }
 
-      const priced = priceWithDiscount(
-        variant.price,
-        variant.compareAtPrice,
-        params.config.discountPercent,
-      );
-
-      const base = Number.parseFloat(variant.price);
-      const compareAt = variant.compareAtPrice
-        ? Number.parseFloat(variant.compareAtPrice)
-        : null;
-      const usesCompareAt =
-        compareAt != null && !Number.isNaN(compareAt) && !Number.isNaN(base) && compareAt > base;
-      const checkoutDiscountPercent = usesCompareAt
-        ? 0
-        : Math.min(90, Math.max(0, params.config.discountPercent));
+      const priced = priceWithDiscount(variant.price, variant.compareAtPrice, 0);
 
       const candidate: ClutchUpsellProduct = {
         productId,
@@ -289,8 +266,6 @@ export async function searchAvailableClutches(
         compareAtPrice: variant.compareAtPrice,
         displayPrice: priced.displayPrice,
         originalDisplayPrice: priced.originalDisplayPrice,
-        checkoutDiscountPercent,
-        checkoutHirePrice: checkoutPriceFromDisplay(priced.displayPrice),
       };
 
       const candidateAmount = Number.parseFloat(variant.price);

@@ -2,6 +2,7 @@ import type { ClutchUpsellConfig } from "../lib/cart/clutch-upsell-config";
 
 export function ClutchUpsellPreview({ config }: { config: ClutchUpsellConfig }) {
   const enabled = config.enabled && Boolean(config.collectionId || config.collectionHandle);
+  const promoCode = config.discountCodeDisplay.trim();
 
   return (
     <div style={{ minWidth: 0, maxWidth: "100%", width: "100%" }}>
@@ -27,13 +28,22 @@ export function ClutchUpsellPreview({ config }: { config: ClutchUpsellConfig }) 
                 {config.modalTitle || "Add a clutch to your hire"}
               </div>
               <p className="gk-clutch-admin-preview__subtitle">
-                {config.modalSubtitle ||
-                  "Complete your look — discounted hire rates for these dates."}
+                {config.modalSubtitle || "Complete your look for these hire dates."}
               </p>
               <p className="gk-clutch-admin-preview__dates">
                 <span className="gk-clutch-admin-preview__pill">Hire window</span>
                 12 March 2026 → 15 March 2026
               </p>
+
+              {enabled && promoCode ? (
+                <div className="gk-clutch-admin-preview__promo">
+                  <span className="gk-clutch-admin-preview__promo-label">Your hire discount</span>
+                  <div className="gk-clutch-admin-preview__promo-row">
+                    <code className="gk-clutch-admin-preview__promo-code">{promoCode}</code>
+                    <span className="gk-clutch-admin-preview__promo-copy">Copy code</span>
+                  </div>
+                </div>
+              ) : null}
 
               {enabled ? (
                 <>
@@ -44,15 +54,7 @@ export function ClutchUpsellPreview({ config }: { config: ClutchUpsellConfig }) 
                       <div className="gk-clutch-admin-preview__card-meta">Size One Size</div>
                     </div>
                     <div className="gk-clutch-admin-preview__price">
-                      {config.discountPercent > 0 ? (
-                        <span className="gk-clutch-admin-preview__compare">$45.00</span>
-                      ) : null}
-                      <strong>
-                        $
-                        {config.discountPercent > 0
-                          ? (45 * (1 - config.discountPercent / 100)).toFixed(2)
-                          : "45.00"}
-                      </strong>
+                      <strong>$45.00</strong>
                     </div>
                     <button type="button" className="gk-clutch-admin-preview__add">
                       {config.addToCartLabel || "Add to cart"}

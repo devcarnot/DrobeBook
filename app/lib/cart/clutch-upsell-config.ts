@@ -5,7 +5,8 @@ export type ClutchUpsellConfig = {
   collectionId: string;
   collectionTitle: string;
   collectionHandle: string;
-  discountPercent: number;
+  /** Shown in the clutch pop-up for customers to copy at checkout (not applied automatically). */
+  discountCodeDisplay: string;
   skipButtonLabel: string;
   continueCheckoutLabel: string;
   addToCartLabel: string;
@@ -16,11 +17,11 @@ export type ClutchUpsellConfig = {
 export const DEFAULT_CLUTCH_UPSELL_CONFIG: ClutchUpsellConfig = {
   enabled: false,
   modalTitle: "Add a clutch to your hire",
-  modalSubtitle: "Complete your look — discounted hire rates for these dates.",
+  modalSubtitle: "Complete your look for these hire dates.",
   collectionId: "",
   collectionTitle: "",
   collectionHandle: "",
-  discountPercent: 15,
+  discountCodeDisplay: "",
   skipButtonLabel: "Skip & checkout",
   continueCheckoutLabel: "Continue to checkout",
   addToCartLabel: "Add to cart",
@@ -37,20 +38,23 @@ function normalizeCollectionId(value: unknown): string {
   return /^\d+$/.test(trimmed) ? trimmed : "";
 }
 
-function parsePercent(value: unknown): number {
-  const parsed = Number.parseInt(String(value ?? ""), 10);
-  if (!Number.isFinite(parsed)) {
-    return DEFAULT_CLUTCH_UPSELL_CONFIG.discountPercent;
-  }
-  return Math.min(90, Math.max(0, parsed));
+export function normalizeDiscountCodeDisplay(value: unknown): string {
+  return String(value ?? "")
+    .trim()
+    .slice(0, 80);
 }
 
 export function normalizeClutchUpsellConfig(
-  value: Partial<ClutchUpsellConfig> | null | undefined,
+  value: Partial<ClutchUpsellConfig> & { discountPercent?: unknown } | null | undefined,
 ): ClutchUpsellConfig {
   if (!value || typeof value !== "object") {
     return { ...DEFAULT_CLUTCH_UPSELL_CONFIG };
   }
+
+  const discountCodeDisplay =
+    value.discountCodeDisplay != null && String(value.discountCodeDisplay).trim()
+      ? normalizeDiscountCodeDisplay(value.discountCodeDisplay)
+      : "";
 
   return {
     enabled: Boolean(value.enabled),
@@ -61,7 +65,7 @@ export function normalizeClutchUpsellConfig(
     collectionId: normalizeCollectionId(value.collectionId),
     collectionTitle: String(value.collectionTitle ?? "").trim(),
     collectionHandle: String(value.collectionHandle ?? "").trim(),
-    discountPercent: parsePercent(value.discountPercent),
+    discountCodeDisplay,
     skipButtonLabel: String(
       value.skipButtonLabel ?? DEFAULT_CLUTCH_UPSELL_CONFIG.skipButtonLabel,
     ).trim(),
@@ -90,7 +94,7 @@ export function clutchUpsellConfigFromFormData(formData: FormData): ClutchUpsell
     collectionId: formData.get("collectionId"),
     collectionTitle: formData.get("collectionTitle"),
     collectionHandle: formData.get("collectionHandle"),
-    discountPercent: formData.get("discountPercent"),
+    discountCodeDisplay: formData.get("discountCodeDisplay"),
     skipButtonLabel: formData.get("skipButtonLabel"),
     continueCheckoutLabel: formData.get("continueCheckoutLabel"),
     addToCartLabel: formData.get("addToCartLabel"),

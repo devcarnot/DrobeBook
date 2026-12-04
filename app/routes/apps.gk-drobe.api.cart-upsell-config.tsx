@@ -15,7 +15,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
   return Response.json({
     enabled: config.enabled && clutchCollectionConfigured(config),
-    discountPercent: config.discountPercent,
+    discountCodeDisplay: config.discountCodeDisplay,
     collectionHandle: config.collectionHandle,
     collectionId: config.collectionId,
   });

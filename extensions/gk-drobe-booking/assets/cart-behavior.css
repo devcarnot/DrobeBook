@@ -180,6 +180,66 @@ html.gk-clutch-modal-open {
   opacity: 0.45;
 }
 
+.gk-clutch-modal__promo {
+  margin: 0 0 1.1rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  border: 1px dashed rgba(0, 0, 0, 0.18);
+  background: rgba(0, 0, 0, 0.03);
+}
+
+.gk-clutch-modal__promo-label {
+  margin: 0 0 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+
+.gk-clutch-modal__promo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.gk-clutch-modal__promo-code {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.45rem 0.65rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  word-break: break-all;
+}
+
+.gk-clutch-modal__promo-copy {
+  flex: 0 0 auto;
+  padding: 0.5rem 0.85rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.85);
+  background: #111;
+  color: #fff;
+  cursor: pointer;
+}
+
+.gk-clutch-modal__promo-copy:hover {
+  opacity: 0.92;
+}
+
+.gk-clutch-modal__promo-toast {
+  margin: 0.55rem 0 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #0a7a32;
+}
+
 .gk-clutch-modal--curating .gk-clutch-modal__panel {
   background: linear-gradient(
     168deg,
