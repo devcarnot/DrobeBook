@@ -605,10 +605,6 @@
               Code copied!
             </p>
           </motion-div>
-          <motion-div class="gk-clutch-modal__aside-foot">
-            <button type="button" class="gk-clutch-modal__checkout" data-gk-clutch-continue hidden></button>
-            <button type="button" class="gk-clutch-modal__skip" data-gk-clutch-skip></button>
-          </motion-div>
         </aside>
         <motion-div class="gk-clutch-modal__main">
           <div class="gk-clutch-modal__main-promo" data-gk-clutch-main-promo hidden>
@@ -616,6 +612,10 @@
           </div>
           <p class="gk-clutch-modal__status" data-gk-clutch-status hidden></p>
           <div class="gk-clutch-modal__list" data-gk-clutch-list></div>
+        </motion-div>
+        <motion-div class="gk-clutch-modal__aside-foot">
+          <button type="button" class="gk-clutch-modal__checkout" data-gk-clutch-continue hidden></button>
+          <button type="button" class="gk-clutch-modal__skip" data-gk-clutch-skip></button>
         </motion-div>
       </motion-div>
     `.replace(/motion-div/g, "div");
