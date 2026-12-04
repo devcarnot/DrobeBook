@@ -748,6 +748,27 @@
     });
   }
 
+  function hideClutchUpsellPropertyLines(row, item) {
+    if (!row || !isClutchUpsellItem(item)) {
+      return;
+    }
+
+    row.querySelectorAll("dt, dd, li, p, span, div").forEach((node) => {
+      const text = node.textContent.replace(/\s+/g, " ").trim();
+      if (!/^Color:\s*.+$/i.test(text)) {
+        return;
+      }
+
+      hideNode(node);
+      if (node.matches("dt")) {
+        const next = node.nextElementSibling;
+        if (next?.matches("dd")) {
+          hideNode(next);
+        }
+      }
+    });
+  }
+
   function hideDuplicateBookingLabels(row) {
     if (!row) {
       return;
@@ -1075,6 +1096,7 @@
         const row = findCartRow(item, index) || findCartRowFallback(item);
         if (isClutchUpsellItem(item)) {
           applyClutchCartLinePricing(row, item);
+          hideClutchUpsellPropertyLines(row, item);
         }
         if (!isBookingItem(item)) {
           return;

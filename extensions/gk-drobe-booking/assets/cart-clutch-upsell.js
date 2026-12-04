@@ -1499,7 +1499,6 @@
     const properties = {
       _Size: input.product.size || "One Size",
       _Duration: input.durationLabel,
-      Color: input.booking.properties?.Color || "",
       "Delivery Method": input.deliveryMethodLabel,
       "Delivery Date": formatDisplayDate(input.deliveryIso),
       "Return Date": formatDisplayDate(input.returnIso),
