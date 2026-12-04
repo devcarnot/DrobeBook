@@ -289,7 +289,7 @@ html.gk-clutch-modal-open {
   background: transparent;
   padding: 0.35rem 0;
   font: inherit;
-  font-size: 0.92rem;
+  font-size: 1.2rem;
   font-weight: 500;
   color: var(--gk-clutch-gold);
   cursor: pointer;
@@ -651,6 +651,49 @@ html.gk-clutch-modal-open {
   gap: 0.55rem;
 }
 
+.gk-clutch-card__buttons {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.4rem;
+  width: 100%;
+  max-width: 10.5rem;
+}
+
+.gk-clutch-card__added-label {
+  font-size: var(--gk-clutch-button-size, 0.8rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gk-clutch-burgundy);
+  line-height: 1.2;
+}
+
+.gk-clutch-card__remove {
+  width: 100%;
+  border: 1px solid rgba(74, 16, 29, 0.35);
+  border-radius: 8px;
+  padding: 0.55rem 0.85rem;
+  min-height: 2.35rem;
+  background: transparent;
+  color: var(--gk-clutch-burgundy);
+  font-family: var(--gk-clutch-font-family, inherit);
+  font-size: var(--gk-clutch-button-size, 0.78rem);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.gk-clutch-card__remove:hover:not(:disabled) {
+  background: rgba(74, 16, 29, 0.06);
+  border-color: var(--gk-clutch-burgundy);
+}
+
+.gk-clutch-card__remove:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .gk-clutch-card__price {
   display: flex;
   flex-direction: column;
@@ -900,6 +943,10 @@ html.gk-clutch-modal-open {
     min-width: 5.75rem;
     padding: 0.55rem 0.75rem;
     font-size: var(--gk-clutch-button-size, 0.72rem);
+  }
+
+  .gk-clutch-card__buttons {
+    max-width: 9.5rem;
   }
 
   .gk-clutch-modal__aside-foot {

@@ -289,18 +289,109 @@
     continueBtn?.classList.remove("gk-clutch-modal__checkout--solo");
   }
 
-  function showContinueCheckoutOnly(modal) {
+  function showCheckoutFooterWhenClutchesAdded(modal) {
     const skipBtn = modal.querySelector("[data-gk-clutch-skip]");
     const continueBtn = modal.querySelector("[data-gk-clutch-continue]");
     const foot = modal.querySelector(".gk-clutch-modal__aside-foot");
     if (skipBtn) {
-      skipBtn.hidden = true;
+      skipBtn.hidden = false;
     }
     if (continueBtn) {
       continueBtn.hidden = false;
-      continueBtn.classList.add("gk-clutch-modal__checkout--solo");
+      continueBtn.classList.remove("gk-clutch-modal__checkout--solo");
     }
-    foot?.classList.add("gk-clutch-modal__aside-foot--solo");
+    foot?.classList.remove("gk-clutch-modal__aside-foot--solo");
+  }
+
+  function updateFooterFromCart(modal, cart, booking) {
+    if (!modal || !booking) {
+      return;
+    }
+    if (cartHasLinkedUpsellClutch(cart, booking)) {
+      showCheckoutFooterWhenClutchesAdded(modal);
+    } else if (!modal.querySelector(".gk-clutch-card--added")) {
+      resetModalFooterActions(modal);
+    }
+  }
+
+  function normalizedVariantId(raw) {
+    const digits = String(raw ?? "").replace(/\D/g, "");
+    return digits || String(raw ?? "");
+  }
+
+  function findLinkedClutchLineForVariant(cart, booking, variantId) {
+    const gownBookingId = booking?.properties?.[BOOKING_ID_KEY];
+    if (!gownBookingId || !cart?.items?.length) {
+      return null;
+    }
+
+    const target = normalizedVariantId(variantId);
+    return (
+      cart.items.find((item) => {
+        const props = item.properties || {};
+        if (props._gk_clutch_upsell !== "true") {
+          return false;
+        }
+        if (String(props._gk_linked_booking_id ?? "") !== String(gownBookingId)) {
+          return false;
+        }
+        return normalizedVariantId(item.variant_id) === target;
+      }) ?? null
+    );
+  }
+
+  function syncClutchCardStatesFromCart(modal, cart, booking, config) {
+    if (!modal || !cart || !booking) {
+      return;
+    }
+
+    const addLabel = config?.addToCartLabel || modal.dataset.gkAddLabel || "Add to cart";
+    const removeLabel = config?.removeFromCartLabel || modal.dataset.gkRemoveLabel || "Remove";
+
+    modal.querySelectorAll(".gk-clutch-card").forEach((card) => {
+      const variantId = card.dataset.gkVariantId;
+      if (!variantId) {
+        return;
+      }
+
+      const line = findLinkedClutchLineForVariant(cart, booking, variantId);
+      const addBtn = card.querySelector(".gk-clutch-card__add");
+      const removeBtn = card.querySelector(".gk-clutch-card__remove");
+      const addedLabel = card.querySelector(".gk-clutch-card__added-label");
+
+      if (line) {
+        card.classList.add("gk-clutch-card--added");
+        card.dataset.gkClutchLineKey = line.key;
+        if (addBtn) {
+          addBtn.hidden = true;
+        }
+        if (addedLabel) {
+          addedLabel.hidden = false;
+        }
+        if (removeBtn) {
+          removeBtn.hidden = false;
+          removeBtn.disabled = false;
+          removeBtn.textContent = removeLabel;
+        }
+      } else {
+        card.classList.remove("gk-clutch-card--added");
+        delete card.dataset.gkClutchLineKey;
+        if (addBtn) {
+          addBtn.hidden = false;
+          addBtn.disabled = false;
+          addBtn.textContent = addLabel;
+        }
+        if (addedLabel) {
+          addedLabel.hidden = true;
+        }
+        if (removeBtn) {
+          removeBtn.hidden = true;
+          removeBtn.disabled = false;
+        }
+      }
+    });
+
+    updateFooterFromCart(modal, cart, booking);
   }
 
   function formatSkipLabel(label) {
@@ -388,9 +479,12 @@
 
     if (!cartHasLinkedUpsellClutch(cart, booking)) {
       clearSkipForBooking(bookingId);
-      if (modalEl) {
-        resetModalFooterActions(modalEl);
-      }
+    }
+
+    if (modalEl && !modalEl.hidden) {
+      syncClutchCardStatesFromCart(modalEl, cart, booking);
+    } else if (!cartHasLinkedUpsellClutch(cart, booking) && modalEl) {
+      resetModalFooterActions(modalEl);
     }
   }
 
@@ -556,6 +650,7 @@
       booking,
       fresh.deliveryDate,
       fresh.returnDate,
+      cart,
     );
     showModal();
     debugLog("instant modal from prefetch cache", fresh.products?.length);
@@ -995,10 +1090,6 @@
         return;
       }
 
-      if (cartHasLinkedUpsellClutch(cart, booking)) {
-        return;
-      }
-
       clutchOfferPromiseKey = key;
       clutchOfferPromise = loadClutchOffer(booking, cart)
         .then((data) => {
@@ -1034,7 +1125,7 @@
     return clutchOfferPromise;
   }
 
-  function renderProducts(config, products, booking, deliveryIso, returnIso) {
+  function renderProducts(config, products, booking, deliveryIso, returnIso, cart = null) {
     const modal = ensureModal();
     const titleEl = modal.querySelector("[data-gk-clutch-title]");
     const subtitleEl = modal.querySelector("[data-gk-clutch-subtitle]");
@@ -1045,6 +1136,8 @@
     const continueBtn = modal.querySelector("[data-gk-clutch-continue]");
 
     modal.dataset.bookingId = booking.properties?.[BOOKING_ID_KEY] || "";
+    modal.dataset.gkAddLabel = config.addToCartLabel || "Add to cart";
+    modal.dataset.gkRemoveLabel = config.removeFromCartLabel || "Remove";
 
     if (titleEl) titleEl.textContent = config.modalTitle || "Add a clutch to your hire";
     if (subtitleEl) {
@@ -1054,7 +1147,6 @@
     applyPopupDesign(modal, config);
     updateDiscountCodePromo(modal, config);
     setModalDates(modal, deliveryIso, returnIso);
-    resetModalFooterActions(modal);
     if (skipBtn) {
       skipBtn.textContent = formatSkipLabel(config.skipButtonLabel);
     }
@@ -1090,9 +1182,12 @@
       (durationDaysResolved ? `${durationDaysResolved} Day Hire` : "");
     const deliveryMethodLabel = booking.properties?.["Delivery Method"] || "Post";
 
+    const activeCart = cart || lastCartSnapshot;
+
     products.forEach((product) => {
       const card = document.createElement("div");
       card.className = "gk-clutch-card";
+      card.dataset.gkVariantId = normalizedVariantId(product.variantId);
 
       const image = document.createElement("img");
       image.className = "gk-clutch-card__image gk-clutch-card__image--loading";
@@ -1145,16 +1240,31 @@
       current.textContent = product.displayPrice;
       price.appendChild(current);
 
+      const buttonRow = document.createElement("div");
+      buttonRow.className = "gk-clutch-card__buttons";
+
+      const addedLabel = document.createElement("span");
+      addedLabel.className = "gk-clutch-card__added-label";
+      addedLabel.textContent = config.addedLabel || "Added";
+      addedLabel.hidden = true;
+
       const addButton = document.createElement("button");
       addButton.type = "button";
       addButton.className = "gk-clutch-card__add";
       addButton.textContent = config.addToCartLabel || "Add to Cart";
+
+      const removeButton = document.createElement("button");
+      removeButton.type = "button";
+      removeButton.className = "gk-clutch-card__remove";
+      removeButton.textContent = config.removeFromCartLabel || "Remove";
+      removeButton.hidden = true;
+
       addButton.addEventListener("click", async () => {
         addButton.disabled = true;
         addButton.textContent = "Adding…";
         try {
           const gownBookingId = await ensureGownBookingId(booking);
-          await addClutchToCart({
+          const lineKey = await addClutchToCart({
             product,
             booking,
             gownBookingId,
@@ -1164,14 +1274,14 @@
             deliveryIso,
             returnIso,
           });
-          addButton.textContent = "Added";
+          if (lineKey) {
+            card.dataset.gkClutchLineKey = lineKey;
+          }
+          addButton.hidden = true;
+          addedLabel.hidden = false;
+          removeButton.hidden = false;
           card.classList.add("gk-clutch-card--added");
-          listEl.querySelectorAll(".gk-clutch-card__add").forEach((btn) => {
-            if (btn !== addButton) {
-              btn.disabled = true;
-            }
-          });
-          showContinueCheckoutOnly(modal);
+          showCheckoutFooterWhenClutchesAdded(modal);
         } catch (error) {
           addButton.disabled = false;
           addButton.textContent = config.addToCartLabel || "Add to cart";
@@ -1183,13 +1293,90 @@
         }
       });
 
+      removeButton.addEventListener("click", async () => {
+        const lineKey =
+          card.dataset.gkClutchLineKey ||
+          findLinkedClutchLineForVariant(lastCartSnapshot, booking, product.variantId)?.key;
+        if (!lineKey) {
+          return;
+        }
+
+        removeButton.disabled = true;
+        try {
+          await removeClutchLineFromCart(lineKey);
+          card.classList.remove("gk-clutch-card--added");
+          delete card.dataset.gkClutchLineKey;
+          addButton.hidden = false;
+          addButton.disabled = false;
+          addButton.textContent = config.addToCartLabel || "Add to cart";
+          addedLabel.hidden = true;
+          removeButton.hidden = true;
+          removeButton.disabled = false;
+
+          const freshCart = await fetchCartSnapshot({ preferCache: false });
+          updateFooterFromCart(modal, freshCart, booking);
+        } catch (error) {
+          removeButton.disabled = false;
+          if (statusEl) {
+            statusEl.textContent =
+              error?.message || "Could not remove this clutch. Try again.";
+            statusEl.hidden = false;
+          }
+        }
+      });
+
+      buttonRow.appendChild(addedLabel);
+      buttonRow.appendChild(addButton);
+      buttonRow.appendChild(removeButton);
+
+      const existingLine =
+        activeCart && findLinkedClutchLineForVariant(activeCart, booking, product.variantId);
+      if (existingLine) {
+        card.classList.add("gk-clutch-card--added");
+        card.dataset.gkClutchLineKey = existingLine.key;
+        addButton.hidden = true;
+        addedLabel.hidden = false;
+        removeButton.hidden = false;
+      }
+
       actions.appendChild(price);
-      actions.appendChild(addButton);
+      actions.appendChild(buttonRow);
       card.appendChild(image);
       card.appendChild(body);
       card.appendChild(actions);
       listEl.appendChild(card);
     });
+
+    updateFooterFromCart(modal, activeCart, booking);
+  }
+
+  async function removeClutchLineFromCart(lineKey) {
+    pauseCartSyncBriefly();
+
+    const response = await fetch(`${ROOT}cart/change.js`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({ id: lineKey, quantity: 0 }),
+    });
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.description || data.message || "Could not remove from cart");
+    }
+
+    invalidateClutchOfferCache();
+    lastCartSnapshot = hydrateCart(data);
+    lastCartSnapshotAt = Date.now();
+
+    document.dispatchEvent(
+      new CustomEvent("cart:updated", {
+        bubbles: true,
+        detail: { cart: lastCartSnapshot, __gkDrobeInternal: true },
+      }),
+    );
+
+    return lastCartSnapshot;
   }
 
   async function addClutchToCart(input) {
@@ -1238,6 +1425,9 @@
       throw new Error(data.description || data.message || "Could not add to cart");
     }
 
+    const addedItems = Array.isArray(data.items) ? data.items : [];
+    const lineKey = addedItems[0]?.key ?? null;
+
     invalidateClutchOfferCache();
     lastCartSnapshotAt = 0;
 
@@ -1253,6 +1443,8 @@
       .catch(() => {
         document.dispatchEvent(new CustomEvent("cart:refresh", { bubbles: true }));
       });
+
+    return lineKey;
   }
 
   async function loadClutchOffer(booking, cart) {
@@ -1308,10 +1500,6 @@
       return { show: false, reason: "skipped" };
     }
 
-    if (cartHasLinkedUpsellClutch(cart, booking)) {
-      return { show: false, reason: "has_clutch" };
-    }
-
     const modal = ensureModal();
     const statusEl = modal.querySelector("[data-gk-clutch-status]");
 
@@ -1337,6 +1525,7 @@
         booking,
         offer.deliveryDate,
         offer.returnDate,
+        cart,
       );
 
       if (!offer.products.length && statusEl) {
@@ -1393,11 +1582,6 @@
       const booking = getPrimaryBooking(cart);
       if (!booking) {
         debugLog("intercept: no gown hire line detected", cart?.items);
-        hideModal();
-        return false;
-      }
-
-      if (cartHasLinkedUpsellClutch(cart, booking)) {
         hideModal();
         return false;
       }
