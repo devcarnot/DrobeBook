@@ -188,6 +188,23 @@
     });
   }
 
+  function formatCompactHireRange(deliveryIso, returnIso) {
+    const start = new Date(`${deliveryIso}T12:00:00.000Z`);
+    const end = new Date(`${returnIso}T12:00:00.000Z`);
+    const startLabel = start.toLocaleDateString("en-AU", {
+      day: "numeric",
+      month: "short",
+      timeZone: "UTC",
+    });
+    const endLabel = end.toLocaleDateString("en-AU", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+    return `${startLabel} — ${endLabel}`;
+  }
+
   function buildItemDescriptor(item) {
     const parts = [getBookingSize(item.properties), getBookingDuration(item.properties)];
     if (item.properties?.Color) {
@@ -260,21 +277,21 @@
   function resetModalFooterActions(modal) {
     const skipBtn = modal.querySelector("[data-gk-clutch-skip]");
     const continueBtn = modal.querySelector("[data-gk-clutch-continue]");
-    const actions = modal.querySelector(".gk-clutch-modal__actions");
+    const foot = modal.querySelector(".gk-clutch-modal__aside-foot");
     if (skipBtn) {
       skipBtn.hidden = false;
     }
     if (continueBtn) {
       continueBtn.hidden = true;
     }
-    actions?.classList.remove("gk-clutch-modal__actions--solo");
+    foot?.classList.remove("gk-clutch-modal__aside-foot--solo");
     continueBtn?.classList.remove("gk-clutch-modal__checkout--solo");
   }
 
   function showContinueCheckoutOnly(modal) {
     const skipBtn = modal.querySelector("[data-gk-clutch-skip]");
     const continueBtn = modal.querySelector("[data-gk-clutch-continue]");
-    const actions = modal.querySelector(".gk-clutch-modal__actions");
+    const foot = modal.querySelector(".gk-clutch-modal__aside-foot");
     if (skipBtn) {
       skipBtn.hidden = true;
     }
@@ -282,7 +299,12 @@
       continueBtn.hidden = false;
       continueBtn.classList.add("gk-clutch-modal__checkout--solo");
     }
-    actions?.classList.add("gk-clutch-modal__actions--solo");
+    foot?.classList.add("gk-clutch-modal__aside-foot--solo");
+  }
+
+  function formatSkipLabel(label) {
+    const text = String(label || "Skip & checkout").trim();
+    return /→|->/.test(text) ? text : `${text} →`;
   }
 
   function isLinkedLine(properties) {
@@ -463,8 +485,9 @@
         "Hand-picked clutches at hire rates for your dates.";
     }
     if (skipBtn) {
-      skipBtn.textContent =
-        copy.skipButtonLabel || fresh.config?.skipButtonLabel || "Skip & checkout";
+      skipBtn.textContent = formatSkipLabel(
+        copy.skipButtonLabel || fresh.config?.skipButtonLabel,
+      );
     }
 
     renderProducts(
@@ -495,7 +518,7 @@
         "We're matching clutches to your hire — one moment.";
     }
     if (skipBtn) {
-      skipBtn.textContent = copy.skipButtonLabel || "Skip & checkout";
+      skipBtn.textContent = formatSkipLabel(copy.skipButtonLabel);
     }
 
     showLoadingState(modal, { booking });
@@ -563,30 +586,35 @@
     modalEl.hidden = true;
     modalEl.innerHTML = `
       <div class="gk-clutch-modal__backdrop" data-gk-clutch-close></div>
-      <motion-div class="gk-clutch-modal__panel" role="dialog" aria-modal="true">
-        <button type="button" class="gk-clutch-modal__close" data-gk-clutch-close aria-label="Close">&times;</button>
-        <h2 class="gk-clutch-modal__title" data-gk-clutch-title></h2>
-        <p class="gk-clutch-modal__subtitle" data-gk-clutch-subtitle></p>
-        <p class="gk-clutch-modal__dates" data-gk-clutch-dates hidden></p>
-        <motion-div class="gk-clutch-modal__promo" data-gk-clutch-promo hidden>
-          <p class="gk-clutch-modal__promo-label">Your hire discount</p>
-          <div class="gk-clutch-modal__promo-row">
-            <code class="gk-clutch-modal__promo-code" data-gk-clutch-promo-code></code>
-            <button type="button" class="gk-clutch-modal__promo-copy" data-gk-clutch-promo-copy>
-              Copy code
-            </button>
-          </div>
-          <p class="gk-clutch-modal__promo-toast" data-gk-clutch-promo-toast hidden aria-live="polite">
-            Code copied!
-          </p>
+      <motion-div class="gk-clutch-modal__panel" role="dialog" aria-modal="true" aria-labelledby="gk-clutch-dialog-title">
+        <aside class="gk-clutch-modal__aside">
+          <p class="gk-clutch-modal__eyebrow">Styling add-on</p>
+          <h2 class="gk-clutch-modal__title" id="gk-clutch-dialog-title" data-gk-clutch-title></h2>
+          <p class="gk-clutch-modal__subtitle" data-gk-clutch-subtitle></p>
+          <hr class="gk-clutch-modal__rule" aria-hidden="true" />
+          <p class="gk-clutch-modal__dates" data-gk-clutch-dates hidden></p>
+          <motion-div class="gk-clutch-modal__promo" data-gk-clutch-promo hidden>
+            <div class="gk-clutch-modal__promo-pill">
+              <span class="gk-clutch-modal__promo-code" data-gk-clutch-promo-code></span>
+              <button type="button" class="gk-clutch-modal__promo-copy" data-gk-clutch-promo-copy>
+                Copy
+              </button>
+            </div>
+            <p class="gk-clutch-modal__promo-toast" data-gk-clutch-promo-toast hidden aria-live="polite">
+              Code copied!
+            </p>
+          </motion-div>
+          <motion-div class="gk-clutch-modal__aside-foot">
+            <button type="button" class="gk-clutch-modal__checkout" data-gk-clutch-continue hidden></button>
+            <button type="button" class="gk-clutch-modal__skip" data-gk-clutch-skip></button>
+          </motion-div>
+        </aside>
+        <motion-div class="gk-clutch-modal__main">
+          <button type="button" class="gk-clutch-modal__close" data-gk-clutch-close aria-label="Close">&times;</button>
+          <p class="gk-clutch-modal__status" data-gk-clutch-status hidden></p>
+          <div class="gk-clutch-modal__list" data-gk-clutch-list></div>
         </motion-div>
-        <p class="gk-clutch-modal__status" data-gk-clutch-status hidden></p>
-        <div class="gk-clutch-modal__list" data-gk-clutch-list></div>
-        <motion-div class="gk-clutch-modal__actions">
-          <button type="button" class="gk-clutch-modal__skip" data-gk-clutch-skip></button>
-          <button type="button" class="gk-clutch-modal__checkout" data-gk-clutch-continue hidden></button>
-        </div>
-      </div>
+      </motion-div>
     `.replace(/motion-div/g, "div");
 
     document.body.appendChild(modalEl);
@@ -608,7 +636,7 @@
 
     modalEl.querySelector("[data-gk-clutch-promo-copy]")?.addEventListener("click", () => {
       const code =
-        modalEl.querySelector("[data-gk-clutch-promo-code]")?.textContent?.trim() || "";
+        modalEl.querySelector("[data-gk-clutch-promo-code]")?.dataset?.gkCode || "";
       if (code) {
         void copyDiscountCodeToClipboard(modalEl, code);
       }
@@ -701,7 +729,7 @@
       window.setTimeout(() => {
         toast.hidden = true;
         if (copyBtn) {
-          copyBtn.textContent = "Copy code";
+          copyBtn.textContent = "Copy";
         }
       }, 2000);
     } else if (statusElFallback(modal)) {
@@ -726,18 +754,34 @@
     if (!code) {
       wrap.hidden = true;
       codeEl.textContent = "";
+      codeEl.dataset.gkCode = "";
       return;
     }
 
     wrap.hidden = false;
-    codeEl.textContent = code;
+    codeEl.dataset.gkCode = code;
+    codeEl.textContent = `CODE: ${code.toUpperCase()}`;
     const toast = modal.querySelector("[data-gk-clutch-promo-toast]");
     if (toast) {
       toast.hidden = true;
     }
     const copyBtn = modal.querySelector("[data-gk-clutch-promo-copy]");
     if (copyBtn) {
-      copyBtn.textContent = "Copy code";
+      copyBtn.textContent = "Copy";
+    }
+  }
+
+  function setModalDates(modal, deliveryIso, returnIso) {
+    const datesEl = modal.querySelector("[data-gk-clutch-dates]");
+    if (!datesEl) {
+      return;
+    }
+    if (deliveryIso && returnIso) {
+      datesEl.textContent = formatCompactHireRange(deliveryIso, returnIso);
+      datesEl.hidden = false;
+    } else {
+      datesEl.hidden = true;
+      datesEl.textContent = "";
     }
   }
 
@@ -746,17 +790,10 @@
     stopLoadingStepTimer();
     modal.classList.add("gk-clutch-modal--loading", "gk-clutch-modal--curating");
 
-    const datesEl = modal.querySelector("[data-gk-clutch-dates]");
-    if (datesEl) {
-      const deliveryIso = booking ? parseDisplayDate(booking.properties?.["Delivery Date"]) : null;
-      const returnIso = booking ? parseDisplayDate(booking.properties?.["Return Date"]) : null;
-      if (deliveryIso && returnIso) {
-        datesEl.innerHTML = `<span class="gk-clutch-modal__dates-pill">Hire window</span> ${formatDisplayDate(deliveryIso)} <span class="gk-clutch-modal__dates-arrow" aria-hidden="true">→</span> ${formatDisplayDate(returnIso)}`;
-        datesEl.hidden = false;
-      } else {
-        datesEl.hidden = true;
-        datesEl.textContent = "";
-      }
+    if (booking) {
+      const deliveryIso = parseDisplayDate(booking.properties?.["Delivery Date"]);
+      const returnIso = parseDisplayDate(booking.properties?.["Return Date"]);
+      setModalDates(modal, deliveryIso, returnIso);
     }
 
     const statusEl = modal.querySelector("[data-gk-clutch-status]");
@@ -880,12 +917,11 @@
         config.modalSubtitle || "Complete your look for these hire dates.";
     }
     updateDiscountCodePromo(modal, config);
-    if (datesEl) {
-      datesEl.innerHTML = `<span class="gk-clutch-modal__dates-pill">Hire window</span> ${formatDisplayDate(deliveryIso)} <span class="gk-clutch-modal__dates-arrow" aria-hidden="true">→</span> ${formatDisplayDate(returnIso)}`;
-      datesEl.hidden = false;
-    }
+    setModalDates(modal, deliveryIso, returnIso);
     resetModalFooterActions(modal);
-    if (skipBtn) skipBtn.textContent = config.skipButtonLabel || "Skip & checkout";
+    if (skipBtn) {
+      skipBtn.textContent = formatSkipLabel(config.skipButtonLabel);
+    }
     if (continueBtn) {
       continueBtn.textContent = config.continueCheckoutLabel || "Continue to checkout";
     }
@@ -946,12 +982,15 @@
 
       const meta = document.createElement("div");
       meta.className = "gk-clutch-card__meta";
-      meta.textContent = product.size ? `Size ${product.size}` : "";
+      meta.textContent = product.size || "";
 
       body.appendChild(name);
       if (product.size) {
         body.appendChild(meta);
       }
+
+      const actions = document.createElement("div");
+      actions.className = "gk-clutch-card__actions";
 
       const price = document.createElement("div");
       price.className = "gk-clutch-card__price";
@@ -973,7 +1012,7 @@
       const addButton = document.createElement("button");
       addButton.type = "button";
       addButton.className = "gk-clutch-card__add";
-      addButton.textContent = config.addToCartLabel || "Add to cart";
+      addButton.textContent = config.addToCartLabel || "Add to Cart";
       addButton.addEventListener("click", async () => {
         addButton.disabled = true;
         addButton.textContent = "Adding…";
@@ -1008,10 +1047,11 @@
         }
       });
 
+      actions.appendChild(price);
+      actions.appendChild(addButton);
       card.appendChild(image);
       card.appendChild(body);
-      card.appendChild(price);
-      card.appendChild(addButton);
+      card.appendChild(actions);
       listEl.appendChild(card);
     });
   }

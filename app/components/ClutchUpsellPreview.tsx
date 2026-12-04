@@ -21,54 +21,56 @@ export function ClutchUpsellPreview({ config }: { config: ClutchUpsellConfig }) 
           <div className="gk-clutch-admin-preview">
             <div className="gk-clutch-admin-preview__backdrop" />
             <div
-              className={`gk-clutch-admin-preview__panel${enabled ? "" : " gk-clutch-admin-preview__panel--disabled"}`}
+              className={`gk-clutch-admin-preview__shell${enabled ? "" : " gk-clutch-admin-preview__shell--disabled"}`}
               role="presentation"
             >
-              <div className="gk-clutch-admin-preview__title">
-                {config.modalTitle || "Add a clutch to your hire"}
-              </div>
-              <p className="gk-clutch-admin-preview__subtitle">
-                {config.modalSubtitle || "Complete your look for these hire dates."}
-              </p>
-              <p className="gk-clutch-admin-preview__dates">
-                <span className="gk-clutch-admin-preview__pill">Hire window</span>
-                12 March 2026 → 15 March 2026
-              </p>
-
-              {enabled && promoCode ? (
-                <div className="gk-clutch-admin-preview__promo">
-                  <span className="gk-clutch-admin-preview__promo-label">Your hire discount</span>
-                  <div className="gk-clutch-admin-preview__promo-row">
-                    <code className="gk-clutch-admin-preview__promo-code">{promoCode}</code>
-                    <span className="gk-clutch-admin-preview__promo-copy">Copy code</span>
+              <aside className="gk-clutch-admin-preview__aside">
+                <span className="gk-clutch-admin-preview__eyebrow">Styling add-on</span>
+                <h3 className="gk-clutch-admin-preview__title">
+                  {config.modalTitle || "Add a Clutch to Your Hire"}
+                </h3>
+                <p className="gk-clutch-admin-preview__subtitle">
+                  {config.modalSubtitle ||
+                    "Curated evening pieces available for your selected dates."}
+                </p>
+                <hr className="gk-clutch-admin-preview__rule" />
+                <p className="gk-clutch-admin-preview__dates">9 Dec — 12 Dec 2026</p>
+                {promoCode ? (
+                  <div className="gk-clutch-admin-preview__promo-pill">
+                    <span>CODE: {promoCode.toUpperCase()}</span>
+                    <span className="gk-clutch-admin-preview__promo-copy">Copy</span>
                   </div>
-                </div>
-              ) : null}
-
+                ) : null}
+                <span className="gk-clutch-admin-preview__skip">
+                  {config.skipButtonLabel || "Skip & checkout"} →
+                </span>
+              </aside>
               {enabled ? (
-                <>
+                <div className="gk-clutch-admin-preview__main">
+                  <span className="gk-clutch-admin-preview__close" aria-hidden="true">
+                    ×
+                  </span>
                   <div className="gk-clutch-admin-preview__card">
                     <div className="gk-clutch-admin-preview__thumb" />
                     <div className="gk-clutch-admin-preview__card-body">
                       <div className="gk-clutch-admin-preview__card-title">Sample clutch</div>
-                      <div className="gk-clutch-admin-preview__card-meta">Size One Size</div>
+                      <div className="gk-clutch-admin-preview__card-meta">One Size</div>
                     </div>
-                    <div className="gk-clutch-admin-preview__price">
+                    <div className="gk-clutch-admin-preview__card-side">
                       <strong>$45.00</strong>
+                      <span className="gk-clutch-admin-preview__add">
+                        {config.addToCartLabel || "Add to Cart"}
+                      </span>
                     </div>
-                    <button type="button" className="gk-clutch-admin-preview__add">
-                      {config.addToCartLabel || "Add to cart"}
-                    </button>
                   </div>
-                  <button type="button" className="gk-clutch-admin-preview__skip">
-                    {config.skipButtonLabel || "Skip & checkout"}
-                  </button>
-                </>
+                </div>
               ) : (
-                <s-banner tone="warning">
-                  Turn on the pop-up and connect a clutch collection to preview the storefront
-                  experience.
-                </s-banner>
+                <div className="gk-clutch-admin-preview__main gk-clutch-admin-preview__main--empty">
+                  <s-banner tone="warning">
+                    Turn on the pop-up and connect a clutch collection to preview the storefront
+                    experience.
+                  </s-banner>
+                </div>
               )}
             </div>
           </div>

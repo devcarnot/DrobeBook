@@ -16,8 +16,8 @@ export type ClutchUpsellConfig = {
 
 export const DEFAULT_CLUTCH_UPSELL_CONFIG: ClutchUpsellConfig = {
   enabled: false,
-  modalTitle: "Add a clutch to your hire",
-  modalSubtitle: "Complete your look for these hire dates.",
+  modalTitle: "Add a Clutch to Your Hire",
+  modalSubtitle: "Curated evening pieces available for your selected dates.",
   collectionId: "",
   collectionTitle: "",
   collectionHandle: "",
