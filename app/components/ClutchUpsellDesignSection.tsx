@@ -107,7 +107,7 @@ export function ClutchUpsellDesignSection({ design, onChange, isSaving }: Props)
         <s-divider />
 
         <s-text type="strong">Colours</s-text>
-        <div>
+        <ResponsiveGrid layout="2">
           {(Object.keys(COLOR_FALLBACKS) as Array<keyof typeof COLOR_FALLBACKS>).map((key) => (
             <ClutchDesignColorField
               key={key}
@@ -117,7 +117,7 @@ export function ClutchUpsellDesignSection({ design, onChange, isSaving }: Props)
               onChange={(value) => patch(key, value)}
             />
           ))}
-        </div>
+        </ResponsiveGrid>
 
         <Form method="post">
           <input type="hidden" name="intent" value="reset-design" />

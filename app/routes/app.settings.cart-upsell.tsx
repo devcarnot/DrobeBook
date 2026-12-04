@@ -149,6 +149,7 @@ export default function CartUpsellSettingsPage() {
                 name="discountCodeDisplay"
                 value={draft.discountCodeDisplay}
               />
+              <input type="hidden" name="discountPromoText" value={draft.discountPromoText} />
               <input type="hidden" name="skipButtonLabel" value={draft.skipButtonLabel} />
               <input
                 type="hidden"
@@ -205,7 +206,17 @@ export default function CartUpsellSettingsPage() {
                         updateDraft("discountCodeDisplay", event.currentTarget.value)
                       }
                       placeholder="Clutch_15OFF"
-                      details="Optional. Shown in the clutch pop-up with a copy button. Create and manage the matching discount in Shopify — DrobeBook does not apply this code automatically."
+                      details="Used in the copy box and promo sentence below. Create the matching discount in Shopify — DrobeBook does not apply it automatically."
+                    />
+
+                    <s-text-field
+                      label="Discount promo text"
+                      value={draft.discountPromoText}
+                      onChange={(event) =>
+                        updateDraft("discountPromoText", event.currentTarget.value)
+                      }
+                      placeholder="Enjoy 15% off accessories with code {code}"
+                      details="Shown above the product list. Use {code} where the discount code should appear in bold."
                     />
 
                     {draft.enabled && !collectionReady ? (

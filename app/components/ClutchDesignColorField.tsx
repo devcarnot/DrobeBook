@@ -16,10 +16,10 @@ export function ClutchDesignColorField({
       className="gk-clutch-design-field"
       style={{
         display: "flex",
-        alignItems: "center",
-        gap: "12px",
-        padding: "10px 0",
-        borderBottom: "1px solid #edf0f2",
+        alignItems: "flex-start",
+        gap: "10px",
+        padding: "8px 0",
+        height: "100%",
       }}
     >
       <span style={{ position: "relative", width: "36px", height: "36px", flexShrink: 0 }}>

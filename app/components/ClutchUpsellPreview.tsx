@@ -6,6 +6,9 @@ import { clutchDesignPreviewStyle } from "../lib/cart/clutch-upsell-design";
 export function ClutchUpsellPreview({ config }: { config: ClutchUpsellConfig }) {
   const enabled = config.enabled && Boolean(config.collectionId || config.collectionHandle);
   const promoCode = config.discountCodeDisplay.trim();
+  const promoLineTemplate =
+    config.discountPromoText.trim() || "Enjoy 15% off accessories with code {code}";
+  const promoParts = promoCode ? promoLineTemplate.split(/\{code\}/i) : null;
   const designStyle = clutchDesignPreviewStyle(config.design);
 
   return (
@@ -55,6 +58,13 @@ export function ClutchUpsellPreview({ config }: { config: ClutchUpsellConfig }) 
                   <span className="gk-clutch-admin-preview__close" aria-hidden="true">
                     ×
                   </span>
+                  {promoCode && promoParts ? (
+                    <p className="gk-clutch-admin-preview__promo-line">
+                      {promoParts[0]}
+                      <strong>{promoCode.toUpperCase()}</strong>
+                      {promoParts[1] ?? ""}
+                    </p>
+                  ) : null}
                   <div className="gk-clutch-admin-preview__card">
                     <div className="gk-clutch-admin-preview__thumb" />
                     <div className="gk-clutch-admin-preview__card-body">

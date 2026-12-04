@@ -14,6 +14,8 @@ export type ClutchUpsellConfig = {
   collectionHandle: string;
   /** Shown in the clutch pop-up for customers to copy at checkout (not applied automatically). */
   discountCodeDisplay: string;
+  /** Promo sentence in the pop-up; use {code} where the code should appear (bold). */
+  discountPromoText: string;
   skipButtonLabel: string;
   continueCheckoutLabel: string;
   addToCartLabel: string;
@@ -25,11 +27,12 @@ export type ClutchUpsellConfig = {
 export const DEFAULT_CLUTCH_UPSELL_CONFIG: ClutchUpsellConfig = {
   enabled: false,
   modalTitle: "Add a Clutch to Your Hire",
-  modalSubtitle: "Curated evening pieces available for your selected dates.",
+  modalSubtitle: "Complete your look — discounted hire rates for these dates.",
   collectionId: "",
   collectionTitle: "",
   collectionHandle: "",
   discountCodeDisplay: "",
+  discountPromoText: "Enjoy 15% off accessories with code {code}",
   skipButtonLabel: "Skip & checkout",
   continueCheckoutLabel: "Continue to checkout",
   addToCartLabel: "Add to cart",
@@ -75,6 +78,9 @@ export function normalizeClutchUpsellConfig(
     collectionTitle: String(value.collectionTitle ?? "").trim(),
     collectionHandle: String(value.collectionHandle ?? "").trim(),
     discountCodeDisplay,
+    discountPromoText: String(
+      value.discountPromoText ?? DEFAULT_CLUTCH_UPSELL_CONFIG.discountPromoText,
+    ).trim(),
     skipButtonLabel: String(
       value.skipButtonLabel ?? DEFAULT_CLUTCH_UPSELL_CONFIG.skipButtonLabel,
     ).trim(),
@@ -107,6 +113,7 @@ export function clutchUpsellConfigFromFormData(formData: FormData): ClutchUpsell
     collectionTitle: formData.get("collectionTitle"),
     collectionHandle: formData.get("collectionHandle"),
     discountCodeDisplay: formData.get("discountCodeDisplay"),
+    discountPromoText: formData.get("discountPromoText"),
     skipButtonLabel: formData.get("skipButtonLabel"),
     continueCheckoutLabel: formData.get("continueCheckoutLabel"),
     addToCartLabel: formData.get("addToCartLabel"),

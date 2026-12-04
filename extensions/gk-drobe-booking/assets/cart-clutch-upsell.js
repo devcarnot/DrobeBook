@@ -611,6 +611,9 @@
         </aside>
         <motion-div class="gk-clutch-modal__main">
           <button type="button" class="gk-clutch-modal__close" data-gk-clutch-close aria-label="Close">&times;</button>
+          <div class="gk-clutch-modal__main-promo" data-gk-clutch-main-promo hidden>
+            <p class="gk-clutch-modal__promo-line" data-gk-clutch-promo-line></p>
+          </div>
           <p class="gk-clutch-modal__status" data-gk-clutch-status hidden></p>
           <div class="gk-clutch-modal__list" data-gk-clutch-list></div>
         </motion-div>
@@ -786,16 +789,41 @@
     }
 
     const code = normalizeDiscountCodeDisplay(config?.discountCodeDisplay);
+    const mainPromo = modal.querySelector("[data-gk-clutch-main-promo]");
     if (!code) {
       wrap.hidden = true;
       codeEl.textContent = "";
       codeEl.dataset.gkCode = "";
+      if (mainPromo) {
+        mainPromo.hidden = true;
+      }
       return;
     }
 
     wrap.hidden = false;
     codeEl.dataset.gkCode = code;
     codeEl.textContent = `CODE: ${code.toUpperCase()}`;
+
+    const lineEl = modal.querySelector("[data-gk-clutch-promo-line]");
+    const template =
+      String(config?.discountPromoText ?? "").trim() ||
+      "Enjoy 15% off accessories with code {code}";
+    const codeUpper = code.toUpperCase();
+    if (mainPromo && lineEl) {
+      mainPromo.hidden = false;
+      lineEl.replaceChildren();
+      const chunks = template.split(/\{code\}/i);
+      if (chunks[0]) {
+        lineEl.append(document.createTextNode(chunks[0]));
+      }
+      const codeStrong = document.createElement("strong");
+      codeStrong.textContent = codeUpper;
+      lineEl.append(codeStrong);
+      if (chunks[1]) {
+        lineEl.append(document.createTextNode(chunks[1]));
+      }
+    }
+
     const toast = modal.querySelector("[data-gk-clutch-promo-toast]");
     if (toast) {
       toast.hidden = true;

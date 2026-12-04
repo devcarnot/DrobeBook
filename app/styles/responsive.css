@@ -1636,6 +1636,18 @@
   line-height: 1;
 }
 
+.gk-clutch-admin-preview__promo-line {
+  margin: 0 0 0.5rem;
+  padding-right: 1rem;
+  font-size: 0.68rem;
+  line-height: 1.45;
+  color: var(--gk-clutch-text-color, #2c2624);
+}
+
+.gk-clutch-admin-preview__promo-line strong {
+  font-weight: 700;
+}
+
 .gk-clutch-admin-preview__card {
   display: grid;
   grid-template-columns: 2.25rem 1fr auto;
