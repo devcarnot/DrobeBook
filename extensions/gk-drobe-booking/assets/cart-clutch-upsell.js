@@ -34,6 +34,7 @@
   let checkoutListenerAttached = false;
   let clutchOfferCache = null;
   let clutchOfferPromise = null;
+  let clutchOfferPromiseKey = null;
   let lastCartSnapshot = null;
   let lastCartSnapshotAt = 0;
   let checkoutUpsellActive = false;
@@ -230,9 +231,9 @@
   }
 
   function pauseCartSyncBriefly() {
-    window.__gkDrobeIgnoreCartMutationsUntil = Date.now() + 10_000;
+    window.__gkDrobeIgnoreCartMutationsUntil = Date.now() + 4_000;
     if (typeof window.__gkDrobePauseBackupPricing === "function") {
-      window.__gkDrobePauseBackupPricing(10_000);
+      window.__gkDrobePauseBackupPricing(4_000);
     }
   }
 
@@ -346,6 +347,65 @@
     } catch {
       // ignore
     }
+  }
+
+  function clearSkipForBooking(bookingId) {
+    if (!bookingId) {
+      return;
+    }
+    try {
+      sessionStorage.removeItem(skipKey(bookingId));
+    } catch {
+      // ignore
+    }
+  }
+
+  function cartHasLinkedUpsellClutch(cart, booking) {
+    const gownBookingId = booking?.properties?.[BOOKING_ID_KEY];
+    if (!gownBookingId || !cart?.items?.length) {
+      return false;
+    }
+
+    return cart.items.some((item) => {
+      const props = item.properties || {};
+      return (
+        props._gk_clutch_upsell === "true" &&
+        String(props._gk_linked_booking_id ?? "") === String(gownBookingId)
+      );
+    });
+  }
+
+  function syncClutchUpsellAfterCartChange(cart) {
+    if (!cart?.items) {
+      return;
+    }
+
+    const booking = getPrimaryBooking(cart);
+    const bookingId = booking?.properties?.[BOOKING_ID_KEY];
+    if (!bookingId) {
+      return;
+    }
+
+    if (!cartHasLinkedUpsellClutch(cart, booking)) {
+      clearSkipForBooking(bookingId);
+      if (modalEl) {
+        resetModalFooterActions(modalEl);
+      }
+    }
+  }
+
+  function handleCartSyncEvent(event) {
+    invalidateClutchOfferCache();
+    const cart = event?.detail?.cart;
+    if (cart?.items) {
+      lastCartSnapshot = hydrateCart(cart);
+      lastCartSnapshotAt = Date.now();
+      syncClutchUpsellAfterCartChange(lastCartSnapshot);
+    } else {
+      lastCartSnapshot = null;
+      lastCartSnapshotAt = 0;
+    }
+    warmClutchOfferCache();
   }
 
   function findCheckoutTarget(node) {
@@ -688,6 +748,7 @@
   function invalidateClutchOfferCache() {
     clutchOfferCache = null;
     clutchOfferPromise = null;
+    clutchOfferPromiseKey = null;
   }
 
   function normalizeDiscountCodeDisplay(raw) {
@@ -934,9 +995,16 @@
         return;
       }
 
+      if (cartHasLinkedUpsellClutch(cart, booking)) {
+        return;
+      }
+
+      clutchOfferPromiseKey = key;
       clutchOfferPromise = loadClutchOffer(booking, cart)
         .then((data) => {
-          clutchOfferCache = { key, data, at: Date.now() };
+          if (clutchOfferPromiseKey === key) {
+            clutchOfferCache = { key, data, at: Date.now() };
+          }
           return data;
         })
         .catch(() => null);
@@ -951,15 +1019,19 @@
       return clutchOfferCache.data;
     }
 
-    if (clutchOfferPromise) {
-      const data = await clutchOfferPromise;
-      clutchOfferPromise = null;
-      if (data) {
-        return data;
-      }
+    if (clutchOfferPromise && clutchOfferPromiseKey === key) {
+      return clutchOfferPromise;
     }
 
-    return loadClutchOffer(booking, cart);
+    clutchOfferPromiseKey = key;
+    clutchOfferPromise = loadClutchOffer(booking, cart).then((data) => {
+      clutchOfferCache = { key, data, at: Date.now() };
+      clutchOfferPromise = null;
+      clutchOfferPromiseKey = null;
+      return data;
+    });
+
+    return clutchOfferPromise;
   }
 
   function renderProducts(config, products, booking, deliveryIso, returnIso) {
@@ -1166,23 +1238,21 @@
       throw new Error(data.description || data.message || "Could not add to cart");
     }
 
-    const cart = await fetchCartSnapshot({ preferCache: false });
-    const clutchLine = cart?.items?.find((item) => {
-      const props = item.properties || {};
-      return (
-        props._gk_clutch_upsell === "true" &&
-        props._gk_linked_booking_id === input.gownBookingId &&
-        String(item.variant_id) === String(variantId)
-      );
-    });
-
-    if (!clutchLine) {
-      throw new Error("Clutch was not added to your cart. Try again or skip to checkout.");
-    }
-
     invalidateClutchOfferCache();
     lastCartSnapshotAt = 0;
-    document.dispatchEvent(new CustomEvent("cart:refresh", { bubbles: true }));
+
+    void fetchCartSnapshot({ preferCache: false })
+      .then((cart) => {
+        document.dispatchEvent(
+          new CustomEvent("cart:updated", {
+            bubbles: true,
+            detail: { cart, __gkDrobeInternal: true },
+          }),
+        );
+      })
+      .catch(() => {
+        document.dispatchEvent(new CustomEvent("cart:refresh", { bubbles: true }));
+      });
   }
 
   async function loadClutchOffer(booking, cart) {
@@ -1236,6 +1306,10 @@
     const bookingId = booking.properties?.[BOOKING_ID_KEY];
     if (bookingId && wasSkippedForBooking(bookingId)) {
       return { show: false, reason: "skipped" };
+    }
+
+    if (cartHasLinkedUpsellClutch(cart, booking)) {
+      return { show: false, reason: "has_clutch" };
     }
 
     const modal = ensureModal();
@@ -1306,28 +1380,10 @@
 
     setCheckoutButtonLoading(triggerEl, true);
 
-    const previewBooking = lastCartSnapshot
-      ? getPrimaryBooking(lastCartSnapshot)
-      : null;
-
-    if (
-      previewBooking &&
-      tryInstantClutchModal(checkoutUrl, previewBooking, lastCartSnapshot)
-    ) {
-      setCheckoutButtonLoading(triggerEl, false);
-      checkoutUpsellActive = false;
-      fetchCartSnapshot()
-        .then((cart) => populateClutchModal(cart))
-        .catch(() => {});
-      return true;
-    }
-
-    openClutchModalShell(previewBooking);
-
     try {
+      invalidateClutchOfferCache();
       let cart;
       try {
-        invalidateClutchOfferCache();
         cart = await fetchCartSnapshot({ preferCache: false });
       } catch {
         hideModal();
@@ -1336,20 +1392,28 @@
 
       const booking = getPrimaryBooking(cart);
       if (!booking) {
-        debugLog("intercept: no gown hire line detected", cart.items);
+        debugLog("intercept: no gown hire line detected", cart?.items);
         hideModal();
         return false;
       }
 
-      if (
-        tryInstantClutchModal(checkoutUrl, booking, cart)
-      ) {
-        setCheckoutButtonLoading(triggerEl, false);
+      if (cartHasLinkedUpsellClutch(cart, booking)) {
+        hideModal();
+        return false;
+      }
+
+      const bookingId = booking.properties?.[BOOKING_ID_KEY];
+      if (bookingId && wasSkippedForBooking(bookingId)) {
+        hideModal();
+        return false;
+      }
+
+      if (tryInstantClutchModal(checkoutUrl, booking, cart)) {
         return true;
       }
 
+      openClutchModalShell(booking);
       debugLog("intercept: gown hire line", booking);
-      setCheckoutButtonLoading(triggerEl, false);
 
       const result = await populateClutchModal(cart);
       if (!result?.show) {
@@ -1497,23 +1561,14 @@
   function init() {
     attachCheckoutInterceptor();
     warmClutchOfferCache();
-    document.addEventListener("cart:updated", () => {
-      clutchOfferCache = null;
-      clutchOfferPromise = null;
-      lastCartSnapshot = null;
-      lastCartSnapshotAt = 0;
-      warmClutchOfferCache();
-    });
-    document.addEventListener("cart:change", () => {
+    document.addEventListener("cart:updated", handleCartSyncEvent);
+    document.addEventListener("cart:change", handleCartSyncEvent);
+    const onCartRefresh = () => {
       invalidateClutchOfferCache();
       lastCartSnapshot = null;
       lastCartSnapshotAt = 0;
-      warmClutchOfferCache();
-    });
-    document.addEventListener("cart:refresh", () => {
-      invalidateClutchOfferCache();
-      lastCartSnapshotAt = 0;
-    });
+    };
+    document.addEventListener("cart:refresh", onCartRefresh);
     debugLog("init", { cartPage: isCartPage(), proxy: PROXY_BASE, embed: window.__gkDrobeCartUpsell });
   }
 
