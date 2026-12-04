@@ -289,7 +289,7 @@ html.gk-clutch-modal-open {
   background: transparent;
   padding: 0.35rem 0;
   font: inherit;
-  font-size: 0.82rem;
+  font-size: 1.5rem;
   font-weight: 500;
   color: var(--gk-clutch-gold);
   cursor: pointer;
