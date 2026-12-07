@@ -49,6 +49,10 @@ redirect_urls = [
   "https://drobebook-production.up.railway.app/auth/shopify/callback",
 ]
 
+[network_access]
+allowed_sources = []
+allowed_navigation_hosts = []
+
 [app_proxy]
 url = "/apps/gk-drobe"
 prefix = "apps"

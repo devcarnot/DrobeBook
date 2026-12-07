@@ -51,3 +51,8 @@ redirect_urls = [
 url = "/apps/gk-drobe"
 prefix = "apps"
 subpath = "gk-drobe"
+
+# Storefront theme extension + app proxy only; APIs hit the shop domain (/apps/gk-drobe), not Railway directly.
+[network_access]
+allowed_sources = []
+allowed_navigation_hosts = []
