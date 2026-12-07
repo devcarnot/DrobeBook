@@ -205,6 +205,23 @@ function formatProductSyncedAt(iso: string | null) {
   });
 }
 
+function normalizeShopifyStatus(status: string) {
+  return status.trim().toUpperCase() || "UNKNOWN";
+}
+
+function shopifyStatusBadgeModifier(status: string) {
+  switch (normalizeShopifyStatus(status)) {
+    case "ACTIVE":
+      return "gk-product-status-badge--shopify-active";
+    case "DRAFT":
+      return "gk-product-status-badge--shopify-draft";
+    case "ARCHIVED":
+      return "gk-product-status-badge--shopify-archived";
+    default:
+      return "gk-product-status-badge--shopify-other";
+  }
+}
+
 function ProductCard({
   product,
 }: {
@@ -303,11 +320,11 @@ function ProductCard({
             <span className={`gk-product-status-badge ${statusClass}`}>
               {CONFIG_STATUS_LABELS[product.configStatus]}
             </span>
-            {product.configStatus === "rental_enabled" ? (
-              <span className="gk-product-status-badge gk-product-status-badge--shopify">
-                {product.shopifyStatus}
-              </span>
-            ) : null}
+            <span
+              className={`gk-product-status-badge gk-product-status-badge--shopify ${shopifyStatusBadgeModifier(product.shopifyStatus)}`}
+            >
+              {normalizeShopifyStatus(product.shopifyStatus)}
+            </span>
           </div>
           <p className="gk-product-card__meta">
             {product.vendor ?? "No vendor"} · {product.variantCount} variant
