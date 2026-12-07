@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   ActionFunctionArgs,
   HeadersFunction,
@@ -16,11 +16,9 @@ import {
 } from "react-router";
 
 import { ImportProductsModal } from "../components/ImportProductsModal";
+import { ProductListFilterSelect } from "../components/ProductListFilterSelect";
 import { ResponsiveGrid } from "../components/ResponsiveGrid";
-import {
-  CONFIG_STATUS_LABELS,
-  CONFIG_STATUS_TONES,
-} from "../lib/rental-product/rental-product.types";
+import { CONFIG_STATUS_LABELS } from "../lib/rental-product/rental-product.types";
 import { parseShopifyProductIds } from "../lib/rental-product/rental-product-status";
 import {
   getImportedProductIdSet,
@@ -55,10 +53,15 @@ const SORTS: Array<{ value: RentalProductListSort; label: string }> = [
   { value: "updated_desc", label: "Recently updated" },
 ];
 
+const DEFAULT_PRODUCT_LIST_FILTER: RentalProductListFilter = "rental_enabled";
+
 function parseFilter(value: string | null): RentalProductListFilter {
+  if (!value) {
+    return DEFAULT_PRODUCT_LIST_FILTER;
+  }
   return FILTERS.some((filter) => filter.value === value)
     ? (value as RentalProductListFilter)
-    : "all";
+    : DEFAULT_PRODUCT_LIST_FILTER;
 }
 
 function parseSort(value: string | null): RentalProductListSort {
@@ -188,112 +191,144 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   return { ok: false, message: "Unsupported action." };
 };
 
+function formatProductSyncedAt(iso: string | null) {
+  if (!iso) {
+    return "—";
+  }
+  return new Date(iso).toLocaleString(undefined, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+}
+
 function ProductCard({
   product,
 }: {
   product: Awaited<ReturnType<typeof listImportedProducts>>["products"][number];
 }) {
-  const tone = CONFIG_STATUS_TONES[product.configStatus];
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) {
+      return;
+    }
+    function handlePointerDown(event: MouseEvent) {
+      if (!menuRef.current?.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handlePointerDown);
+    return () => document.removeEventListener("mousedown", handlePointerDown);
+  }, [menuOpen]);
+
+  const statusClass = `gk-product-status-badge--${product.configStatus}`;
 
   return (
-    <s-box padding="large" border="base" borderRadius="large" background="base">
-      <s-stack direction="block" gap="large">
-        <div className="gk-grid gk-grid--product-card gk-gap-large">
-          {product.featuredImageUrl ? (
-            <img
-              src={product.featuredImageUrl}
-              alt={product.title}
-              style={{
-                width: "96px",
-                height: "96px",
-                objectFit: "cover",
-                borderRadius: "12px",
-                background: "#f4f4f4",
-              }}
-            />
-          ) : (
-            <div
-              aria-hidden="true"
-              style={{
-                width: "96px",
-                height: "96px",
-                borderRadius: "12px",
-                background: "#f4f4f4",
-                display: "grid",
-                placeItems: "center",
-                color: "#8c8c8c",
-                fontSize: "0.75rem",
-              }}
-            >
-              No image
-            </div>
-          )}
-
-          <s-stack direction="block" gap="small">
-            <s-text type="strong">{product.title}</s-text>
-            <s-stack direction="inline" gap="small" alignItems="center">
-              <s-badge tone={tone}>{CONFIG_STATUS_LABELS[product.configStatus]}</s-badge>
-              <s-badge tone="neutral">{product.shopifyStatus}</s-badge>
-            </s-stack>
-            <s-text tone="neutral" color="subdued">
-              {product.vendor ?? "No vendor"} · {product.variantCount} variant
-              {product.variantCount === 1 ? "" : "s"}
-            </s-text>
-            {product.syncError ? (
-              <s-text tone="critical">{product.syncError}</s-text>
-            ) : null}
-            <s-text tone="neutral" color="subdued">
-              Last synced{" "}
-              {product.lastSyncedAt
-                ? new Date(product.lastSyncedAt).toLocaleString()
-                : "—"}
-            </s-text>
-          </s-stack>
-        </div>
-
-        <s-stack direction="inline" gap="small">
-          <Link to={product.configureUrl}>
-            <s-button variant="primary">Configure Product</s-button>
-          </Link>
-          <Link to={product.rentalsUrl}>
-            <s-button>View Rentals</s-button>
-          </Link>
-          <Link to={product.calendarUrl}>
-            <s-button>View Calendar</s-button>
-          </Link>
-          <a href={product.shopifyAdminUrl} target="_blank" rel="noreferrer">
-            <s-button>View in Shopify</s-button>
-          </a>
-        </s-stack>
-
-        <s-stack direction="inline" gap="small">
-          <Form method="post" style={{ display: "inline" }}>
-            <input type="hidden" name="intent" value="refresh-one" />
-            <input type="hidden" name="rentalProductId" value={product.id} />
-            <s-button type="submit">Refresh from Shopify</s-button>
-          </Form>
-          <Form
-            method="post"
-            style={{ display: "inline" }}
-            onSubmit={(event) => {
-              if (
-                !window.confirm(
-                  "Remove this product from the rental app? Your Shopify product will not be deleted.",
-                )
-              ) {
-                event.preventDefault();
-              }
-            }}
+    <article className="gk-product-card">
+      <div className="gk-product-card__header">
+        <div className="gk-product-card__header-spacer" aria-hidden="true" />
+        <Link to={product.calendarUrl} className="gk-product-card__btn gk-product-card__btn--ghost">
+          View Calendar
+        </Link>
+        <div ref={menuRef} className="gk-product-card__menu-wrap">
+          <button
+            type="button"
+            className="gk-product-card__menu-trigger"
+            aria-expanded={menuOpen}
+            aria-haspopup="menu"
+            aria-label="More actions"
+            onClick={() => setMenuOpen((open) => !open)}
           >
-            <input type="hidden" name="intent" value="remove" />
-            <input type="hidden" name="rentalProductId" value={product.id} />
-            <s-button type="submit" tone="critical">
-              Remove from Rental App
-            </s-button>
-          </Form>
-        </s-stack>
-      </s-stack>
-    </s-box>
+            ···
+          </button>
+          {menuOpen ? (
+            <div className="gk-product-card__menu" role="menu">
+              <a href={product.shopifyAdminUrl} target="_blank" rel="noreferrer" role="menuitem">
+                View in Shopify
+              </a>
+              <Form method="post" role="none">
+                <input type="hidden" name="intent" value="refresh-one" />
+                <input type="hidden" name="rentalProductId" value={product.id} />
+                <button type="submit" role="menuitem">
+                  Refresh from Shopify
+                </button>
+              </Form>
+              <Form
+                method="post"
+                role="none"
+                onSubmit={(event) => {
+                  if (
+                    !window.confirm(
+                      "Remove this product from the rental app? Your Shopify product will not be deleted.",
+                    )
+                  ) {
+                    event.preventDefault();
+                    return;
+                  }
+                  setMenuOpen(false);
+                }}
+              >
+                <input type="hidden" name="intent" value="remove" />
+                <input type="hidden" name="rentalProductId" value={product.id} />
+                <button type="submit" role="menuitem" className="gk-product-card__menu-danger">
+                  Remove from Rental App
+                </button>
+              </Form>
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="gk-product-card__body">
+        {product.featuredImageUrl ? (
+          <img
+            className="gk-product-card__image"
+            src={product.featuredImageUrl}
+            alt=""
+          />
+        ) : (
+          <div className="gk-product-card__image-placeholder" aria-hidden="true">
+            No image
+          </div>
+        )}
+
+        <div>
+          <h2 className="gk-product-card__title">{product.title}</h2>
+          <div className="gk-product-card__badges">
+            <span className={`gk-product-status-badge ${statusClass}`}>
+              {CONFIG_STATUS_LABELS[product.configStatus]}
+            </span>
+            <span className="gk-product-status-badge gk-product-status-badge--shopify">
+              {product.shopifyStatus}
+            </span>
+          </div>
+          <p className="gk-product-card__meta">
+            {product.vendor ?? "No vendor"} · {product.variantCount} variant
+            {product.variantCount === 1 ? "" : "s"}
+          </p>
+          {product.syncError ? (
+            <p className="gk-product-card__error">{product.syncError}</p>
+          ) : null}
+          <p className="gk-product-card__sync">
+            Synced {formatProductSyncedAt(product.lastSyncedAt)}
+          </p>
+        </div>
+      </div>
+
+      <div className="gk-product-card__actions">
+        <Link to={product.configureUrl} className="gk-product-card__btn gk-product-card__btn--primary">
+          Configure
+        </Link>
+        <Link to={product.rentalsUrl} className="gk-product-card__btn gk-product-card__btn--secondary">
+          View Rentals
+        </Link>
+      </div>
+    </article>
   );
 }
 
@@ -323,6 +358,15 @@ function ProductsListPage() {
   useEffect(() => {
     setSearchInput(data.search);
   }, [data.search]);
+
+  useEffect(() => {
+    if (searchParams.get("filter")) {
+      return;
+    }
+    const next = new URLSearchParams(searchParams);
+    next.set("filter", DEFAULT_PRODUCT_LIST_FILTER);
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   useEffect(() => {
     if (searchParams.get("import") === "1") {
@@ -413,55 +457,50 @@ function ProductsListPage() {
           <s-banner tone={actionData.ok ? "success" : "critical"}>{actionData.message}</s-banner>
         ) : null}
 
-        <s-box padding="large" background="subdued" borderRadius="large">
-          <s-stack direction="inline" gap="large" alignItems="center">
-            <s-stack direction="inline" gap="small">
-              <s-button variant="primary" onClick={() => setImportOpen(true)}>
-                Import Products
-              </s-button>
-              <Form method="post" style={{ display: "inline" }}>
-                <input type="hidden" name="intent" value="refresh-all" />
-                <s-button type="submit" {...(isSubmitting ? { loading: true } : {})}>
-                  Refresh All Products
-                </s-button>
-              </Form>
-            </s-stack>
-            <s-text tone="neutral" color="subdued">
+        <div className="gk-products-page">
+          <p className="gk-products-page__meta">
+            <strong>
               {data.total} imported product{data.total === 1 ? "" : "s"}
-            </s-text>
-          </s-stack>
-        </s-box>
+            </strong>
+            <Form method="post" style={{ display: "inline" }}>
+              <input type="hidden" name="intent" value="refresh-all" />
+              <button
+                type="submit"
+                className="gk-products-refresh"
+                disabled={isSubmitting}
+              >
+                Refresh All Products
+              </button>
+            </Form>
+          </p>
 
-        <ResponsiveGrid layout="3">
-          <s-text-field
-            label="Search"
-            value={searchInput}
-            placeholder="Search by title, SKU, vendor, or variant"
-            onChange={(event) => setSearchInput(event.currentTarget.value)}
-          />
-          <s-select
-            label="Filter"
-            value={data.filter}
-            onChange={(event) => updateParam("filter", event.currentTarget.value)}
-          >
-            {FILTERS.map((filter) => (
-              <s-option key={filter.value} value={filter.value}>
-                {filter.label}
-              </s-option>
-            ))}
-          </s-select>
-          <s-select
-            label="Sort"
-            value={data.sort}
-            onChange={(event) => updateParam("sort", event.currentTarget.value)}
-          >
-            {SORTS.map((sort) => (
-              <s-option key={sort.value} value={sort.value}>
-                {sort.label}
-              </s-option>
-            ))}
-          </s-select>
-        </ResponsiveGrid>
+          <div className="gk-products-toolbar">
+            <input
+              type="search"
+              className="gk-products-search"
+              value={searchInput}
+              placeholder="Search by title, SKU, vendor…"
+              aria-label="Search products"
+              onChange={(event) => setSearchInput(event.currentTarget.value)}
+            />
+            <div className="gk-products-filters">
+              <ProductListFilterSelect
+                id="products-filter"
+                label="Filter"
+                value={data.filter}
+                options={FILTERS}
+                onChange={(value) => updateParam("filter", value)}
+              />
+              <ProductListFilterSelect
+                id="products-sort"
+                label="Sort"
+                value={data.sort}
+                options={SORTS}
+                onChange={(value) => updateParam("sort", value)}
+              />
+            </div>
+          </div>
+        </div>
 
         {data.search ? (
           <s-stack direction="inline" gap="small" alignItems="center">
