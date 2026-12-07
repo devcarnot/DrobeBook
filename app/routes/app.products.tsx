@@ -230,60 +230,6 @@ function ProductCard({
 
   return (
     <article className="gk-product-card">
-      <div className="gk-product-card__header">
-        <div className="gk-product-card__header-spacer" aria-hidden="true" />
-        <Link to={product.calendarUrl} className="gk-product-card__btn gk-product-card__btn--ghost">
-          View Calendar
-        </Link>
-        <div ref={menuRef} className="gk-product-card__menu-wrap">
-          <button
-            type="button"
-            className="gk-product-card__menu-trigger"
-            aria-expanded={menuOpen}
-            aria-haspopup="menu"
-            aria-label="More actions"
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            ···
-          </button>
-          {menuOpen ? (
-            <div className="gk-product-card__menu" role="menu">
-              <a href={product.shopifyAdminUrl} target="_blank" rel="noreferrer" role="menuitem">
-                View in Shopify
-              </a>
-              <Form method="post" role="none">
-                <input type="hidden" name="intent" value="refresh-one" />
-                <input type="hidden" name="rentalProductId" value={product.id} />
-                <button type="submit" role="menuitem">
-                  Refresh from Shopify
-                </button>
-              </Form>
-              <Form
-                method="post"
-                role="none"
-                onSubmit={(event) => {
-                  if (
-                    !window.confirm(
-                      "Remove this product from the rental app? Your Shopify product will not be deleted.",
-                    )
-                  ) {
-                    event.preventDefault();
-                    return;
-                  }
-                  setMenuOpen(false);
-                }}
-              >
-                <input type="hidden" name="intent" value="remove" />
-                <input type="hidden" name="rentalProductId" value={product.id} />
-                <button type="submit" role="menuitem" className="gk-product-card__menu-danger">
-                  Remove from Rental App
-                </button>
-              </Form>
-            </div>
-          ) : null}
-        </div>
-      </div>
-
       <div className="gk-product-card__body">
         {product.featuredImageUrl ? (
           <img
@@ -297,8 +243,62 @@ function ProductCard({
           </div>
         )}
 
-        <div>
-          <h2 className="gk-product-card__title">{product.title}</h2>
+        <div className="gk-product-card__content">
+          <div className="gk-product-card__title-row">
+            <h2 className="gk-product-card__title">{product.title}</h2>
+            <div className="gk-product-card__title-actions">
+              <Link to={product.calendarUrl} className="gk-product-card__btn gk-product-card__btn--ghost">
+                View Calendar
+              </Link>
+              <div ref={menuRef} className="gk-product-card__menu-wrap">
+                <button
+                  type="button"
+                  className="gk-product-card__menu-trigger"
+                  aria-expanded={menuOpen}
+                  aria-haspopup="menu"
+                  aria-label="More actions"
+                  onClick={() => setMenuOpen((open) => !open)}
+                >
+                  ···
+                </button>
+                {menuOpen ? (
+                  <div className="gk-product-card__menu" role="menu">
+                    <a href={product.shopifyAdminUrl} target="_blank" rel="noreferrer" role="menuitem">
+                      View in Shopify
+                    </a>
+                    <Form method="post" role="none">
+                      <input type="hidden" name="intent" value="refresh-one" />
+                      <input type="hidden" name="rentalProductId" value={product.id} />
+                      <button type="submit" role="menuitem">
+                        Refresh from Shopify
+                      </button>
+                    </Form>
+                    <Form
+                      method="post"
+                      role="none"
+                      onSubmit={(event) => {
+                        if (
+                          !window.confirm(
+                            "Remove this product from the rental app? Your Shopify product will not be deleted.",
+                          )
+                        ) {
+                          event.preventDefault();
+                          return;
+                        }
+                        setMenuOpen(false);
+                      }}
+                    >
+                      <input type="hidden" name="intent" value="remove" />
+                      <input type="hidden" name="rentalProductId" value={product.id} />
+                      <button type="submit" role="menuitem" className="gk-product-card__menu-danger">
+                        Remove from Rental App
+                      </button>
+                    </Form>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </div>
           <div className="gk-product-card__badges">
             <span className={`gk-product-status-badge ${statusClass}`}>
               {CONFIG_STATUS_LABELS[product.configStatus]}
