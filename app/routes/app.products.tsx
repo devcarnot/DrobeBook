@@ -303,9 +303,11 @@ function ProductCard({
             <span className={`gk-product-status-badge ${statusClass}`}>
               {CONFIG_STATUS_LABELS[product.configStatus]}
             </span>
-            <span className="gk-product-status-badge gk-product-status-badge--shopify">
-              {product.shopifyStatus}
-            </span>
+            {product.configStatus === "rental_enabled" ? (
+              <span className="gk-product-status-badge gk-product-status-badge--shopify">
+                {product.shopifyStatus}
+              </span>
+            ) : null}
           </div>
           <p className="gk-product-card__meta">
             {product.vendor ?? "No vendor"} · {product.variantCount} variant
