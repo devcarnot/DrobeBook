@@ -488,8 +488,12 @@
       const config = this.searchConfig || {};
       const title = this.root.querySelector(".gk-drobe-search__title");
       const submitButton = this.form?.querySelector('button[type="submit"]');
-      const eventDateLabel = this.root.querySelector('label[for="gk-search-event-date"]');
-      const sizeLabel = this.root.querySelector('label[for="gk-search-size"]');
+      const eventDateLabel = this.root.querySelector(
+        ".gk-drobe-search__field-box--date .gk-drobe-search__field-label",
+      );
+      const sizeLabel = this.root.querySelector(
+        ".gk-drobe-search__field-box--size .gk-drobe-search__field-label",
+      );
 
       if (title && config.pageTitle) {
         title.textContent = config.pageTitle;
@@ -591,8 +595,12 @@
       this.landingFormWrap = this.root.querySelector("[data-gk-search-landing]");
       this.filtersBar = this.root.querySelector("[data-gk-search-filters]");
       this.resultsSection = this.root.querySelector("[data-gk-results]");
-      this.eventDateInput = this.root.querySelector("#gk-search-event-date");
-      this.sizeSelect = this.root.querySelector("#gk-search-size");
+      this.eventDateInput =
+        this.root.querySelector("[data-gk-search-event-date]") ||
+        this.root.querySelector('input[name="date"]');
+      this.sizeSelect =
+        this.root.querySelector("[data-gk-search-size]") ||
+        this.root.querySelector('select[name="size"]');
       this.durationSelect = this.root.querySelector("[data-gk-filter-duration]");
       this.deliverySelect = this.root.querySelector("[data-gk-filter-delivery]");
       this.timelineEl = this.root.querySelector("[data-gk-timeline]");
@@ -1238,6 +1246,10 @@
 
   function init() {
     document.querySelectorAll("[data-gk-drobe-search]").forEach((root) => {
+      if (root.dataset.gkSearchInitialized) {
+        return;
+      }
+      root.dataset.gkSearchInitialized = "true";
       new SearchByDate(root);
     });
   }

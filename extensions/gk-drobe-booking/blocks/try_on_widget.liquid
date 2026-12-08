@@ -6,7 +6,11 @@
   {% assign gown_product = product %}
   {% assign gown_variant = gown_product.selected_or_first_available_variant %}
 
-  <div class="gk-drobe-tryon-card" hidden data-gk-tryon-shell>
+  <div
+    class="gk-drobe-tryon-card"
+    {% unless request.design_mode %}hidden{% endunless %}
+    data-gk-tryon-shell
+  >
     <div
       class="gk-drobe-tryon"
       data-gk-drobe-tryon

@@ -20,7 +20,11 @@
 
 {% else %}
 
-  <div class="gk-drobe-booking-card" hidden data-gk-booking-shell>
+  <div
+    class="gk-drobe-booking-card"
+    {% unless request.design_mode %}hidden{% endunless %}
+    data-gk-booking-shell
+  >
   <div
     class="gk-drobe-booking"
     data-gk-drobe-booking

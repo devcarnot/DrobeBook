@@ -1,5 +1,9 @@
 {% assign display_mode = block.settings.display_mode | default: 'landing' %}
-{% assign results_page = block.settings.results_page | default: '/pages/search-by-date' %}
+{% if block.settings.results_page != blank %}
+  {% assign results_page = block.settings.results_page %}
+{% else %}
+  {% assign results_page = '/pages/search-by-date' %}
+{% endif %}
 
 <div class="gk-drobe-search-section gk-drobe-search-section--full-bleed">
 <div
@@ -22,7 +26,12 @@
       class="{% if display_mode == 'landing' %}gk-drobe-search__form-wrap{% else %}gk-drobe-search__toolbar-wrap{% endif %}"
       {% if display_mode == 'landing' %}data-gk-search-landing{% else %}data-gk-search-filters{% endif %}
     >
-        <form class="gk-drobe-search__panel" data-gk-search-form>
+        <form
+          class="gk-drobe-search__panel"
+          data-gk-search-form
+          method="get"
+          action="{{ results_page }}"
+        >
           <div class="gk-drobe-search__panel-row">
             <div class="gk-drobe-search__method" data-gk-delivery-toggle role="group" aria-label="{{ 'search.delivery_method' | t }}">
               <input type="hidden" name="deliveryMethod" value="post" data-gk-filter-delivery>
@@ -39,14 +48,21 @@
                 <input
                   class="gk-drobe-search__field-input"
                   type="date"
-                  name="eventDate"
-                  id="gk-search-event-date"
+                  name="date"
+                  data-gk-search-event-date
+                  id="gk-search-event-date-{{ block.id }}"
                   required
                 >
               </label>
               <label class="gk-drobe-search__field-box gk-drobe-search__field-box--size">
                 <span class="gk-drobe-search__field-label">{{ 'search.size_label' | t }}</span>
-                <select class="gk-drobe-search__field-input gk-drobe-search__field-input--select" name="size" id="gk-search-size" required>
+                <select
+                  class="gk-drobe-search__field-input gk-drobe-search__field-input--select"
+                  name="size"
+                  data-gk-search-size
+                  id="gk-search-size-{{ block.id }}"
+                  required
+                >
                   <option value="">{{ 'search.size_placeholder' | t }}</option>
                   {% assign size_values = block.settings.sizes | split: ',' %}
                   {% for size in size_values %}
