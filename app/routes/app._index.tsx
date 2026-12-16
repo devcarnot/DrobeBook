@@ -30,8 +30,17 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session, admin } = await authenticate.admin(request);
-  const data = await getDashboardPageData(session.shop);
+  let data = await getDashboardPageData(session.shop);
   const url = new URL(request.url);
+
+  const quickstartDone =
+    data.quickstartCompletedCount >= data.quickstartTotal &&
+    data.quickstartTotal > 0;
+
+  if (!data.onboarding.completed && quickstartDone) {
+    const onboarding = await completeOnboarding(session.shop);
+    data = { ...data, onboarding };
+  }
 
   if (!data.onboarding.completed) {
     return { ...data, shop: session.shop, operational: null, syncSummary: null };
@@ -485,8 +494,9 @@ function QuickstartDashboard({
         <s-stack direction="block" gap="base">
           <s-text type="strong">Done with setup tasks?</s-text>
           <s-paragraph tone="neutral">
-            Click the button below to go to your dashboard. You won&apos;t see this guide again —
-            the dashboard will become your home screen.
+            {data.quickstartCompletedCount >= data.quickstartTotal
+              ? "All steps are complete — click below to open your operations dashboard (KPIs, recent bookings, week view)."
+              : "Finish the steps above, then click below to make the operations dashboard your home screen."}
           </s-paragraph>
           <Form method="post">
             <input type="hidden" name="intent" value="complete-onboarding" />
