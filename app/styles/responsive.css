@@ -3065,3 +3065,221 @@
 .gk-product-card__btn--ghost:hover {
   background: #f6f6f7;
 }
+
+/* Operations dashboard (home) */
+
+.gk-dashboard-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.gk-dashboard-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.gk-dashboard-range-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.gk-dashboard-range-form__label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 12px;
+  color: #616161;
+}
+
+.gk-dashboard-range-form__label select,
+.gk-dashboard-range-form__label input {
+  min-height: 36px;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #c9cccf;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+}
+
+.gk-dashboard-sync-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.65rem;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid #e1e3e5;
+  font-size: 12px;
+  color: #303030;
+}
+
+.gk-dashboard-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.gk-dashboard-kpi__label {
+  font-size: 13px;
+  color: #616161;
+}
+
+.gk-dashboard-kpi__value {
+  font-size: 1.75rem;
+  font-weight: 650;
+  line-height: 1.1;
+  color: #202223;
+}
+
+.gk-dashboard-kpi__sublabel {
+  font-size: 12px;
+  color: #8c9196;
+}
+
+.gk-dashboard-kpi--critical .gk-dashboard-kpi__value {
+  color: #d72c0d;
+}
+
+.gk-dashboard-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.gk-dashboard-chip {
+  display: inline-flex;
+  padding: 0.35rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid #e1e3e5;
+  background: #f6f6f7;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.gk-dashboard-table-wrap {
+  overflow-x: auto;
+  width: 100%;
+}
+
+.gk-dashboard-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.gk-dashboard-table th,
+.gk-dashboard-table td {
+  padding: 0.5rem 0.65rem;
+  text-align: left;
+  border-bottom: 1px solid #e1e3e5;
+  vertical-align: top;
+}
+
+.gk-dashboard-table th {
+  font-size: 12px;
+  color: #616161;
+  font-weight: 600;
+}
+
+.gk-dashboard-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.gk-dashboard-week__day {
+  min-width: 0;
+  border: 1px solid #e1e3e5;
+  border-radius: 10px;
+  background: #fafbfb;
+  overflow: hidden;
+}
+
+.gk-dashboard-week__head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.5rem;
+  font-size: 11px;
+  color: #616161;
+  border-bottom: 1px solid #e1e3e5;
+  background: #fff;
+}
+
+.gk-dashboard-week__head--today {
+  background: #f4f6f8;
+  color: #202223;
+}
+
+.gk-dashboard-week__list {
+  list-style: none;
+  margin: 0;
+  padding: 0.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.gk-dashboard-week__item {
+  display: flex;
+  gap: 0.35rem;
+  align-items: flex-start;
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+.gk-dashboard-week__item strong,
+.gk-dashboard-week__item small {
+  display: block;
+}
+
+.gk-dashboard-week__item small {
+  color: #616161;
+  font-weight: 400;
+}
+
+.gk-dashboard-week__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-top: 0.35rem;
+  flex-shrink: 0;
+}
+
+.gk-dashboard-week__dot--rental {
+  background: #2c6ecb;
+}
+
+.gk-dashboard-week__dot--appointment {
+  background: #b98900;
+}
+
+.gk-dashboard-week__empty,
+.gk-dashboard-week__more {
+  font-size: 11px;
+  color: #8c9196;
+  padding: 0.15rem 0;
+}
+
+@media (max-width: 1100px) {
+  .gk-dashboard-week {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .gk-dashboard-week {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gk-grid--split {
+    grid-template-columns: 1fr;
+  }
+}

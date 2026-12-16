@@ -107,6 +107,14 @@ export function resolveDatePresetRange(
         label: "Last month",
       };
     }
+    case "thisYear": {
+      const from = new Date(Date.UTC(today.getUTCFullYear(), 0, 1));
+      return {
+        from: startOfDayUtc(isoDate(from)),
+        to: endOfDayUtc(isoDate(today)),
+        label: "This year to date",
+      };
+    }
     case "last6Months": {
       const from = new Date(today);
       from.setUTCMonth(from.getUTCMonth() - 6);

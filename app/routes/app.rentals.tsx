@@ -23,9 +23,11 @@ import {
 } from "../lib/rental/rental.server";
 import { fetchShopifyProductById } from "../lib/rental-product/shopify-catalog.server";
 import {
+  OPS_LENS_LABELS,
   parseDateField,
   parseDatePreset,
   parseListView,
+  parseOpsLens,
   parseRentalSort,
   parseWorkflowStatus,
   RENTAL_STATUS_LABELS,
@@ -56,6 +58,7 @@ const DATE_PRESETS: Array<{ value: RentalDatePreset; label: string }> = [
   { value: "last60", label: "Last 60 days" },
   { value: "last90", label: "Last 90 days" },
   { value: "thisMonth", label: "This month to date" },
+  { value: "thisYear", label: "This year to date" },
   { value: "lastMonth", label: "Last month" },
   { value: "last3Months", label: "Last 3 months" },
   { value: "last6Months", label: "Last 6 months" },
@@ -132,6 +135,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     showBuffers: url.searchParams.get("showBuffers") === "1",
     view: parseListView(url.searchParams.get("view")),
     page: Number.parseInt(url.searchParams.get("page") ?? "1", 10),
+    opsLens: parseOpsLens(url.searchParams.get("lens")),
   };
 
   const [listResult, filterOptions] = await Promise.all([
@@ -357,6 +361,12 @@ function RentalsListPage() {
       </s-button>
 
       <s-stack direction="block" gap="large">
+        {data.filters.opsLens ? (
+          <s-banner tone="info">
+            Showing dashboard view: {OPS_LENS_LABELS[data.filters.opsLens]}.{" "}
+            <s-link href="/app/rentals">Clear filter</s-link>
+          </s-banner>
+        ) : null}
         <s-box padding="large" background="subdued" borderRadius="large">
           <div className="gk-rentals-toolbar">
             <div className="gk-rentals-toolbar__meta">

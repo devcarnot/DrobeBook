@@ -36,6 +36,7 @@ import type {
 } from "./rental.types";
 import { parseTags, serializeTags } from "./rental.types";
 import { resolveDatePresetRange, startOfDayUtc } from "./date-range";
+import { bookingWhereForOpsLens } from "./ops-lens";
 
 export { resolveDatePresetRange };
 
@@ -120,6 +121,10 @@ function mapBooking(booking: {
 function buildWhere(shop: string, filters: RentalListFilters): Prisma.BookingWhereInput {
   const where: Prisma.BookingWhereInput = { shop };
 
+  if (filters.opsLens) {
+    Object.assign(where, bookingWhereForOpsLens(filters.opsLens));
+  }
+
   if (filters.workflowStatus && filters.workflowStatus !== "all") {
     where.workflowStatus = filters.workflowStatus;
   }
@@ -148,15 +153,17 @@ function buildWhere(shop: string, filters: RentalListFilters): Prisma.BookingWhe
     ];
   }
 
-  const dateField = filters.dateField ?? "dateCreated";
-  const preset = filters.datePreset ?? "last3Months";
-  const range = resolveDatePresetRange(preset, filters.dateFrom, filters.dateTo);
-  const column = dateFieldColumn(dateField);
+  if (!filters.opsLens) {
+    const dateField = filters.dateField ?? "dateCreated";
+    const preset = filters.datePreset ?? "last3Months";
+    const range = resolveDatePresetRange(preset, filters.dateFrom, filters.dateTo);
+    const column = dateFieldColumn(dateField);
 
-  where[column] = {
-    gte: range.from,
-    lte: range.to,
-  };
+    where[column] = {
+      gte: range.from,
+      lte: range.to,
+    };
+  }
 
   return where;
 }
@@ -178,11 +185,9 @@ export async function listRentals(shop: string, filters: RentalListFilters = {})
   ]);
 
   const preset = filters.datePreset ?? "last3Months";
-  const dateRange = resolveDatePresetRange(
-    preset,
-    filters.dateFrom,
-    filters.dateTo,
-  );
+  const dateRange = filters.opsLens
+    ? { label: "Operations filter", from: new Date(0), to: new Date() }
+    : resolveDatePresetRange(preset, filters.dateFrom, filters.dateTo);
 
   return {
     rentals: bookings.map(mapBooking),
@@ -191,8 +196,8 @@ export async function listRentals(shop: string, filters: RentalListFilters = {})
     pageSize,
     totalPages: Math.max(1, Math.ceil(total / pageSize)),
     dateRangeLabel: dateRange.label,
-    dateRangeFrom: isoDate(dateRange.from),
-    dateRangeTo: isoDate(dateRange.to),
+    dateRangeFrom: filters.opsLens ? "" : isoDate(dateRange.from),
+    dateRangeTo: filters.opsLens ? "" : isoDate(dateRange.to),
   };
 }
 

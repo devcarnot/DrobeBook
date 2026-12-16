@@ -43,9 +43,43 @@ export type RentalDatePreset =
   | "last90"
   | "thisMonth"
   | "lastMonth"
+  | "thisYear"
   | "last3Months"
   | "last6Months"
   | "custom";
+
+export type RentalOpsLens =
+  | "awaiting_dispatch"
+  | "upcoming_pickup"
+  | "on_hire"
+  | "overdue"
+  | "returns_this_week"
+  | "upcoming_hire"
+  | "postage"
+  | "studio_pickup"
+  | "returned";
+
+export const OPS_LENS_LABELS: Record<RentalOpsLens, string> = {
+  awaiting_dispatch: "Awaiting dispatch (postage)",
+  upcoming_pickup: "Upcoming studio pickups",
+  on_hire: "On hire now",
+  overdue: "Overdue returns",
+  returns_this_week: "Returns due this week",
+  upcoming_hire: "Upcoming hires",
+  postage: "Postage deliveries",
+  studio_pickup: "Studio pickup",
+  returned: "Returned",
+};
+
+export const DASHBOARD_DATE_PRESETS: Array<{
+  value: RentalDatePreset;
+  label: string;
+}> = [
+  { value: "thisWeek", label: "This week" },
+  { value: "thisMonth", label: "This month" },
+  { value: "thisYear", label: "This year" },
+  { value: "custom", label: "Custom range" },
+];
 
 export type InventoryDatePreset = RentalDatePreset | "all";
 
@@ -107,7 +141,37 @@ export type RentalListFilters = {
   view?: RentalListView;
   page?: number;
   pageSize?: number;
+  opsLens?: RentalOpsLens | "";
 };
+
+export function parseOpsLens(value: string | null): RentalOpsLens | "" {
+  const lenses: RentalOpsLens[] = [
+    "awaiting_dispatch",
+    "upcoming_pickup",
+    "on_hire",
+    "overdue",
+    "returns_this_week",
+    "upcoming_hire",
+    "postage",
+    "studio_pickup",
+    "returned",
+  ];
+  if (!value) {
+    return "";
+  }
+  return lenses.includes(value as RentalOpsLens) ? (value as RentalOpsLens) : "";
+}
+
+export function rentalsListHref(params: Record<string, string | undefined>): string {
+  const search = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value) {
+      search.set(key, value);
+    }
+  });
+  const query = search.toString();
+  return query ? `/app/rentals?${query}` : "/app/rentals";
+}
 
 export function parseWorkflowStatus(value: string | null): RentalWorkflowStatus | "all" {
   if (!value || value === "all") {
@@ -139,6 +203,18 @@ export function parseDateField(value: string | null): RentalDateField {
   return "dateCreated";
 }
 
+export function parseDashboardDatePreset(value: string | null): RentalDatePreset {
+  const presets: RentalDatePreset[] = [
+    "thisWeek",
+    "thisMonth",
+    "thisYear",
+    "custom",
+  ];
+  return presets.includes(value as RentalDatePreset)
+    ? (value as RentalDatePreset)
+    : "thisMonth";
+}
+
 export function parseDatePreset(value: string | null): RentalDatePreset {
   const presets: RentalDatePreset[] = [
     "today",
@@ -151,6 +227,7 @@ export function parseDatePreset(value: string | null): RentalDatePreset {
     "last90",
     "thisMonth",
     "lastMonth",
+    "thisYear",
     "last3Months",
     "last6Months",
     "custom",

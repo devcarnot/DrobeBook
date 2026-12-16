@@ -12,21 +12,54 @@ import {
 } from "react-router";
 
 import { ResponsiveGrid } from "../components/ResponsiveGrid";
+import { OperationsDashboard } from "../components/OperationsDashboard";
+import {
+  getOperationalDashboardData,
+} from "../lib/dashboard-operational.server";
 import {
   completeOnboarding,
   getDashboardPageData,
   resetOnboardingGuide,
   saveRentalDurationMode,
 } from "../lib/dashboard.server";
+import { syncRecentOrderBookings } from "../lib/order-booking.server";
+import { parseDashboardDatePreset } from "../lib/rental/rental.types";
 import type { RentalDurationMode } from "../lib/shop-config";
 import { authenticate } from "../shopify.server";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { session } = await authenticate.admin(request);
+  const { session, admin } = await authenticate.admin(request);
   const data = await getDashboardPageData(session.shop);
+  const url = new URL(request.url);
 
-  return { ...data, shop: session.shop };
+  if (!data.onboarding.completed) {
+    return { ...data, shop: session.shop, operational: null, syncSummary: null };
+  }
+
+  let syncSummary: Awaited<ReturnType<typeof syncRecentOrderBookings>> | null = null;
+  try {
+    syncSummary = await syncRecentOrderBookings(admin, session.shop, { limit: 25 });
+  } catch (error) {
+    console.warn("[dashboard] order sync failed", error);
+    syncSummary = {
+      ordersChecked: 0,
+      bookingsConfirmed: 0,
+      errorMessage:
+        error instanceof Error ? error.message : "Order sync failed",
+    };
+  }
+
+  const rangePreset = parseDashboardDatePreset(url.searchParams.get("range"));
+  const dateFrom = url.searchParams.get("dateFrom") ?? undefined;
+  const dateTo = url.searchParams.get("dateTo") ?? undefined;
+  const operational = await getOperationalDashboardData(session.shop, {
+    rangePreset,
+    dateFrom,
+    dateTo,
+  });
+
+  return { ...data, shop: session.shop, operational, syncSummary };
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
@@ -185,111 +218,6 @@ function SetupLinkList({
   );
 }
 
-function OperationalDashboard({
-  data,
-}: {
-  data: Awaited<ReturnType<typeof loader>>;
-}) {
-  const storefrontUrl = data.firstRentalProductHandle
-    ? `https://${data.shop}/products/${data.firstRentalProductHandle}`
-    : `https://${data.shop}`;
-
-  return (
-    <s-stack direction="block" gap="large">
-      <s-box padding="large" background="subdued" borderRadius="large">
-        <s-stack direction="inline" gap="large" alignItems="center" justifyContent="space-between">
-          <s-stack direction="block" gap="small">
-            <s-heading>DrobeBook dashboard</s-heading>
-            <s-text tone="neutral" color="subdued">
-              Manage rentals, products, storefront widgets, and availability from one place.
-            </s-text>
-          </s-stack>
-          <Form method="post">
-            <input type="hidden" name="intent" value="show-setup-guide" />
-            <s-button type="submit" variant="secondary">
-              View setup guide
-            </s-button>
-          </Form>
-        </s-stack>
-      </s-box>
-
-      <ResponsiveGrid layout="4">
-        <s-box padding="large" background="base" border="base" borderRadius="large">
-          <s-stack direction="block" gap="small">
-            <s-text tone="neutral">Total rentals</s-text>
-            <s-heading>{data.bookingCount}</s-heading>
-          </s-stack>
-        </s-box>
-        <s-box padding="large" background="base" border="base" borderRadius="large">
-          <s-stack direction="block" gap="small">
-            <s-text tone="neutral">Upcoming hires</s-text>
-            <s-heading>{data.upcomingBookingCount}</s-heading>
-          </s-stack>
-        </s-box>
-        <s-box padding="large" background="base" border="base" borderRadius="large">
-          <s-stack direction="block" gap="small">
-            <s-text tone="neutral">Rental products</s-text>
-            <s-heading>{data.rentalEnabledProductCount}</s-heading>
-          </s-stack>
-        </s-box>
-        <s-box padding="large" background="base" border="base" borderRadius="large">
-          <s-stack direction="block" gap="small">
-            <s-text tone="neutral">Blocked dates</s-text>
-            <s-heading>{data.blockedDateCount}</s-heading>
-          </s-stack>
-        </s-box>
-      </ResponsiveGrid>
-
-      <ResponsiveGrid layout="3">
-        <s-clickable href="/app/rentals" padding="large" background="subdued" borderRadius="large">
-          <s-stack direction="block" gap="small">
-            <s-badge tone="info">Operations</s-badge>
-            <s-text type="strong">Rentals</s-text>
-            <s-paragraph tone="neutral">
-              Track hire bookings, fulfillment, returns, and manual rentals.
-            </s-paragraph>
-          </s-stack>
-        </s-clickable>
-        <s-clickable href="/app/products" padding="large" background="subdued" borderRadius="large">
-          <s-stack direction="block" gap="small">
-            <s-badge tone="success">Catalog</s-badge>
-            <s-text type="strong">Products</s-text>
-            <s-paragraph tone="neutral">
-              Import Shopify products and enable the gown hire widget per product.
-            </s-paragraph>
-          </s-stack>
-        </s-clickable>
-        <s-clickable href="/app/bookings" padding="large" background="subdued" borderRadius="large">
-          <s-stack direction="block" gap="small">
-            <s-badge tone="warning">Calendar</s-badge>
-            <s-text type="strong">Rental calendar</s-text>
-            <s-paragraph tone="neutral">
-              View confirmed hires, buffers, and blackout periods at a glance.
-            </s-paragraph>
-          </s-stack>
-        </s-clickable>
-      </ResponsiveGrid>
-
-      <ResponsiveGrid layout="2">
-        <s-clickable href="/app/settings" padding="large" background="base" border="base" borderRadius="large">
-          <s-text type="strong">Storefront widget settings</s-text>
-          <s-paragraph tone="neutral">
-            Gown hire copy, damage protection, try-on, and search-by-date widgets.
-          </s-paragraph>
-        </s-clickable>
-        <s-link href={storefrontUrl} target="_blank">
-          <s-box padding="large" background="base" border="base" borderRadius="large">
-            <s-text type="strong">View storefront</s-text>
-            <s-paragraph tone="neutral">
-              Open your live store
-              {data.firstRentalProductTitle ? ` and preview ${data.firstRentalProductTitle}` : ""}.
-            </s-paragraph>
-          </s-box>
-        </s-link>
-      </ResponsiveGrid>
-    </s-stack>
-  );
-}
 
 function QuickstartDashboard({
   data,
@@ -574,11 +502,19 @@ function QuickstartDashboard({
 
 export default function Index() {
   const data = useLoaderData<typeof loader>();
+  const storefrontUrl = data.firstRentalProductHandle
+    ? `https://${data.shop}/products/${data.firstRentalProductHandle}`
+    : `https://${data.shop}`;
 
   return (
     <s-page heading="Dashboard" inlineSize="large">
-      {data.onboarding.completed ? (
-        <OperationalDashboard data={data} />
+      {data.onboarding.completed && data.operational ? (
+        <OperationsDashboard
+          operational={data.operational}
+          syncSummary={data.syncSummary}
+          storefrontUrl={storefrontUrl}
+          firstRentalProductTitle={data.firstRentalProductTitle}
+        />
       ) : (
         <QuickstartDashboard data={data} />
       )}
