@@ -17,6 +17,7 @@ import {
   getOperationalDashboardData,
 } from "../lib/dashboard-operational.server";
 import {
+  buildStorefrontHomeUrl,
   completeOnboarding,
   getDashboardPageData,
   resetOnboardingGuide,
@@ -512,9 +513,7 @@ function QuickstartDashboard({
 
 export default function Index() {
   const data = useLoaderData<typeof loader>();
-  const storefrontUrl = data.firstRentalProductHandle
-    ? `https://${data.shop}/products/${data.firstRentalProductHandle}`
-    : `https://${data.shop}`;
+  const storefrontUrl = buildStorefrontHomeUrl(data.shop);
 
   return (
     <s-page heading="Dashboard" inlineSize="large">

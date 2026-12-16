@@ -215,6 +215,14 @@
     bootstrap() {
       this.updateTimeline();
       if (this.isLandingMode()) {
+        const urlParams = this.readUrlSearchParams();
+        if (urlParams.eventDate) {
+          this.applyParamsToForm(urlParams);
+          if (this.isOnResultsPage()) {
+            this.showResultsView();
+            this.runSearch();
+          }
+        }
         return;
       }
 
@@ -275,7 +283,7 @@
           const value = button.dataset.deliveryValue === "pickup" ? "pickup" : "post";
           this.syncDeliveryToggle(value);
           this.updateTimeline();
-          if (this.isResultsMode()) {
+          if (this.isResultsMode() || this.isOnResultsPage()) {
             this.updateBrowserUrl();
             this.runSearch();
           }
@@ -313,6 +321,17 @@
       this.timelineEl.hidden = false;
     }
 
+    isOnResultsPage() {
+      try {
+        return (
+          window.location.pathname ===
+          new URL(this.getResultsPageUrl(), window.location.origin).pathname
+        );
+      } catch {
+        return false;
+      }
+    }
+
     getResultsPageUrl() {
       const configured = this.searchConfig.resultsPageUrl || this.resultsUrl;
       if (!configured) {
@@ -343,11 +362,19 @@
       destination.searchParams.set("size", params.size);
       destination.searchParams.set("durationDays", params.durationDays);
       destination.searchParams.set("deliveryMethod", params.deliveryMethod);
+
+      if (destination.pathname === window.location.pathname) {
+        window.history.replaceState({}, "", destination.toString());
+        this.showResultsView();
+        this.runSearch();
+        return;
+      }
+
       window.location.assign(destination.toString());
     }
 
     updateBrowserUrl() {
-      if (!this.isResultsMode()) {
+      if (!this.isResultsMode() && !this.isOnResultsPage()) {
         return;
       }
 
@@ -646,6 +673,12 @@
     bindEvents() {
       this.form?.addEventListener("submit", (event) => {
         event.preventDefault();
+        if (!this.eventDateInput?.value?.trim()) {
+          this.showError("Please choose an event date.");
+          this.eventDateInput?.focus();
+          return;
+        }
+
         if (this.isLandingMode()) {
           this.redirectToResults();
           return;
@@ -657,14 +690,23 @@
       });
 
       this.sortSelect?.addEventListener("change", () => this.renderResults());
-      this.eventDateInput?.addEventListener("change", () => this.updateTimeline());
-      this.eventDateInput?.addEventListener("input", () => this.updateTimeline());
-      this.durationSelect?.addEventListener("change", () => {
-        this.updateTimeline();
-        if (this.isResultsMode()) {
+      const refreshResultsFromForm = () => {
+        if (this.isResultsMode() || this.isOnResultsPage()) {
           this.updateBrowserUrl();
           this.runSearch();
         }
+      };
+      this.eventDateInput?.addEventListener("change", () => {
+        this.updateTimeline();
+        refreshResultsFromForm();
+      });
+      this.eventDateInput?.addEventListener("input", () => this.updateTimeline());
+      this.sizeSelect?.addEventListener("change", () => {
+        refreshResultsFromForm();
+      });
+      this.durationSelect?.addEventListener("change", () => {
+        this.updateTimeline();
+        refreshResultsFromForm();
       });
       this.bindFilterPills();
       this.bindDeliveryToggle();
