@@ -17,12 +17,12 @@ import {
   getOperationalDashboardData,
 } from "../lib/dashboard-operational.server";
 import {
-  buildStorefrontHomeUrl,
   completeOnboarding,
   getDashboardPageData,
   resetOnboardingGuide,
   saveRentalDurationMode,
 } from "../lib/dashboard.server";
+import { buildStorefrontHomeUrl } from "../lib/storefront-url";
 import { syncRecentOrderBookings } from "../lib/order-booking.server";
 import { parseDashboardDatePreset } from "../lib/rental/rental.types";
 import type { RentalDurationMode } from "../lib/shop-config";
