@@ -157,6 +157,7 @@
           this.applyThemeFonts();
           this.applySearchConfig();
           this.applySearchColors();
+          this.applySharedFieldRadius();
         } else {
           this.applyThemeFonts();
         }
@@ -370,6 +371,30 @@
       }
     }
 
+    applySharedFieldRadius() {
+      const radiusKey =
+        this.searchConfig.fieldRadius ||
+        this.searchConfig.layout?.inputStyle ||
+        "square";
+      const map = { square: "0", rounded: "8px", pill: "9999px" };
+      const radiusPx = map[radiusKey] || map.square;
+      const section =
+        this.root.closest(".gk-drobe-search-section") || this.root.parentElement;
+      const targets = [this.root];
+      if (section) {
+        targets.push(section);
+      }
+      targets.forEach((element) => {
+        element.style.setProperty("--gk-field-radius", radiusPx);
+        element.style.setProperty("--gk-search-input-radius", radiusPx);
+      });
+
+      const bg = String(this.searchConfig.widgetBackgroundColor ?? "").trim();
+      if (bg && bg.toLowerCase() !== "transparent" && section) {
+        section.style.background = bg;
+      }
+    }
+
     applySearchColors() {
       const colors = this.searchConfig?.colors;
       const layout = this.searchConfig?.layout;
@@ -549,6 +574,7 @@
       if (layout) {
         this.applySearchLayout(layout, section);
       }
+      this.applySharedFieldRadius();
     }
 
     populateSizeOptions(config) {

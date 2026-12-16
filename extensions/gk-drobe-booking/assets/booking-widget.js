@@ -238,8 +238,10 @@
       this.submitButton = this.root.querySelector("[data-gk-submit]");
       this.errorEl = this.root.querySelector("[data-gk-error]");
       this.loadingEl = this.root.querySelector("[data-gk-loading]");
+      this.sizeGroupEl = this.root.querySelector("[data-gk-size-group]");
       this.colorGroupEl = this.root.querySelector("[data-gk-color-group]");
       this.durationGroupEl = this.root.querySelector("[data-gk-duration-group]");
+      this.deliveryGroupEl = this.root.querySelector("[data-gk-delivery-group]");
       this.termsGroupEl = this.root.querySelector("[data-gk-terms-group]");
       this.termsEl = this.root.querySelector("[data-gk-terms]");
       this.addOnsGroupEl = this.root.querySelector("[data-gk-addons-group]");
@@ -299,9 +301,30 @@
     }
 
     updateColorGroupVisibility() {
-      if (this.colorGroupEl) {
-        this.colorGroupEl.hidden = this.colors.length === 0;
+      if (!this.colorGroupEl) {
+        return;
       }
+      const showColor = this.config?.visibleFields?.showColor !== false;
+      this.colorGroupEl.hidden = !showColor || this.colors.length === 0;
+    }
+
+    applyVisibleFields() {
+      const fields = this.config?.visibleFields || {};
+
+      if (this.sizeGroupEl) {
+        this.sizeGroupEl.hidden = fields.showSize === false;
+      }
+      if (this.durationGroupEl) {
+        if (fields.showDuration === false) {
+          this.durationGroupEl.hidden = true;
+        } else {
+          this.updateDurationGroupVisibility();
+        }
+      }
+      if (this.deliveryGroupEl) {
+        this.deliveryGroupEl.hidden = fields.showDeliveryMethod === false;
+      }
+      this.updateColorGroupVisibility();
     }
 
     bindEvents() {
@@ -384,9 +407,14 @@
             this.root,
             this.config.colors,
             this.config.fontFamily,
+            {
+              fieldRadius: this.config.fieldRadius,
+              widgetBackgroundColor: this.config.widgetBackgroundColor,
+            },
           );
         }
 
+        this.applyVisibleFields();
         this.renderHireTerms();
         this.renderAddOns();
         this.updateWaitlistVisibility();

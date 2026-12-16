@@ -16,12 +16,17 @@ export function previewThemeStyle(colors: WidgetColorScheme): CSSProperties {
   };
 }
 
-export function bookingWidgetShellStyle(): CSSProperties {
+export function bookingWidgetShellStyle(
+  options?: { backgroundColor?: string; fieldRadius?: string },
+): CSSProperties {
+  const bg = options?.backgroundColor;
+  const transparent =
+    !bg || bg.trim().toLowerCase() === "transparent";
   return {
-    background: "#ffffff",
-    border: "1px solid rgba(0, 0, 0, 0.08)",
-    borderRadius: "16px",
-    boxShadow: "0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06)",
+    background: transparent ? "transparent" : bg,
+    border: transparent ? "none" : "1px solid rgba(0, 0, 0, 0.08)",
+    borderRadius: options?.fieldRadius ?? "0",
+    boxShadow: transparent ? "none" : "0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06)",
     padding: "1.5rem 1.35rem",
     width: "100%",
     boxSizing: "border-box",
@@ -92,7 +97,7 @@ export function tryOnLabelStyle(): CSSProperties {
   };
 }
 
-export function choiceButtonStyle(selected = false): CSSProperties {
+export function choiceButtonStyle(selected = false, fieldRadius = "0"): CSSProperties {
   return {
     appearance: "none",
     border: `1px solid ${selected ? "var(--gk-choice-selected-bg, #121212)" : "rgba(0, 0, 0, 0.14)"}`,
@@ -102,7 +107,7 @@ export function choiceButtonStyle(selected = false): CSSProperties {
     color: selected
       ? "var(--gk-choice-selected-text, #ffffff)"
       : "var(--gk-choice-text, #111111)",
-    borderRadius: "10px",
+    borderRadius: fieldRadius,
     padding: "0.65rem 0.95rem",
     font: "inherit",
     fontSize: "0.875rem",

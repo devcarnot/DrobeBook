@@ -716,6 +716,11 @@ html.gk-clutch-modal-open {
   font-weight: 500;
 }
 
+.gk-clutch-card__buttons .gk-clutch-card__add {
+  width: 100%;
+  max-width: none;
+}
+
 .gk-clutch-card__add {
   width: auto;
   white-space: nowrap;

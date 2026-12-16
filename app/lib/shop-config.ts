@@ -12,6 +12,11 @@ import {
   serializeWidgetConfig,
   type WidgetConfig,
 } from "./shop-settings";
+import {
+  normalizeWidgetBackground,
+  parseWidgetFieldRadius,
+  parseWidgetVisibleFields,
+} from "./widget-appearance";
 import { parseWidgetColors } from "./widget-colors";
 import {
   DEFAULT_BUFFER_CONFIG,
@@ -483,6 +488,15 @@ export function parseShopConfig(raw: string | null | undefined): ShopConfig {
           ),
           colors: parseWidgetColors(
             (parsed.widget as Partial<WidgetConfig> | undefined)?.colors,
+          ),
+          visibleFields: parseWidgetVisibleFields(
+            (parsed.widget as Partial<WidgetConfig> | undefined)?.visibleFields,
+          ),
+          widgetBackgroundColor: normalizeWidgetBackground(
+            (parsed.widget as Partial<WidgetConfig> | undefined)?.widgetBackgroundColor,
+          ),
+          fieldRadius: parseWidgetFieldRadius(
+            (parsed.widget as Partial<WidgetConfig> | undefined)?.fieldRadius,
           ),
         },
         appointment: {

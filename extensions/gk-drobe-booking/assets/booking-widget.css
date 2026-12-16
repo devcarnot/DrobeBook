@@ -36,12 +36,12 @@ dynamic-checkout,
   --gk-label-text: #525252;
   --gk-muted-text: #949494;
 
-  background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 16px;
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.04),
-    0 8px 24px rgba(0, 0, 0, 0.06);
+  --gk-field-radius: 0;
+  --gk-widget-radius: 0;
+  background: transparent;
+  border: none;
+  border-radius: var(--gk-widget-radius, 0);
+  box-shadow: none;
   padding: clamp(1.25rem, 2.5vw, 1.75rem);
   margin: 1rem 0;
   width: 100%;
@@ -52,16 +52,6 @@ dynamic-checkout,
   box-sizing: border-box;
   font-family: inherit;
   color: var(--gk-date-text);
-}
-
-.gk-drobe-booking__title {
-  font-size: 1.0625rem;
-  font-weight: 600;
-  margin: 0 0 1.35rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-  letter-spacing: 0.01em;
-  color: var(--gk-choice-text);
 }
 
 .gk-drobe-booking__group {
@@ -89,7 +79,7 @@ dynamic-checkout,
   border: 1px solid var(--gk-choice-border);
   background: var(--gk-choice-bg);
   color: var(--gk-choice-text);
-  border-radius: 10px;
+  border-radius: var(--gk-field-radius, 0);
   padding: 0.65rem 0.95rem;
   font: inherit;
   font-size: 0.875rem;
@@ -139,7 +129,7 @@ dynamic-checkout,
   margin: -0.35rem 0 1.15rem;
   padding: 0.85rem 1rem;
   background: rgba(0, 0, 0, 0.02);
-  border-radius: 10px;
+  border-radius: var(--gk-field-radius, 0);
   border: 1px solid rgba(0, 0, 0, 0.05);
 }
 
@@ -159,7 +149,7 @@ dynamic-checkout,
   padding: 1rem;
   background: rgba(0, 0, 0, 0.02);
   border: 1px solid rgba(0, 0, 0, 0.06);
-  border-radius: 12px;
+  border-radius: var(--gk-field-radius, 0);
 }
 
 .gk-drobe-booking__calendar-header {
@@ -175,7 +165,7 @@ dynamic-checkout,
   border: 0;
   background: rgba(0, 0, 0, 0.04);
   color: rgba(0, 0, 0, 0.55);
-  border-radius: 8px;
+  border-radius: var(--gk-field-radius, 0);
   width: 2rem;
   height: 2rem;
   padding: 0;
@@ -219,7 +209,7 @@ dynamic-checkout,
 
 .gk-drobe-booking__day {
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--gk-field-radius, 0);
   background: #fff;
   color: var(--gk-date-text);
   cursor: pointer;
@@ -295,7 +285,7 @@ dynamic-checkout,
 .gk-drobe-booking__summary {
   background: rgba(0, 0, 0, 0.02);
   border: 1px solid rgba(0, 0, 0, 0.06);
-  border-radius: 12px;
+  border-radius: var(--gk-field-radius, 0);
   padding: 1rem 1.1rem;
   margin: 0 0 1.35rem;
 }
@@ -358,7 +348,7 @@ dynamic-checkout,
   box-sizing: border-box;
   padding: 0.85rem 1rem;
   border: 1px solid rgba(0, 0, 0, 0.12);
-  border-radius: 10px;
+  border-radius: var(--gk-field-radius, 0);
   font: inherit;
   font-size: 0.9375rem;
   background: #fff;
@@ -375,7 +365,7 @@ dynamic-checkout,
   width: 100%;
   padding: 1rem 1.25rem;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--gk-field-radius, 0);
   background: var(--gk-button-bg);
   color: var(--gk-button-text);
   font: inherit;
@@ -408,7 +398,7 @@ dynamic-checkout,
   margin-top: 0.85rem;
   padding: 0.75rem 1rem;
   background: rgba(176, 0, 32, 0.06);
-  border-radius: 8px;
+  border-radius: var(--gk-field-radius, 0);
 }
 
 .gk-drobe-booking__loading {
@@ -438,7 +428,7 @@ dynamic-checkout,
   gap: 0.75rem;
   padding: 0.55rem 0.65rem;
   border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 10px;
+  border-radius: var(--gk-field-radius, 0);
   background: #fff;
   cursor: pointer;
   font-size: 0.875rem;
@@ -461,7 +451,7 @@ dynamic-checkout,
 .gk-drobe-booking__addon-image {
   width: 48px;
   height: 48px;
-  border-radius: 8px;
+  border-radius: var(--gk-field-radius, 0);
   object-fit: cover;
   flex-shrink: 0;
   background: rgba(0, 0, 0, 0.04);
@@ -565,7 +555,7 @@ dynamic-checkout,
   display: flex;
   align-items: stretch;
   border: 1px solid var(--gk-choice-border);
-  border-radius: 8px;
+  border-radius: var(--gk-field-radius, 0);
   overflow: hidden;
   background: #fff;
 }

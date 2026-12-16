@@ -16,19 +16,21 @@ import {
   protectionRowStyle,
   widgetGroupStyle,
   widgetLabelStyle,
-  widgetTitleStyle,
 } from "../lib/widget-preview-styles";
+import { fieldRadiusToCss } from "../lib/widget-appearance";
 import type { WidgetConfig } from "../lib/shop-settings";
 
 function PreviewFrame({
   title,
   subtitle,
   themeStyle,
+  shellStyle,
   children,
 }: {
   title: string;
   subtitle: string;
   themeStyle: CSSProperties;
+  shellStyle: CSSProperties;
   children: ReactNode;
 }) {
   return (
@@ -48,7 +50,7 @@ function PreviewFrame({
           <div
             style={{
               ...themeStyle,
-              ...bookingWidgetShellStyle(),
+              ...shellStyle,
               ...previewPanelStyle(),
               maxHeight: "min(72vh, 720px)",
               overflowY: "auto",
@@ -65,44 +67,65 @@ function PreviewFrame({
 export function GownHireWidgetPreview({ config }: { config: WidgetConfig }) {
   const ready = Boolean(config.deliveryInstructions && config.postageNote);
   const themeStyle = previewThemeStyle(config.colors);
+  const fieldRadius = fieldRadiusToCss(config.fieldRadius);
+  const shellStyle = bookingWidgetShellStyle({
+    backgroundColor: config.widgetBackgroundColor,
+    fieldRadius,
+  });
 
   return (
     <PreviewFrame
       title="Live preview"
       subtitle="Updates as you type — including your color scheme."
       themeStyle={themeStyle}
+      shellStyle={shellStyle}
     >
-      <div style={widgetTitleStyle()}>Book this gown</div>
-
-      <div style={widgetGroupStyle()}>
-        <span style={widgetLabelStyle()}>Size</span>
-        <div style={choiceRowStyle()}>
-          <span style={choiceButtonStyle(true)}>AU 8</span>
-          <span style={choiceButtonStyle()}>AU 10</span>
-          <span style={choiceButtonStyle()}>AU 12</span>
+      {config.visibleFields.showSize ? (
+        <div style={widgetGroupStyle()}>
+          <span style={widgetLabelStyle()}>Size</span>
+          <div style={choiceRowStyle()}>
+            <span style={choiceButtonStyle(true, fieldRadius)}>AU 8</span>
+            <span style={choiceButtonStyle(false, fieldRadius)}>AU 10</span>
+            <span style={choiceButtonStyle(false, fieldRadius)}>AU 12</span>
+          </div>
         </div>
-      </div>
+      ) : null}
 
-      <div style={widgetGroupStyle()}>
-        <span style={widgetLabelStyle()}>Duration</span>
-        <div style={choiceRowStyle()}>
-          <span style={choiceButtonStyle(true)}>5 Days – $249.00</span>
-          <span style={choiceButtonStyle()}>8 days – $199.00</span>
+      {config.visibleFields.showDuration ? (
+        <div style={widgetGroupStyle()}>
+          <span style={widgetLabelStyle()}>Duration</span>
+          <div style={choiceRowStyle()}>
+            <span style={choiceButtonStyle(true, fieldRadius)}>5 Days – $249.00</span>
+            <span style={choiceButtonStyle(false, fieldRadius)}>8 days – $199.00</span>
+          </div>
+          <p style={mutedTextStyle()}>
+            Duration buttons come from each product&apos;s Shopify Duration variants.
+          </p>
         </div>
-        <p style={mutedTextStyle()}>
-          Duration buttons come from each product&apos;s Shopify Duration variants.
-        </p>
-      </div>
+      ) : null}
 
-      <div style={widgetGroupStyle()}>
-        <span style={widgetLabelStyle()}>Delivery method</span>
-        <div style={choiceRowStyle()}>
-          <span style={choiceButtonStyle()}>{config.postLabel || "Post"}</span>
-          <span style={choiceButtonStyle(true)}>
-            {config.pickupLabel || "Local Pickup (Gold Coast, QLD)"}
-          </span>
+      {config.visibleFields.showColor ? (
+        <div style={widgetGroupStyle()}>
+          <span style={widgetLabelStyle()}>Color</span>
+          <div style={choiceRowStyle()}>
+            <span style={choiceButtonStyle(true, fieldRadius)}>Navy</span>
+          </div>
         </div>
-      </div>
+      ) : null}
+
+      {config.visibleFields.showDeliveryMethod ? (
+        <div style={widgetGroupStyle()}>
+          <span style={widgetLabelStyle()}>Delivery method</span>
+          <div style={choiceRowStyle()}>
+            <span style={choiceButtonStyle(false, fieldRadius)}>
+              {config.postLabel || "Post"}
+            </span>
+            <span style={choiceButtonStyle(true, fieldRadius)}>
+              {config.pickupLabel || "Local Pickup (Gold Coast, QLD)"}
+            </span>
+          </div>
+        </div>
+      ) : null}
 
       <p style={mutedTextStyle()}>
         {config.deliveryInstructions ||

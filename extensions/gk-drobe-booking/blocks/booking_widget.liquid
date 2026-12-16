@@ -34,15 +34,10 @@
     data-options='{{ booking_product.options_with_values | json }}'
     data-color-pattern='{{ booking_product.metafields.shopify.color-pattern.value | json }}'
     data-proxy-base="/apps/gk-drobe"
-    data-heading="{{ block.settings.heading | escape }}"
     {{ block.shopify_attributes }}
   >
 
-    <h3 class="gk-drobe-booking__title">{{ block.settings.heading }}</h3>
-
-
-
-    <div class="gk-drobe-booking__group">
+    <div class="gk-drobe-booking__group" data-gk-size-group>
 
       <span class="gk-drobe-booking__label">{{ 'booking.size' | t }}</span>
 
@@ -67,7 +62,7 @@
       <div class="gk-drobe-booking__buttons" data-gk-color-buttons role="group" aria-label="{{ 'booking.color' | t }}"></div>
     </div>
 
-    <div class="gk-drobe-booking__group">
+    <div class="gk-drobe-booking__group" data-gk-delivery-group>
       <span class="gk-drobe-booking__label">{{ 'booking.delivery_method' | t }}</span>
       <div class="gk-drobe-booking__buttons" data-gk-delivery-buttons role="group" aria-label="{{ 'booking.delivery_method' | t }}"></div>
     </div>
@@ -340,18 +335,6 @@
       "id": "product",
 
       "label": "Product"
-
-    },
-
-    {
-
-      "type": "text",
-
-      "id": "heading",
-
-      "label": "Heading",
-
-      "default": "Book this gown"
 
     },
 

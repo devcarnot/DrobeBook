@@ -23,6 +23,19 @@ import {
   widgetColorsFromFormData,
   type WidgetColorScheme,
 } from "./widget-colors";
+import {
+  DEFAULT_WIDGET_BACKGROUND,
+  DEFAULT_WIDGET_FIELD_RADIUS,
+  DEFAULT_WIDGET_VISIBLE_FIELDS,
+  normalizeWidgetBackground,
+  parseWidgetFieldRadius,
+  parseWidgetVisibleFields,
+  widgetVisibleFieldsFromFormData,
+  type WidgetFieldRadius,
+  type WidgetVisibleFields,
+} from "./widget-appearance";
+
+export type { WidgetFieldRadius, WidgetVisibleFields } from "./widget-appearance";
 
 export type WidgetConfig = {
   deliveryInstructions: string;
@@ -43,6 +56,9 @@ export type WidgetConfig = {
   hireAddOns: HireAddOn[];
   fontFamily: string;
   colors: WidgetColorScheme;
+  visibleFields: WidgetVisibleFields;
+  widgetBackgroundColor: string;
+  fieldRadius: WidgetFieldRadius;
 };
 
 export const DEFAULT_WIDGET_CONFIG: WidgetConfig = {
@@ -67,6 +83,9 @@ export const DEFAULT_WIDGET_CONFIG: WidgetConfig = {
   fontFamily:
     'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif',
   colors: { ...DEFAULT_WIDGET_COLORS },
+  visibleFields: { ...DEFAULT_WIDGET_VISIBLE_FIELDS },
+  widgetBackgroundColor: DEFAULT_WIDGET_BACKGROUND,
+  fieldRadius: DEFAULT_WIDGET_FIELD_RADIUS,
 };
 
 export function normalizeVariantId(value: string): string {
@@ -134,6 +153,11 @@ export function widgetConfigFromFormData(formData: FormData): WidgetConfig {
       formData.get("fontFamily") ?? DEFAULT_WIDGET_CONFIG.fontFamily,
     ),
     colors: widgetColorsFromFormData(formData),
+    visibleFields: widgetVisibleFieldsFromFormData(formData),
+    widgetBackgroundColor: normalizeWidgetBackground(
+      String(formData.get("widgetBackgroundColor") ?? ""),
+    ),
+    fieldRadius: parseWidgetFieldRadius(String(formData.get("fieldRadius") ?? "")),
   };
 }
 
@@ -157,6 +181,11 @@ export function parseWidgetConfig(raw: string | null | undefined): WidgetConfig 
     parsed.hireAddOns = normalizeHireAddOns(parsed.hireAddOns);
     parsed.fontFamily =
       String(parsed.fontFamily ?? "").trim() || DEFAULT_WIDGET_CONFIG.fontFamily;
+    parsed.visibleFields = parseWidgetVisibleFields(parsed.visibleFields);
+    parsed.widgetBackgroundColor = normalizeWidgetBackground(
+      parsed.widgetBackgroundColor,
+    );
+    parsed.fieldRadius = parseWidgetFieldRadius(parsed.fieldRadius);
     return parsed;
   } catch {
     return { ...DEFAULT_WIDGET_CONFIG };

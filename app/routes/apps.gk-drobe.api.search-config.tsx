@@ -1,7 +1,14 @@
 import type { LoaderFunctionArgs } from "react-router";
 
 import { withAppProxyLoader } from "../lib/app-proxy.server";
-import { getShopSearchConfig } from "../lib/shop-settings.server";
+import { getShopConfig } from "../lib/shop-settings.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) =>
-  withAppProxyLoader(request, (shop) => getShopSearchConfig(shop));
+  withAppProxyLoader(request, async (shop) => {
+    const { search, widget } = await getShopConfig(shop);
+    return {
+      ...search,
+      fieldRadius: widget.fieldRadius,
+      widgetBackgroundColor: widget.widgetBackgroundColor,
+    };
+  });

@@ -41,22 +41,30 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 
 const SETTINGS_TABS = [
   {
-    id: "delivery",
+    id: "display",
     step: "1",
+    label: "Widget display",
+    title: "Widget display",
+    description:
+      "Choose which booking fields appear on the product page, background colour, and corner style for all storefront widgets.",
+  },
+  {
+    id: "delivery",
+    step: "2",
     label: "Delivery buttons",
     title: "Delivery buttons",
     description: "Short labels for how customers receive their hire.",
   },
   {
     id: "messages",
-    step: "2",
+    step: "3",
     label: "Helpful messages",
     title: "Helpful messages",
     description: "Longer guidance shown around the booking calendar.",
   },
   {
     id: "button",
-    step: "3",
+    step: "4",
     label: "Add to cart",
     title: "Add to cart button",
     description:
@@ -64,7 +72,7 @@ const SETTINGS_TABS = [
   },
   {
     id: "terms",
-    step: "4",
+    step: "5",
     label: "Hire terms",
     title: "Mandatory hire terms",
     description:
@@ -72,7 +80,7 @@ const SETTINGS_TABS = [
   },
   {
     id: "protection",
-    step: "5",
+    step: "6",
     label: "Damage protection",
     title: "Damage protection",
     description:
@@ -80,7 +88,7 @@ const SETTINGS_TABS = [
   },
   {
     id: "addons",
-    step: "6",
+    step: "7",
     label: "Add-ons",
     title: "Optional add-on products",
     description:
@@ -88,7 +96,7 @@ const SETTINGS_TABS = [
   },
   {
     id: "colors",
-    step: "7",
+    step: "8",
     label: "Colors",
     title: "Color scheme",
     description:
@@ -182,6 +190,32 @@ function WidgetConfigHiddenFields({ draft }: { draft: WidgetConfig }) {
       {colorKeys.map((key) => (
         <input key={key} type="hidden" name={`color_${key}`} value={draft.colors[key]} />
       ))}
+      <input
+        type="hidden"
+        name="showFieldSize"
+        value={draft.visibleFields.showSize ? "1" : "0"}
+      />
+      <input
+        type="hidden"
+        name="showFieldDuration"
+        value={draft.visibleFields.showDuration ? "1" : "0"}
+      />
+      <input
+        type="hidden"
+        name="showFieldColor"
+        value={draft.visibleFields.showColor ? "1" : "0"}
+      />
+      <input
+        type="hidden"
+        name="showFieldDeliveryMethod"
+        value={draft.visibleFields.showDeliveryMethod ? "1" : "0"}
+      />
+      <input type="hidden" name="fieldRadius" value={draft.fieldRadius} />
+      <input
+        type="hidden"
+        name="widgetBackgroundColor"
+        value={draft.widgetBackgroundColor}
+      />
     </div>
   );
 }
@@ -199,6 +233,123 @@ function SettingsTabPanel({
   updateDraftColor: (field: keyof WidgetColorScheme, value: string) => void;
   setDraft: React.Dispatch<React.SetStateAction<WidgetConfig>>;
 }) {
+  if (tab.id === "display") {
+    const transparentBg =
+      !draft.widgetBackgroundColor ||
+      draft.widgetBackgroundColor.toLowerCase() === "transparent";
+
+    return (
+      <s-stack direction="block" gap="large">
+        <s-stack direction="block" gap="base">
+          <s-text type="strong">Fields on the booking widget</s-text>
+          <s-paragraph tone="neutral" color="subdued">
+            Tick the sections customers should see on the product page. Unchecked sections
+            are hidden but still use sensible defaults behind the scenes.
+          </s-paragraph>
+          <s-stack direction="block" gap="small">
+            <s-checkbox
+              label="Size"
+              checked={draft.visibleFields.showSize}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  visibleFields: {
+                    ...current.visibleFields,
+                    showSize: event.currentTarget.checked,
+                  },
+                }))
+              }
+            />
+            <s-checkbox
+              label="Duration"
+              checked={draft.visibleFields.showDuration}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  visibleFields: {
+                    ...current.visibleFields,
+                    showDuration: event.currentTarget.checked,
+                  },
+                }))
+              }
+            />
+            <s-checkbox
+              label="Color"
+              checked={draft.visibleFields.showColor}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  visibleFields: {
+                    ...current.visibleFields,
+                    showColor: event.currentTarget.checked,
+                  },
+                }))
+              }
+            />
+            <s-checkbox
+              label="Delivery method"
+              checked={draft.visibleFields.showDeliveryMethod}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  visibleFields: {
+                    ...current.visibleFields,
+                    showDeliveryMethod: event.currentTarget.checked,
+                  },
+                }))
+              }
+            />
+          </s-stack>
+        </s-stack>
+
+        <s-stack direction="block" gap="base">
+          <s-text type="strong">Widget background</s-text>
+          <s-checkbox
+            label="Transparent background (default)"
+            checked={transparentBg}
+            onChange={(event) =>
+              setDraft((current) => ({
+                ...current,
+                widgetBackgroundColor: event.currentTarget.checked
+                  ? "transparent"
+                  : "#ffffff",
+              }))
+            }
+          />
+          {!transparentBg ? (
+            <ColorField
+              fieldKey="widgetBackgroundColor"
+              label="Background colour"
+              value={draft.widgetBackgroundColor}
+              onChange={(value) =>
+                setDraft((current) => ({
+                  ...current,
+                  widgetBackgroundColor: value,
+                }))
+              }
+            />
+          ) : null}
+        </s-stack>
+
+        <s-select
+          label="Field corners (booking, try-on & search)"
+          name="fieldRadius"
+          value={draft.fieldRadius}
+          onChange={(event) =>
+            setDraft((current) => ({
+              ...current,
+              fieldRadius: event.currentTarget.value as WidgetConfig["fieldRadius"],
+            }))
+          }
+        >
+          <s-option value="square">Square (no radius)</s-option>
+          <s-option value="rounded">Rounded</s-option>
+          <s-option value="pill">Pill</s-option>
+        </s-select>
+      </s-stack>
+    );
+  }
+
   if (tab.id === "delivery") {
     return (
       <ResponsiveGrid layout="2">
@@ -466,8 +617,8 @@ function SettingsTips() {
       body: "Use the Colors tab to match calendar and buttons to your theme. Changes apply to booking, try-on, and search widgets.",
     },
     {
-      title: "Theme block heading",
-      body: 'The widget title (e.g. "Book this gown") is edited in Online Store → Themes → Customize.',
+      title: "Widget display",
+      body: "Use the Widget display tab to show or hide Size, Duration, Color, and Delivery method on the product page.",
     },
   ];
 

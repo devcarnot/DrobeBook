@@ -282,6 +282,11 @@
           this.root,
           widgetConfig.colors,
           widgetConfig.fontFamily,
+          {
+            fieldRadius: widgetConfig.fieldRadius || this.config.fieldRadius,
+            widgetBackgroundColor:
+              widgetConfig.widgetBackgroundColor || this.config.widgetBackgroundColor,
+          },
         );
       }
       this.renderTryOnTerms();

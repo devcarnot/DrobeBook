@@ -47,7 +47,35 @@
     mutedText: "--gk-muted-text",
   };
 
-  function applyTheme(root, colors, fontFamily) {
+  const FIELD_RADIUS_CSS = {
+    square: "0",
+    rounded: "8px",
+    pill: "9999px",
+  };
+
+  function resolveFieldRadius(radius) {
+    const key = String(radius ?? "square").trim();
+    return FIELD_RADIUS_CSS[key] || FIELD_RADIUS_CSS.square;
+  }
+
+  function applyAppearance(root, appearance) {
+    if (!root || !appearance) return;
+
+    const radiusPx = resolveFieldRadius(appearance.fieldRadius);
+    root.style.setProperty("--gk-field-radius", radiusPx);
+    root.style.setProperty("--gk-widget-radius", radiusPx);
+
+    const bg = String(appearance.widgetBackgroundColor ?? "").trim();
+    if (!bg || bg.toLowerCase() === "transparent") {
+      root.style.background = "transparent";
+      root.style.border = "none";
+      root.style.boxShadow = "none";
+    } else {
+      root.style.background = bg;
+    }
+  }
+
+  function applyTheme(root, colors, fontFamily, appearance) {
     if (!root) return;
     const theme = { ...DEFAULT_THEME, ...(colors || {}) };
     Object.keys(CSS_VARS).forEach((key) => {
@@ -58,10 +86,14 @@
       root.style.setProperty("--gk-font-family", fontFamily);
       root.style.fontFamily = fontFamily;
     }
+
+    applyAppearance(root, appearance);
   }
 
   window.GkDrobeTheme = {
     apply: applyTheme,
+    applyAppearance,
+    resolveFieldRadius,
     defaults: DEFAULT_THEME,
   };
 })();
