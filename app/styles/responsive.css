@@ -3021,7 +3021,7 @@
   justify-content: center;
   min-height: 36px;
   padding: 0.05rem 2rem;
-  border-radius: 999px;
+  border-radius: 4px;
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -3104,16 +3104,53 @@
   min-height: 36px;
   padding: 0.35rem 0.5rem;
   border: 1px solid #c9cccf;
-  border-radius: 8px;
+  border-radius: 4px;
   background: #fff;
   font: inherit;
+}
+
+.gk-dashboard-range-custom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.gk-dashboard-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 1rem;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid #c9cccf;
+  background: #fff;
+  color: #303030;
+}
+
+.gk-dashboard-btn:hover {
+  background: #f6f6f7;
+}
+
+.gk-dashboard-btn--secondary {
+  background: #fff;
+  color: #303030;
+  border-color: #8a8a8a;
+}
+
+.gk-dashboard-header__guide-form {
+  display: inline;
 }
 
 .gk-dashboard-sync-chip {
   display: inline-flex;
   align-items: center;
   padding: 0.35rem 0.65rem;
-  border-radius: 999px;
+  border-radius: 4px;
   background: #fff;
   border: 1px solid #e1e3e5;
   font-size: 12px;
@@ -3156,7 +3193,7 @@
 .gk-dashboard-chip {
   display: inline-flex;
   padding: 0.35rem 0.75rem;
-  border-radius: 8px;
+  border-radius: 4px;
   border: 1px solid #e1e3e5;
   background: #f6f6f7;
   font-size: 13px;

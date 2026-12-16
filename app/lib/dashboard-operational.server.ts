@@ -114,6 +114,13 @@ function formatMoneyAud(total: PrismaClient.Decimal | null | undefined): string 
   }).format(amount);
 }
 
+function bookingsCalendarHref(forDate = new Date()): string {
+  const anchor = toDateOnly(forDate);
+  const year = anchor.getUTCFullYear();
+  const month = anchor.getUTCMonth() + 1;
+  return `/app/bookings?year=${year}&month=${month}`;
+}
+
 function rangeQuery(
   preset: RentalDatePreset,
   dateFrom?: string,
@@ -278,7 +285,7 @@ export async function getOperationalDashboardData(
       id: "try_ons",
       label: "Try-ons this week",
       value: String(upcomingTryOns),
-      href: "/app/appointment-calendar",
+      href: bookingsCalendarHref(),
     },
   ];
 
@@ -356,7 +363,7 @@ export async function getOperationalDashboardData(
         kind: "appointment",
         label: "Try-on",
         sublabel: `${appointment.time} · ${appointment.customerName ?? "Customer"}`,
-        href: "/app/appointment-calendar",
+        href: bookingsCalendarHref(appointment.date),
       });
     }
 

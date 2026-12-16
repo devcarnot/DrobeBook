@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Form, useSearchParams } from "react-router";
 
 import { ResponsiveGrid } from "./ResponsiveGrid";
@@ -95,6 +96,13 @@ export function OperationsDashboard({
     (searchParams.get("range") as RentalDatePreset | null) ?? operational.rangePreset;
   const customFrom = searchParams.get("dateFrom") ?? operational.rangeFrom;
   const customTo = searchParams.get("dateTo") ?? operational.rangeTo;
+  const [rangeDraft, setRangeDraft] = useState<RentalDatePreset>(rangePreset);
+
+  useEffect(() => {
+    setRangeDraft(rangePreset);
+  }, [rangePreset]);
+
+  const showCustomRange = rangeDraft === "custom";
 
   return (
     <s-stack direction="block" gap="large">
@@ -118,7 +126,13 @@ export function OperationsDashboard({
             <Form method="get" className="gk-dashboard-range-form">
               <label className="gk-dashboard-range-form__label">
                 <span>Reporting range</span>
-                <select name="range" defaultValue={rangePreset}>
+                <select
+                  name="range"
+                  value={rangeDraft}
+                  onChange={(event) =>
+                    setRangeDraft(event.currentTarget.value as RentalDatePreset)
+                  }
+                >
                   {DASHBOARD_DATE_PRESETS.map((preset) => (
                     <option key={preset.value} value={preset.value}>
                       {preset.label}
@@ -126,27 +140,39 @@ export function OperationsDashboard({
                   ))}
                 </select>
               </label>
-              {rangePreset === "custom" ? (
-                <>
+              {showCustomRange ? (
+                <div className="gk-dashboard-range-custom">
                   <label className="gk-dashboard-range-form__label">
                     <span>From</span>
-                    <input type="date" name="dateFrom" defaultValue={customFrom} />
+                    <input
+                      type="date"
+                      name="dateFrom"
+                      required
+                      defaultValue={customFrom}
+                      key={`from-${customFrom}`}
+                    />
                   </label>
                   <label className="gk-dashboard-range-form__label">
                     <span>To</span>
-                    <input type="date" name="dateTo" defaultValue={customTo} />
+                    <input
+                      type="date"
+                      name="dateTo"
+                      required
+                      defaultValue={customTo}
+                      key={`to-${customTo}`}
+                    />
                   </label>
-                </>
+                </div>
               ) : null}
-              <s-button type="submit" variant="secondary">
+              <button type="submit" className="gk-dashboard-btn gk-dashboard-btn--secondary">
                 Apply
-              </s-button>
+              </button>
             </Form>
-            <Form method="post">
+            <Form method="post" className="gk-dashboard-header__guide-form">
               <input type="hidden" name="intent" value="show-setup-guide" />
-              <s-button type="submit" variant="secondary">
+              <button type="submit" className="gk-dashboard-btn gk-dashboard-btn--secondary">
                 Setup guide
-              </s-button>
+              </button>
             </Form>
           </div>
         </div>
