@@ -49,7 +49,7 @@ export function resolveDatePresetRange(
     return {
       from: startOfDayUtc(customFrom),
       to: endOfDayUtc(customTo),
-      label: `${customFrom} – ${customTo}`,
+      label: "Custom range",
     };
   }
 
