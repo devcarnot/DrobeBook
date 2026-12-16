@@ -411,6 +411,7 @@
               fieldRadius: this.config.fieldRadius,
               widgetBackgroundColor: this.config.widgetBackgroundColor,
             },
+            this.config.fontSize,
           );
         }
 

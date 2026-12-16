@@ -14,6 +14,8 @@ import {
 } from "./shop-settings";
 import {
   normalizeWidgetBackground,
+  normalizeWidgetFontFamily,
+  normalizeWidgetFontSize,
   parseWidgetFieldRadius,
   parseWidgetVisibleFields,
 } from "./widget-appearance";
@@ -497,6 +499,12 @@ export function parseShopConfig(raw: string | null | undefined): ShopConfig {
           ),
           fieldRadius: parseWidgetFieldRadius(
             (parsed.widget as Partial<WidgetConfig> | undefined)?.fieldRadius,
+          ),
+          fontFamily: normalizeWidgetFontFamily(
+            (parsed.widget as Partial<WidgetConfig> | undefined)?.fontFamily,
+          ),
+          fontSize: normalizeWidgetFontSize(
+            (parsed.widget as Partial<WidgetConfig> | undefined)?.fontSize,
           ),
         },
         appointment: {

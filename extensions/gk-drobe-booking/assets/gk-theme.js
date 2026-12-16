@@ -53,17 +53,54 @@
     pill: "9999px",
   };
 
-  function resolveFieldRadius(radius) {
-    const key = String(radius ?? "square").trim();
-    return FIELD_RADIUS_CSS[key] || FIELD_RADIUS_CSS.square;
+  function resolveFieldRadius() {
+    return FIELD_RADIUS_CSS.square;
+  }
+
+  function readThemeTypography() {
+    const rootStyles = getComputedStyle(document.documentElement);
+    const bodyStyles = getComputedStyle(document.body);
+    const themeBodyFont =
+      rootStyles.getPropertyValue("--font-body-family").trim() ||
+      rootStyles.getPropertyValue("--font-body").trim() ||
+      bodyStyles.fontFamily;
+    const themeHeadingFont =
+      rootStyles.getPropertyValue("--font-heading-family").trim() ||
+      rootStyles.getPropertyValue("--font-heading").trim() ||
+      themeBodyFont;
+    const bodySize = bodyStyles.fontSize?.trim() || "";
+    return { themeBodyFont, themeHeadingFont, bodySize };
+  }
+
+  function applyTypography(root, options) {
+    if (!root) return;
+    const configuredFamily = String(options?.fontFamily ?? "").trim();
+    const configuredSize = String(options?.fontSize ?? "").trim();
+    const { themeBodyFont, themeHeadingFont, bodySize } = readThemeTypography();
+
+    const family = configuredFamily || themeBodyFont;
+    const size = configuredSize || bodySize;
+
+    if (family) {
+      root.style.setProperty("--gk-font-family", family);
+      root.style.fontFamily = family;
+    }
+    if (themeHeadingFont) {
+      root.style.setProperty("--gk-font-heading-family", themeHeadingFont);
+    }
+    if (size) {
+      root.style.setProperty("--gk-font-size", size);
+      root.style.fontSize = size;
+    }
   }
 
   function applyAppearance(root, appearance) {
     if (!root || !appearance) return;
 
-    const radiusPx = resolveFieldRadius(appearance.fieldRadius);
+    const radiusPx = resolveFieldRadius();
     root.style.setProperty("--gk-field-radius", radiusPx);
     root.style.setProperty("--gk-widget-radius", radiusPx);
+    root.style.setProperty("--gk-search-input-radius", radiusPx);
 
     const bg = String(appearance.widgetBackgroundColor ?? "").trim();
     if (!bg || bg.toLowerCase() === "transparent") {
@@ -75,25 +112,23 @@
     }
   }
 
-  function applyTheme(root, colors, fontFamily, appearance) {
+  function applyTheme(root, colors, fontFamily, appearance, fontSize) {
     if (!root) return;
     const theme = { ...DEFAULT_THEME, ...(colors || {}) };
     Object.keys(CSS_VARS).forEach((key) => {
       root.style.setProperty(CSS_VARS[key], theme[key]);
     });
 
-    if (fontFamily) {
-      root.style.setProperty("--gk-font-family", fontFamily);
-      root.style.fontFamily = fontFamily;
-    }
-
+    applyTypography(root, { fontFamily, fontSize });
     applyAppearance(root, appearance);
   }
 
   window.GkDrobeTheme = {
     apply: applyTheme,
     applyAppearance,
+    applyTypography,
     resolveFieldRadius,
+    readThemeTypography,
     defaults: DEFAULT_THEME,
   };
 })();

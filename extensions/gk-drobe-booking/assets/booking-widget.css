@@ -11,6 +11,8 @@ dynamic-checkout,
   min-width: 0;
   box-sizing: border-box;
   overflow-x: clip;
+  margin: 0;
+  padding: 0;
 }
 
 .gk-drobe-booking {
@@ -42,15 +44,15 @@ dynamic-checkout,
   border: none;
   border-radius: var(--gk-widget-radius, 0);
   box-shadow: none;
-  padding: clamp(1.25rem, 2.5vw, 1.75rem);
-  margin: 1rem 0;
+  padding: 0;
+  margin: 0 0 1rem;
   width: 100%;
   font-family: var(--gk-font-family, inherit);
+  font-size: var(--gk-font-size, inherit);
   max-width: 100%;
   min-width: 0;
   overflow-x: clip;
   box-sizing: border-box;
-  font-family: inherit;
   color: var(--gk-date-text);
 }
 
@@ -141,7 +143,7 @@ dynamic-checkout,
   color: var(--gk-date-text);
   background: var(--gk-tooltip-bg, #f4f4f4);
   border: 1px solid var(--gk-tooltip-border, #d9d9d9);
-  border-radius: 0.35rem;
+  border-radius: var(--gk-field-radius, 0);
 }
 
 .gk-drobe-booking__calendar {

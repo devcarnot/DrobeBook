@@ -181,6 +181,7 @@ function WidgetConfigHiddenFields({ draft }: { draft: WidgetConfig }) {
         value={JSON.stringify(draft.hireAddOns)}
       />
       <input type="hidden" name="fontFamily" value={draft.fontFamily} />
+      <input type="hidden" name="fontSize" value={draft.fontSize} />
       <input type="hidden" name="damageProtectionVariantId" value={draft.damageProtectionVariantId} />
       <input type="hidden" name="damageProtectionProductTitle" value={draft.damageProtectionProductTitle} />
       <input type="hidden" name="damageProtectionLabel" value={draft.damageProtectionLabel} />
@@ -331,21 +332,27 @@ function SettingsTabPanel({
           ) : null}
         </s-stack>
 
-        <s-select
-          label="Field corners (booking, try-on & search)"
-          name="fieldRadius"
-          value={draft.fieldRadius}
-          onChange={(event) =>
-            setDraft((current) => ({
-              ...current,
-              fieldRadius: event.currentTarget.value as WidgetConfig["fieldRadius"],
-            }))
-          }
-        >
-          <s-option value="square">Square (no radius)</s-option>
-          <s-option value="rounded">Rounded</s-option>
-          <s-option value="pill">Pill</s-option>
-        </s-select>
+        <s-stack direction="block" gap="base">
+          <s-text type="strong">Typography</s-text>
+          <s-paragraph tone="neutral" color="subdued">
+            Leave blank to match your live theme body font and size. Set values here to
+            override across booking, try-on, and search widgets.
+          </s-paragraph>
+          <ResponsiveGrid layout="2">
+            <s-text-field
+              label="Font family (optional)"
+              value={draft.fontFamily}
+              placeholder="Inherit from theme"
+              onChange={(event) => updateDraft("fontFamily", event.currentTarget.value)}
+            />
+            <s-text-field
+              label="Font size (optional)"
+              value={draft.fontSize}
+              placeholder="Inherit from theme (e.g. 16px)"
+              onChange={(event) => updateDraft("fontSize", event.currentTarget.value)}
+            />
+          </ResponsiveGrid>
+        </s-stack>
       </s-stack>
     );
   }
@@ -544,14 +551,6 @@ function SettingsTabPanel({
 
   return (
     <s-stack direction="block" gap="large">
-      <s-text-field
-        label="Font family"
-        value={draft.fontFamily}
-        placeholder='Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
-        onChange={(event) => updateDraft("fontFamily", event.currentTarget.value)}
-        details="Applied to booking, try-on, and search widgets on your storefront"
-      />
-
       {WIDGET_COLOR_GROUPS.map((group) => (
         <s-stack key={group.title} direction="block" gap="base">
           <s-stack direction="block" gap="small">

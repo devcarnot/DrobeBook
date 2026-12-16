@@ -10,5 +10,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) =>
       ...search,
       fieldRadius: widget.fieldRadius,
       widgetBackgroundColor: widget.widgetBackgroundColor,
+      fontFamily: widget.fontFamily,
+      fontSize: widget.fontSize,
     };
   });

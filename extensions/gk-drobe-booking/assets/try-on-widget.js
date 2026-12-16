@@ -287,6 +287,7 @@
             widgetBackgroundColor:
               widgetConfig.widgetBackgroundColor || this.config.widgetBackgroundColor,
           },
+          widgetConfig.fontSize,
         );
       }
       this.renderTryOnTerms();

@@ -18,6 +18,23 @@ export const DEFAULT_WIDGET_BACKGROUND = "transparent";
 
 export const DEFAULT_WIDGET_FIELD_RADIUS: WidgetFieldRadius = "square";
 
+/** Legacy admin default — treated as “inherit theme” on the storefront. */
+export const LEGACY_WIDGET_FONT_FAMILY =
+  'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif';
+
+export function normalizeWidgetFontFamily(value: string | null | undefined): string {
+  const trimmed = String(value ?? "").trim();
+  if (!trimmed || trimmed === LEGACY_WIDGET_FONT_FAMILY) {
+    return "";
+  }
+  return trimmed;
+}
+
+export function normalizeWidgetFontSize(value: string | null | undefined): string {
+  const trimmed = String(value ?? "").trim();
+  return trimmed;
+}
+
 const FIELD_RADIUS_VALUES: Record<WidgetFieldRadius, string> = {
   square: "0",
   rounded: "8px",

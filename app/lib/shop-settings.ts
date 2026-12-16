@@ -28,6 +28,8 @@ import {
   DEFAULT_WIDGET_FIELD_RADIUS,
   DEFAULT_WIDGET_VISIBLE_FIELDS,
   normalizeWidgetBackground,
+  normalizeWidgetFontFamily,
+  normalizeWidgetFontSize,
   parseWidgetFieldRadius,
   parseWidgetVisibleFields,
   widgetVisibleFieldsFromFormData,
@@ -55,6 +57,7 @@ export type WidgetConfig = {
   hireAddOnsHeading: string;
   hireAddOns: HireAddOn[];
   fontFamily: string;
+  fontSize: string;
   colors: WidgetColorScheme;
   visibleFields: WidgetVisibleFields;
   widgetBackgroundColor: string;
@@ -80,8 +83,8 @@ export const DEFAULT_WIDGET_CONFIG: WidgetConfig = {
   hireTerms: DEFAULT_HIRE_TERMS.map((entry) => ({ ...entry })),
   hireAddOnsHeading: DEFAULT_HIRE_ADDONS_HEADING,
   hireAddOns: [],
-  fontFamily:
-    'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif',
+  fontFamily: "",
+  fontSize: "",
   colors: { ...DEFAULT_WIDGET_COLORS },
   visibleFields: { ...DEFAULT_WIDGET_VISIBLE_FIELDS },
   widgetBackgroundColor: DEFAULT_WIDGET_BACKGROUND,
@@ -149,9 +152,8 @@ export function widgetConfigFromFormData(formData: FormData): WidgetConfig {
     hireTerms: hireTermsFromFormData(formData),
     hireAddOnsHeading: normalizeAddOnsHeading(formData.get("hireAddOnsHeading")),
     hireAddOns: hireAddOnsFromFormData(formData),
-    fontFamily: String(
-      formData.get("fontFamily") ?? DEFAULT_WIDGET_CONFIG.fontFamily,
-    ),
+    fontFamily: normalizeWidgetFontFamily(String(formData.get("fontFamily") ?? "")),
+    fontSize: normalizeWidgetFontSize(String(formData.get("fontSize") ?? "")),
     colors: widgetColorsFromFormData(formData),
     visibleFields: widgetVisibleFieldsFromFormData(formData),
     widgetBackgroundColor: normalizeWidgetBackground(
@@ -179,8 +181,8 @@ export function parseWidgetConfig(raw: string | null | undefined): WidgetConfig 
     parsed.hireTerms = normalizeHireTerms(parsed.hireTerms);
     parsed.hireAddOnsHeading = normalizeAddOnsHeading(parsed.hireAddOnsHeading);
     parsed.hireAddOns = normalizeHireAddOns(parsed.hireAddOns);
-    parsed.fontFamily =
-      String(parsed.fontFamily ?? "").trim() || DEFAULT_WIDGET_CONFIG.fontFamily;
+    parsed.fontFamily = normalizeWidgetFontFamily(parsed.fontFamily);
+    parsed.fontSize = normalizeWidgetFontSize(parsed.fontSize);
     parsed.visibleFields = parseWidgetVisibleFields(parsed.visibleFields);
     parsed.widgetBackgroundColor = normalizeWidgetBackground(
       parsed.widgetBackgroundColor,

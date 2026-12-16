@@ -170,35 +170,36 @@
     applyThemeFonts() {
       const section =
         this.root.closest(".gk-drobe-search-section") || this.root.parentElement;
-      const rootStyles = getComputedStyle(document.documentElement);
-      const bodyStyles = getComputedStyle(document.body);
-      const themeBodyFont =
-        rootStyles.getPropertyValue("--font-body-family").trim() ||
-        rootStyles.getPropertyValue("--font-body").trim() ||
-        bodyStyles.fontFamily;
-      const themeHeadingFont =
-        rootStyles.getPropertyValue("--font-heading-family").trim() ||
-        rootStyles.getPropertyValue("--font-heading").trim() ||
-        themeBodyFont;
-
       const targets = [this.root];
       if (section) {
         targets.push(section);
       }
 
-      const bodySize = bodyStyles.fontSize?.trim();
+      if (window.GkDrobeTheme?.applyTypography) {
+        targets.forEach((element) => {
+          window.GkDrobeTheme.applyTypography(element, {
+            fontFamily: this.searchConfig.fontFamily,
+            fontSize: this.searchConfig.fontSize,
+          });
+        });
+      }
+
+      const rootStyles = getComputedStyle(document.documentElement);
+      const bodyStyles = getComputedStyle(document.body);
+      const themeHeadingFont =
+        rootStyles.getPropertyValue("--font-heading-family").trim() ||
+        rootStyles.getPropertyValue("--font-heading").trim() ||
+        bodyStyles.fontFamily;
       const bodyLineHeight = bodyStyles.lineHeight?.trim();
 
       targets.forEach((element) => {
-        if (themeBodyFont) {
-          element.style.setProperty("--gk-font-family", themeBodyFont);
-          element.style.fontFamily = themeBodyFont;
-        }
         if (themeHeadingFont) {
           element.style.setProperty("--gk-font-heading-family", themeHeadingFont);
         }
-        if (bodySize) {
-          element.style.setProperty("--gk-search-base-size", bodySize);
+        const size =
+          this.searchConfig.fontSize?.trim() || bodyStyles.fontSize?.trim() || "";
+        if (size) {
+          element.style.setProperty("--gk-search-base-size", size);
         }
         if (bodyLineHeight) {
           element.style.setProperty("--gk-search-base-line-height", bodyLineHeight);
@@ -372,12 +373,7 @@
     }
 
     applySharedFieldRadius() {
-      const radiusKey =
-        this.searchConfig.fieldRadius ||
-        this.searchConfig.layout?.inputStyle ||
-        "square";
-      const map = { square: "0", rounded: "8px", pill: "9999px" };
-      const radiusPx = map[radiusKey] || map.square;
+      const radiusPx = "0";
       const section =
         this.root.closest(".gk-drobe-search-section") || this.root.parentElement;
       const targets = [this.root];
