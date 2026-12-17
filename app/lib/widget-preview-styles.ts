@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 
 import {
+  GK_WIDGET_BRAND,
   widgetColorsToCssVariables,
   type WidgetColorScheme,
 } from "./widget-colors";
@@ -12,7 +13,7 @@ export function previewThemeStyle(colors: WidgetColorScheme): CSSProperties {
   return {
     ...(widgetColorsToCssVariables(colors) as CSSProperties),
     fontFamily: PREVIEW_FONT,
-    color: "var(--gk-date-text, #333333)",
+    color: `var(--gk-date-text, ${GK_WIDGET_BRAND.burgundy})`,
   };
 }
 
@@ -23,10 +24,14 @@ export function bookingWidgetShellStyle(
   const transparent =
     !bg || bg.trim().toLowerCase() === "transparent";
   return {
-    background: transparent ? "transparent" : bg,
-    border: transparent ? "none" : "1px solid rgba(0, 0, 0, 0.08)",
+    background: transparent ? GK_WIDGET_BRAND.cream : bg,
+    border: transparent
+      ? `1px solid ${GK_WIDGET_BRAND.blueGrey}`
+      : `1px solid ${GK_WIDGET_BRAND.blueGrey}`,
     borderRadius: options?.fieldRadius ?? "0",
-    boxShadow: transparent ? "none" : "0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06)",
+    boxShadow: transparent
+      ? "none"
+      : "0 1px 2px rgba(109, 2, 2, 0.04), 0 8px 24px rgba(109, 2, 2, 0.06)",
     padding: "1.5rem 1.35rem",
     width: "100%",
     boxSizing: "border-box",
@@ -38,8 +43,8 @@ export function bookingWidgetShellStyle(
 
 export function tryOnWidgetShellStyle(): CSSProperties {
   return {
-    background: "#ffffff",
-    border: "1px solid rgba(0, 0, 0, 0.08)",
+    background: GK_WIDGET_BRAND.cream,
+    border: `1px solid ${GK_WIDGET_BRAND.blueGrey}`,
     borderRadius: "16px",
     boxShadow: "0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06)",
     padding: "1.5rem 1.35rem",
@@ -57,9 +62,9 @@ export function widgetTitleStyle(): CSSProperties {
     fontWeight: 600,
     margin: "0 0 1.35rem",
     paddingBottom: "1rem",
-    borderBottom: "1px solid rgba(0, 0, 0, 0.06)",
+    borderBottom: `1px solid ${GK_WIDGET_BRAND.blueGrey}`,
     letterSpacing: "0.01em",
-    color: "var(--gk-date-text, #333333)",
+    color: `var(--gk-label-text, ${GK_WIDGET_BRAND.burgundy})`,
   };
 }
 
@@ -81,7 +86,7 @@ export function widgetLabelStyle(): CSSProperties {
     letterSpacing: "0.03em",
     textTransform: "uppercase",
     marginBottom: "0.65rem",
-    color: "rgba(0, 0, 0, 0.55)",
+    color: `var(--gk-label-text, ${GK_WIDGET_BRAND.burgundy})`,
   };
 }
 
@@ -93,20 +98,21 @@ export function tryOnLabelStyle(): CSSProperties {
     letterSpacing: "0.03em",
     textTransform: "uppercase",
     marginBottom: "0.65rem",
-    color: "rgba(0, 0, 0, 0.55)",
+    color: `var(--gk-label-text, ${GK_WIDGET_BRAND.burgundy})`,
   };
 }
 
 export function choiceButtonStyle(selected = false, fieldRadius = "0"): CSSProperties {
   return {
     appearance: "none",
-    border: `1px solid ${selected ? "var(--gk-choice-selected-bg, #4A0E1C)" : "rgba(0, 0, 0, 0.14)"}`,
+    border: `1px solid ${selected ? `var(--gk-choice-selected-bg, ${GK_WIDGET_BRAND.burgundy})` : GK_WIDGET_BRAND.blueGrey}`,
     background: selected
-      ? "var(--gk-choice-selected-bg, #4A0E1C)"
-      : "var(--gk-choice-bg, #ffffff)",
+      ? `var(--gk-choice-selected-bg, ${GK_WIDGET_BRAND.burgundy})`
+      : `var(--gk-choice-bg, ${GK_WIDGET_BRAND.white})`,
     color: selected
-      ? "var(--gk-choice-selected-text, #ffffff)"
-      : "var(--gk-choice-text, #111111)",
+      ? `var(--gk-choice-selected-text, ${GK_WIDGET_BRAND.white})`
+      : `var(--gk-choice-text, ${GK_WIDGET_BRAND.burgundy})`,
+    transition: "background 0.15s ease, color 0.15s ease, border-color 0.15s ease",
     borderRadius: fieldRadius,
     padding: "0.65rem 0.95rem",
     font: "inherit",
@@ -128,13 +134,14 @@ export function choiceButtonStyle(selected = false, fieldRadius = "0"): CSSPrope
 export function tryOnChoiceStyle(selected = false, stacked = false): CSSProperties {
   return {
     appearance: "none",
-    border: `1px solid ${selected ? "var(--gk-choice-selected-bg, #d8cdb8)" : "rgba(0, 0, 0, 0.14)"}`,
+    border: `1px solid ${selected ? `var(--gk-choice-selected-bg, ${GK_WIDGET_BRAND.burgundy})` : GK_WIDGET_BRAND.blueGrey}`,
     background: selected
-      ? "var(--gk-choice-selected-bg, #d8cdb8)"
-      : "var(--gk-choice-bg, #ffffff)",
+      ? `var(--gk-choice-selected-bg, ${GK_WIDGET_BRAND.burgundy})`
+      : `var(--gk-choice-bg, ${GK_WIDGET_BRAND.white})`,
     color: selected
-      ? "var(--gk-choice-selected-text, #111111)"
-      : "var(--gk-choice-text, #111111)",
+      ? `var(--gk-choice-selected-text, ${GK_WIDGET_BRAND.white})`
+      : `var(--gk-choice-text, ${GK_WIDGET_BRAND.burgundy})`,
+    transition: "background 0.15s ease, color 0.15s ease, border-color 0.15s ease",
     borderRadius: "9999px",
     padding: stacked ? "0.85rem 1.15rem" : "0.65rem 1rem",
     font: "inherit",
@@ -193,12 +200,12 @@ export function mutedTextStyle(): CSSProperties {
   return {
     fontSize: "0.8125rem",
     lineHeight: 1.55,
-    color: "var(--gk-muted-text, #949494)",
+    color: `var(--gk-muted-text, ${GK_WIDGET_BRAND.mutedText})`,
     margin: "-0.35rem 0 1.15rem",
     padding: "0.85rem 1rem",
-    background: "rgba(0, 0, 0, 0.02)",
+    background: GK_WIDGET_BRAND.white,
     borderRadius: "10px",
-    border: "1px solid rgba(0, 0, 0, 0.05)",
+    border: `1px solid ${GK_WIDGET_BRAND.blueGrey}`,
   };
 }
 
@@ -210,14 +217,28 @@ export function calendarHeaderStyle(): CSSProperties {
     marginBottom: "0.75rem",
     fontSize: "0.875rem",
     fontWeight: 600,
+    color: GK_WIDGET_BRAND.burgundy,
+  };
+}
+
+export function summaryCardStyle(): CSSProperties {
+  return {
+    background: GK_WIDGET_BRAND.white,
+    border: `1px solid ${GK_WIDGET_BRAND.blueGrey}`,
+    borderRadius: 12,
+    padding: "1rem 1.1rem",
+    marginBottom: "1.35rem",
+    width: "100%",
+    boxSizing: "border-box",
   };
 }
 
 export function calendarNavStyle(): CSSProperties {
   return {
     border: 0,
-    background: "rgba(0, 0, 0, 0.04)",
-    color: "rgba(0, 0, 0, 0.55)",
+    background: GK_WIDGET_BRAND.blueGrey,
+    color: GK_WIDGET_BRAND.burgundy,
+    transition: "background 0.15s ease, color 0.15s ease",
     borderRadius: "8px",
     width: "2rem",
     height: "2rem",
@@ -234,13 +255,14 @@ export function calendarNavStyle(): CSSProperties {
 export function tryOnCalendarNavStyle(): CSSProperties {
   return {
     border: 0,
-    background: "rgba(0, 0, 0, 0.04)",
+    background: GK_WIDGET_BRAND.blueGrey,
     borderRadius: "8px",
     width: "2rem",
     height: "2rem",
     fontSize: "1.25rem",
     lineHeight: 1,
-    color: "rgba(0, 0, 0, 0.55)",
+    color: GK_WIDGET_BRAND.burgundy,
+    transition: "background 0.15s ease, color 0.15s ease",
     cursor: "default",
     padding: 0,
     display: "inline-flex",
@@ -263,7 +285,7 @@ export function calendarWeekdayStyle(): CSSProperties {
     padding: "0.55rem 0",
     fontSize: "0.75rem",
     fontWeight: 600,
-    color: "var(--gk-weekday-text, #737373)",
+    color: `var(--gk-weekday-text, ${GK_WIDGET_BRAND.burgundy})`,
   };
 }
 
@@ -273,7 +295,7 @@ export function tryOnWeekdayStyle(): CSSProperties {
     padding: "0.5rem 0",
     fontSize: "0.75rem",
     fontWeight: 600,
-    color: "rgba(0, 0, 0, 0.45)",
+    color: `var(--gk-weekday-text, ${GK_WIDGET_BRAND.burgundy})`,
   };
 }
 
@@ -326,7 +348,7 @@ export function calendarDayStyle(
       return {
         ...base,
         color: "var(--gk-selected-text, #ffffff)",
-        background: "var(--gk-selected-bg, #4A0E1C)",
+        background: `var(--gk-selected-bg, ${GK_WIDGET_BRAND.burgundy})`,
       };
     case "tryon-default":
       return {
@@ -337,8 +359,8 @@ export function calendarDayStyle(
     case "tryon-selected":
       return {
         ...tryOnCalendarDayBase(),
-        color: "var(--gk-preview-text, #111111)",
-        background: "var(--gk-preview-bg, #d8cdb8)",
+        color: `var(--gk-selected-text, ${GK_WIDGET_BRAND.white})`,
+        background: `var(--gk-selected-bg, ${GK_WIDGET_BRAND.burgundy})`,
         fontWeight: 700,
       };
     case "tryon-unavailable":
@@ -354,8 +376,8 @@ export function calendarDayStyle(
     default:
       return {
         ...base,
-        color: "var(--gk-date-text, #333333)",
-        background: "#ffffff",
+        color: `var(--gk-date-text, ${GK_WIDGET_BRAND.burgundy})`,
+        background: GK_WIDGET_BRAND.white,
       };
   }
 }
@@ -368,12 +390,9 @@ export function primaryButtonStyle(fullWidth = true, confirm = false): CSSProper
     padding: confirm ? "1rem 1.35rem" : "0.95rem 1.25rem",
     border: "none",
     borderRadius: "9999px",
-    background: confirm
-      ? "var(--gk-choice-selected-bg, #d8cdb8)"
-      : "var(--gk-button-bg, #4A0E1C)",
-    color: confirm
-      ? "var(--gk-choice-selected-text, #111111)"
-      : "var(--gk-button-text, #ffffff)",
+    background: `var(--gk-button-bg, ${GK_WIDGET_BRAND.burgundy})`,
+    color: `var(--gk-button-text, ${GK_WIDGET_BRAND.white})`,
+    transition: "opacity 0.15s ease, transform 0.1s ease",
     font: "inherit",
     fontWeight: confirm ? 700 : 600,
     cursor: "default",
@@ -390,13 +409,14 @@ export function selectFieldStyle(): CSSProperties {
     width: "100%",
     maxWidth: "100%",
     boxSizing: "border-box",
-    border: "1px solid rgba(0, 0, 0, 0.12)",
+    border: `1px solid ${GK_WIDGET_BRAND.blueGrey}`,
     borderRadius: "9999px",
     padding: "0.85rem 1rem",
     font: "inherit",
     fontSize: "0.9375rem",
-    background: "#fff",
-    color: "var(--gk-date-text, #333333)",
+    background: GK_WIDGET_BRAND.white,
+    color: `var(--gk-date-text, ${GK_WIDGET_BRAND.burgundy})`,
+    transition: "border-color 0.15s ease, box-shadow 0.15s ease",
     whiteSpace: "normal",
     wordBreak: "break-word",
     overflowWrap: "anywhere",
@@ -406,12 +426,13 @@ export function selectFieldStyle(): CSSProperties {
 export function inputFieldStyle(): CSSProperties {
   return {
     width: "100%",
-    border: "1px solid rgba(0, 0, 0, 0.12)",
+    border: `1px solid ${GK_WIDGET_BRAND.blueGrey}`,
     borderRadius: "9999px",
     padding: "0.85rem 1rem",
     font: "inherit",
     fontSize: "0.9375rem",
-    background: "#fff",
+    background: GK_WIDGET_BRAND.white,
+    transition: "border-color 0.15s ease, box-shadow 0.15s ease",
     marginBottom: "0.85rem",
     boxSizing: "border-box",
   };
@@ -425,8 +446,20 @@ export function priceRowStyle(): CSSProperties {
     gap: "0.75rem",
     margin: 0,
     padding: "1rem 0 0.85rem",
-    borderTop: "1px solid rgba(0, 0, 0, 0.06)",
+    borderTop: `1px solid ${GK_WIDGET_BRAND.blueGrey}`,
     fontSize: "0.9375rem",
+  };
+}
+
+export function calendarPanelStyle(): CSSProperties {
+  return {
+    margin: "0.25rem 0 1.35rem",
+    padding: "0.85rem",
+    background: GK_WIDGET_BRAND.cream,
+    border: `1px solid ${GK_WIDGET_BRAND.blueGrey}`,
+    borderRadius: 8,
+    width: "100%",
+    boxSizing: "border-box",
   };
 }
 

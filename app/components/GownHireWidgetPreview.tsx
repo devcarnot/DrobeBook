@@ -6,6 +6,7 @@ import {
   calendarGridStyle,
   calendarHeaderStyle,
   calendarNavStyle,
+  calendarPanelStyle,
   calendarWeekdayStyle,
   choiceButtonStyle,
   choiceRowStyle,
@@ -14,6 +15,7 @@ import {
   previewThemeStyle,
   primaryButtonStyle,
   protectionRowStyle,
+  summaryCardStyle,
   widgetGroupStyle,
   widgetLabelStyle,
 } from "../lib/widget-preview-styles";
@@ -132,19 +134,7 @@ export function GownHireWidgetPreview({ config }: { config: WidgetConfig }) {
           "Your delivery instructions will appear here…"}
       </p>
 
-      <div
-        style={{
-          margin: "0.25rem 0 1.35rem",
-          padding: "1rem",
-          background: "rgba(0, 0, 0, 0.02)",
-          border: "1px solid rgba(0, 0, 0, 0.06)",
-          borderRadius: "12px",
-          width: "100%",
-          maxWidth: "100%",
-          minWidth: 0,
-          boxSizing: "border-box",
-        }}
-      >
+      <div style={{ ...calendarPanelStyle(), padding: "1rem", borderRadius: 12 }}>
         <div style={calendarHeaderStyle()}>
           <span style={calendarNavStyle()} aria-hidden="true">
             ←
@@ -175,15 +165,7 @@ export function GownHireWidgetPreview({ config }: { config: WidgetConfig }) {
         <p style={{ ...mutedTextStyle(), marginTop: 0 }}>{config.postageNote}</p>
       ) : null}
 
-      <div
-        style={{
-          background: "rgba(0, 0, 0, 0.02)",
-          border: "1px solid rgba(0, 0, 0, 0.06)",
-          borderRadius: "12px",
-          padding: "1rem 1.1rem",
-          marginBottom: "1.35rem",
-        }}
-      >
+      <div style={summaryCardStyle()}>
         <div
           style={{
             display: "flex",

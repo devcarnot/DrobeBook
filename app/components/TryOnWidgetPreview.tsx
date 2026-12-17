@@ -5,6 +5,7 @@ import {
   calendarDayStyle,
   calendarGridStyle,
   calendarHeaderStyle,
+  calendarPanelStyle,
   inputFieldStyle,
   mutedTextStyle,
   previewPanelStyle,
@@ -13,6 +14,7 @@ import {
   priceRowStyle,
   primaryButtonStyle,
   selectFieldStyle,
+  summaryCardStyle,
   tryOnCalendarNavStyle,
   tryOnChoiceColumnStyle,
   tryOnChoiceRowStyle,
@@ -21,9 +23,10 @@ import {
   tryOnWidgetShellStyle,
   tryOnWeekdayStyle,
   widgetGroupStyle,
+  widgetTitleStyle,
 } from "../lib/widget-preview-styles";
 import type { WidgetColorScheme } from "../lib/widget-colors";
-import { DEFAULT_WIDGET_COLORS } from "../lib/widget-colors";
+import { DEFAULT_WIDGET_COLORS, GK_WIDGET_BRAND } from "../lib/widget-colors";
 
 function formatSlotLabel(
   config: AppointmentConfig,
@@ -86,19 +89,7 @@ export function TryOnWidgetPreview({
 
   return (
     <PreviewFrame themeStyle={themeStyle}>
-      <p
-        style={{
-          textAlign: "left",
-          fontSize: "1.0625rem",
-          fontWeight: 600,
-          margin: "0 0 1.35rem",
-          paddingBottom: "1rem",
-          borderBottom: "1px solid rgba(0, 0, 0, 0.06)",
-          color: "var(--gk-choice-text, #111111)",
-        }}
-      >
-        {config.introText}
-      </p>
+      <p style={{ ...widgetTitleStyle(), textAlign: "left" }}>{config.introText}</p>
 
       <div style={widgetGroupStyle()}>
         <span style={tryOnLabelStyle()}>{config.dayTypeLabel}</span>
@@ -129,19 +120,7 @@ export function TryOnWidgetPreview({
         </div>
       </div>
 
-      <div
-        style={{
-          margin: "0.25rem 0 1.35rem",
-          padding: "1rem",
-          background: "rgba(0, 0, 0, 0.02)",
-          border: "1px solid rgba(0, 0, 0, 0.06)",
-          borderRadius: "12px",
-          width: "100%",
-          maxWidth: "100%",
-          minWidth: 0,
-          boxSizing: "border-box",
-        }}
-      >
+      <div style={{ ...calendarPanelStyle(), padding: "1rem", borderRadius: 12 }}>
         <div style={calendarHeaderStyle()}>
           <span style={tryOnCalendarNavStyle()} aria-hidden="true">
             ‹
@@ -190,7 +169,7 @@ export function TryOnWidgetPreview({
           alignItems: "center",
           marginTop: "1rem",
           fontSize: "0.8125rem",
-          color: "rgba(0, 0, 0, 0.55)",
+          color: `var(--gk-muted-text, ${GK_WIDGET_BRAND.mutedText})`,
         }}
       >
         <span>{config.timezoneLabel}</span>
@@ -228,18 +207,12 @@ export function TryOnWidgetPreview({
 
       <div
         style={{
+          ...summaryCardStyle(),
           display: "grid",
           gridTemplateColumns: "auto minmax(0, 1fr) auto",
           gap: "0.85rem",
           alignItems: "start",
           padding: "1.15rem",
-          background: "rgba(0, 0, 0, 0.02)",
-          border: "1px solid rgba(0, 0, 0, 0.06)",
-          borderRadius: "12px",
-          marginBottom: "1.35rem",
-          width: "100%",
-          maxWidth: "100%",
-          minWidth: 0,
         }}
       >
         <span aria-hidden="true">📅</span>
@@ -247,7 +220,13 @@ export function TryOnWidgetPreview({
           <strong style={{ fontSize: "0.875rem", wordBreak: "break-word" }}>
             Try On Appointment / {config.weekdayDayLabel} / {config.duration50Label}
           </strong>
-          <p style={{ margin: "0.35rem 0 0", color: "rgba(0, 0, 0, 0.65)", fontSize: "0.875rem" }}>
+          <p
+            style={{
+              margin: "0.35rem 0 0",
+              color: `var(--gk-muted-text, ${GK_WIDGET_BRAND.mutedText})`,
+              fontSize: "0.875rem",
+            }}
+          >
             7 September 2026 10:00 AM - 10:50 AM
           </p>
         </div>
@@ -276,7 +255,7 @@ export function TryOnWidgetPreview({
             <div
               style={{
                 ...inputFieldStyle(),
-                color: "rgba(0, 0, 0, 0.45)",
+                color: `var(--gk-muted-text, ${GK_WIDGET_BRAND.mutedText})`,
               }}
             >
               {config.specificItemsPlaceholder}

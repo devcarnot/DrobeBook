@@ -176,23 +176,30 @@
 }
 
 .gk-drobe-tryon {
+  --gk-surface-cream: #f8f5f0;
+  --gk-surface-border: #d7dee9;
   --gk-field-radius: 0;
   --gk-widget-radius: 0;
-  --gk-brand-accent: #4a0e1c;
-  --gk-button-bg: #4a0e1c;
+  --gk-date-text: #6d0202;
+  --gk-unavailable-bg: #d7dee9;
+  --gk-unavailable-text: #a8b3c4;
+  --gk-brand-accent: #6d0202;
+  --gk-button-bg: #6d0202;
   --gk-button-text: #ffffff;
   --gk-choice-bg: #ffffff;
-  --gk-choice-text: #111111;
-  --gk-choice-selected-bg: #4a0e1c;
+  --gk-choice-text: #6d0202;
+  --gk-choice-selected-bg: #6d0202;
   --gk-choice-selected-text: #ffffff;
-  --gk-choice-border: rgba(74, 14, 28, 0.22);
-  --gk-label-text: #111111;
-  --gk-muted-text: rgba(0, 0, 0, 0.65);
-  --gk-preview-bg: #d8cdb8;
-  --gk-preview-text: #111111;
-  --gk-selected-bg: #4a0e1c;
+  --gk-choice-border: rgba(109, 2, 2, 0.14);
+  --gk-label-text: #6d0202;
+  --gk-muted-text: #7a6565;
+  --gk-preview-bg: #d7dee9;
+  --gk-preview-text: #6d0202;
+  --gk-hover-bg: #d7dee9;
+  --gk-hover-text: #6d0202;
+  --gk-selected-bg: #6d0202;
   --gk-selected-text: #ffffff;
-  --gk-weekday-text: #737373;
+  --gk-weekday-text: #6d0202;
 
   margin: 0;
   padding: 0;
@@ -201,7 +208,7 @@
   min-width: 0;
   overflow-x: clip;
   box-sizing: border-box;
-  color: var(--gk-choice-text);
+  color: var(--gk-date-text);
   font-family: var(--gk-font-family, inherit);
   font-size: var(--gk-font-size, inherit);
 }
@@ -220,7 +227,7 @@
 .gk-drobe-tryon__confirm-sub {
   text-align: center;
   margin: 0 0 1.25rem;
-  color: rgba(0, 0, 0, 0.65);
+  color: var(--gk-muted-text);
   font-size: 0.9375rem;
 }
 
@@ -236,7 +243,7 @@
   letter-spacing: 0.03em;
   text-transform: uppercase;
   margin-bottom: 0.65rem;
-  color: rgba(0, 0, 0, 0.55);
+  color: var(--gk-label-text);
 }
 
 .gk-drobe-tryon__section-title {
@@ -299,8 +306,9 @@
 }
 
 .gk-drobe-tryon__choice:hover:not(.gk-drobe-tryon__choice--selected) {
-  border-color: rgba(0, 0, 0, 0.28);
-  background: rgba(0, 0, 0, 0.02);
+  border-color: var(--gk-surface-border);
+  background: var(--gk-hover-bg);
+  color: var(--gk-hover-text);
 }
 
 .gk-drobe-tryon__choice--selected {
@@ -317,8 +325,8 @@
 .gk-drobe-tryon__calendar {
   margin: 0.25rem 0 1.35rem;
   padding: 1rem 1.1rem 1.15rem;
-  background: #faf9f7;
-  border: 1px solid #ebe6e0;
+  background: var(--gk-surface-cream);
+  border: 1px solid var(--gk-surface-border);
   border-radius: var(--gk-field-radius, 0);
 }
 
@@ -335,7 +343,7 @@
 .gk-drobe-tryon__calendar-header [data-gk-calendar-label] {
   flex: 1;
   text-align: center;
-  color: var(--gk-brand-accent, #4a0e1c);
+  color: var(--gk-brand-accent, #6d0202);
   font-weight: 600;
 }
 
@@ -356,7 +364,8 @@
 }
 
 .gk-drobe-tryon__nav:hover {
-  background: rgba(0, 0, 0, 0.08);
+  background: var(--gk-hover-bg);
+  color: var(--gk-hover-text);
 }
 
 .gk-drobe-tryon__calendar-weekdays,
@@ -388,7 +397,7 @@
 .gk-drobe-tryon__day {
   border: 0;
   background: transparent;
-  color: #1a1a1a;
+  color: var(--gk-date-text);
   cursor: pointer;
   width: 100%;
   aspect-ratio: 1;
@@ -405,8 +414,8 @@
 .gk-drobe-tryon__day:hover:not(.gk-drobe-tryon__day--unavailable):not(
     .gk-drobe-tryon__day--empty
   ):not(.gk-drobe-tryon__day--selected) {
-  background: rgba(74, 14, 28, 0.08);
-  color: var(--gk-brand-accent, #4a0e1c);
+  background: var(--gk-hover-bg);
+  color: var(--gk-hover-text);
 }
 
 .gk-drobe-tryon__day--selected {
@@ -421,7 +430,7 @@
 
 .gk-drobe-tryon__day--unavailable,
 .gk-drobe-tryon__day--empty {
-  color: rgba(0, 0, 0, 0.25);
+  color: var(--gk-unavailable-text);
   cursor: default;
 }
 
@@ -443,8 +452,8 @@
 .gk-drobe-tryon__select:focus,
 .gk-drobe-tryon__input:focus {
   outline: none;
-  border-color: rgba(0, 0, 0, 0.35);
-  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.06);
+  border-color: var(--gk-brand-accent);
+  box-shadow: 0 0 0 3px rgba(109, 2, 2, 0.12);
 }
 
 .gk-drobe-tryon__price-row {
@@ -504,7 +513,7 @@
   margin-top: 0.85rem;
   padding-top: 0.85rem;
   font-size: 0.8125rem;
-  color: rgba(0, 0, 0, 0.55);
+  color: var(--gk-muted-text);
 }
 
 .gk-drobe-tryon__link,
@@ -525,15 +534,15 @@
   gap: 0.85rem;
   align-items: start;
   padding: 1.15rem;
-  background: rgba(0, 0, 0, 0.02);
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  background: #ffffff;
+  border: 1px solid var(--gk-surface-border);
   border-radius: var(--gk-field-radius, 0);
   margin-bottom: 1.35rem;
 }
 
 .gk-drobe-tryon__summary-copy p {
   margin: 0.35rem 0 0;
-  color: rgba(0, 0, 0, 0.65);
+  color: var(--gk-muted-text);
   font-size: 0.875rem;
 }
 

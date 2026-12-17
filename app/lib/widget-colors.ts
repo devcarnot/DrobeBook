@@ -1,3 +1,13 @@
+/** GK.Drobe booking / try-on brand palette (visual only). */
+export const GK_WIDGET_BRAND = {
+  cream: "#F8F5F0",
+  burgundy: "#6D0202",
+  white: "#FFFFFF",
+  blueGrey: "#D7DEE9",
+  border: "rgba(109, 2, 2, 0.14)",
+  mutedText: "#7A6565",
+} as const;
+
 export type WidgetColorScheme = {
   dateText: string;
   unavailableDateBg: string;
@@ -23,27 +33,27 @@ export type WidgetColorScheme = {
 };
 
 export const DEFAULT_WIDGET_COLORS: WidgetColorScheme = {
-  dateText: "#333333",
-  unavailableDateBg: "#F3F6F6",
-  unavailableDateText: "#C3CECE",
-  blockedDateBg: "#FFFFFF",
-  blockedDateText: "#C3CECE",
-  selectedDateBg: "#4A0E1C",
-  selectedDateText: "#FFFFFF",
-  hoverDateBg: "#4A0E1C",
-  hoverDateText: "#FFFFFF",
-  previewRangeBg: "#D8C4A8",
-  previewRangeText: "#111111",
-  weekdayText: "#737373",
-  buttonBg: "#4A0E1C",
-  buttonText: "#FFFFFF",
-  choiceBg: "#FFFFFF",
-  choiceText: "#111111",
-  choiceSelectedBg: "#4A0E1C",
-  choiceSelectedText: "#FFFFFF",
-  choiceBorder: "rgba(74, 14, 28, 0.22)",
-  labelText: "#525252",
-  mutedText: "#949494",
+  dateText: GK_WIDGET_BRAND.burgundy,
+  unavailableDateBg: GK_WIDGET_BRAND.blueGrey,
+  unavailableDateText: "#A8B3C4",
+  blockedDateBg: GK_WIDGET_BRAND.white,
+  blockedDateText: "#B8C0CC",
+  selectedDateBg: GK_WIDGET_BRAND.burgundy,
+  selectedDateText: GK_WIDGET_BRAND.white,
+  hoverDateBg: GK_WIDGET_BRAND.blueGrey,
+  hoverDateText: GK_WIDGET_BRAND.burgundy,
+  previewRangeBg: GK_WIDGET_BRAND.blueGrey,
+  previewRangeText: GK_WIDGET_BRAND.burgundy,
+  weekdayText: GK_WIDGET_BRAND.burgundy,
+  buttonBg: GK_WIDGET_BRAND.burgundy,
+  buttonText: GK_WIDGET_BRAND.white,
+  choiceBg: GK_WIDGET_BRAND.white,
+  choiceText: GK_WIDGET_BRAND.burgundy,
+  choiceSelectedBg: GK_WIDGET_BRAND.burgundy,
+  choiceSelectedText: GK_WIDGET_BRAND.white,
+  choiceBorder: GK_WIDGET_BRAND.border,
+  labelText: GK_WIDGET_BRAND.burgundy,
+  mutedText: GK_WIDGET_BRAND.mutedText,
 };
 
 const HEX_COLOR = /^#([0-9A-Fa-f]{6})$/;
