@@ -156,7 +156,7 @@ dynamic-checkout,
 
 .gk-drobe-booking__calendar {
   margin: 0.25rem 0 1.35rem;
-  padding: 0.85rem;
+  padding: 1rem 1.1rem 1.15rem;
   background: var(--gk-surface-cream);
   border: 1px solid var(--gk-surface-border);
   border-radius: var(--gk-field-radius, 0);
@@ -166,9 +166,8 @@ dynamic-checkout,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.85rem;
-  padding: 0.35rem 0.15rem;
-  font-size: 0.9375rem;
+  margin-bottom: 1rem;
+  font-size: 1rem;
   font-weight: 600;
 }
 
@@ -190,7 +189,8 @@ dynamic-checkout,
   padding: 0;
   cursor: pointer;
   font: inherit;
-  font-size: 1rem;
+  font-size: 1.25rem;
+  line-height: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -208,14 +208,11 @@ dynamic-checkout,
 .gk-drobe-booking__calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0;
-  border-left: 1px solid var(--gk-surface-border);
-  border-top: 1px solid var(--gk-surface-border);
-  background: #fff;
+  gap: 0.25rem;
 }
 
 .gk-drobe-booking__calendar-weekdays {
-  margin-bottom: 0;
+  margin-bottom: 0.15rem;
 }
 
 .gk-drobe-booking__weekday,
@@ -228,31 +225,27 @@ dynamic-checkout,
 .gk-drobe-booking__weekday {
   font-weight: 600;
   color: var(--gk-weekday-text);
-  font-size: 0.6875rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  padding: 0.55rem 0;
-  background: var(--gk-surface-cream);
-  border-right: 1px solid var(--gk-surface-border);
-  border-bottom: 1px solid var(--gk-surface-border);
+  font-size: 0.75rem;
+  text-transform: capitalize;
+  padding: 0.35rem 0;
 }
 
 .gk-drobe-booking__day {
   border: 0;
-  border-right: 1px solid var(--gk-surface-border);
-  border-bottom: 1px solid var(--gk-surface-border);
-  border-radius: var(--gk-field-radius, 0);
-  background: #fff;
+  border-radius: 50%;
+  background: transparent;
   color: var(--gk-date-text);
   cursor: pointer;
   position: relative;
-  min-height: 2.15rem;
   width: 100%;
   aspect-ratio: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.12s ease, color 0.12s ease;
+  font-size: 0.875rem;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 }
 
 /* Legacy placeholders — prefer grid-column-start on day 1 (theme :empty { display:none } breaks padding cells). */
@@ -291,6 +284,7 @@ dynamic-checkout,
 .gk-drobe-booking__day--selected-range {
   background: var(--gk-selected-bg);
   color: var(--gk-selected-text);
+  font-weight: 600;
 }
 
 .gk-drobe-booking__day--range-start::before,
@@ -704,7 +698,6 @@ dynamic-checkout,
   }
 
   .gk-drobe-booking__day {
-    min-height: 1.85rem;
     font-size: 0.75rem;
   }
 }

@@ -280,13 +280,7 @@ export function calendarGridStyle(gap = "0.2rem"): CSSProperties {
 }
 
 export function calendarWeekdayStyle(): CSSProperties {
-  return {
-    textAlign: "center",
-    padding: "0.55rem 0",
-    fontSize: "0.75rem",
-    fontWeight: 600,
-    color: `var(--gk-weekday-text, ${GK_WIDGET_BRAND.burgundy})`,
-  };
+  return tryOnWeekdayStyle();
 }
 
 export function tryOnWeekdayStyle(): CSSProperties {
@@ -318,37 +312,28 @@ function tryOnCalendarDayBase(): CSSProperties {
 export function calendarDayStyle(
   variant: "default" | "unavailable" | "preview" | "selected" | "empty" | "tryon-empty" | "tryon-default" | "tryon-selected" | "tryon-unavailable",
 ): CSSProperties {
-  const base: CSSProperties = {
-    textAlign: "center",
-    padding: "0.55rem 0",
-    fontSize: "0.8125rem",
-    minHeight: "2.35rem",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    border: "1px solid transparent",
-    borderRadius: 8,
-  };
+  const base = tryOnCalendarDayBase();
 
   switch (variant) {
     case "unavailable":
       return {
         ...base,
-        color: "var(--gk-unavailable-text, #c3cece)",
-        background: "var(--gk-unavailable-bg, #f3f6f6)",
+        color: "var(--gk-unavailable-text, #a8b3c4)",
+        background: `var(--gk-unavailable-bg, ${GK_WIDGET_BRAND.blueGrey})`,
         textDecoration: "line-through",
       };
     case "preview":
       return {
         ...base,
-        color: "var(--gk-preview-text, #111111)",
-        background: "var(--gk-preview-bg, #d8c4a8)",
+        color: `var(--gk-preview-text, ${GK_WIDGET_BRAND.burgundy})`,
+        background: `var(--gk-preview-bg, ${GK_WIDGET_BRAND.blueGrey})`,
       };
     case "selected":
       return {
         ...base,
-        color: "var(--gk-selected-text, #ffffff)",
+        color: `var(--gk-selected-text, ${GK_WIDGET_BRAND.white})`,
         background: `var(--gk-selected-bg, ${GK_WIDGET_BRAND.burgundy})`,
+        fontWeight: 600,
       };
     case "tryon-default":
       return {
@@ -377,7 +362,7 @@ export function calendarDayStyle(
       return {
         ...base,
         color: `var(--gk-date-text, ${GK_WIDGET_BRAND.burgundy})`,
-        background: GK_WIDGET_BRAND.white,
+        background: "transparent",
       };
   }
 }
