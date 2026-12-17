@@ -100,9 +100,9 @@ export function tryOnLabelStyle(): CSSProperties {
 export function choiceButtonStyle(selected = false, fieldRadius = "0"): CSSProperties {
   return {
     appearance: "none",
-    border: `1px solid ${selected ? "var(--gk-choice-selected-bg, #121212)" : "rgba(0, 0, 0, 0.14)"}`,
+    border: `1px solid ${selected ? "var(--gk-choice-selected-bg, #4A0E1C)" : "rgba(0, 0, 0, 0.14)"}`,
     background: selected
-      ? "var(--gk-choice-selected-bg, #121212)"
+      ? "var(--gk-choice-selected-bg, #4A0E1C)"
       : "var(--gk-choice-bg, #ffffff)",
     color: selected
       ? "var(--gk-choice-selected-text, #ffffff)"
@@ -326,7 +326,7 @@ export function calendarDayStyle(
       return {
         ...base,
         color: "var(--gk-selected-text, #ffffff)",
-        background: "var(--gk-selected-bg, #333333)",
+        background: "var(--gk-selected-bg, #4A0E1C)",
       };
     case "tryon-default":
       return {
@@ -370,7 +370,7 @@ export function primaryButtonStyle(fullWidth = true, confirm = false): CSSProper
     borderRadius: "9999px",
     background: confirm
       ? "var(--gk-choice-selected-bg, #d8cdb8)"
-      : "var(--gk-button-bg, #121212)",
+      : "var(--gk-button-bg, #4A0E1C)",
     color: confirm
       ? "var(--gk-choice-selected-text, #111111)"
       : "var(--gk-button-text, #ffffff)",
