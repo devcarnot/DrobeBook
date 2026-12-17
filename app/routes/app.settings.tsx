@@ -36,8 +36,13 @@ import {
   WIDGET_COLOR_GROUPS,
   type WidgetColorScheme,
 } from "../lib/widget-colors";
+import { readCheckValue } from "../lib/read-field-value";
 import { authenticate } from "../shopify.server";
 import { boundary } from "@shopify/shopify-app-react-router/server";
+
+function isTransparentWidgetBackground(color: string | undefined | null): boolean {
+  return !color || color.toLowerCase() === "transparent";
+}
 
 const SETTINGS_TABS = [
   {
@@ -235,9 +240,7 @@ function SettingsTabPanel({
   setDraft: React.Dispatch<React.SetStateAction<WidgetConfig>>;
 }) {
   if (tab.id === "display") {
-    const transparentBg =
-      !draft.widgetBackgroundColor ||
-      draft.widgetBackgroundColor.toLowerCase() === "transparent";
+    const transparentBg = isTransparentWidgetBackground(draft.widgetBackgroundColor);
 
     return (
       <s-stack direction="block" gap="large">
@@ -256,7 +259,7 @@ function SettingsTabPanel({
                   ...current,
                   visibleFields: {
                     ...current.visibleFields,
-                    showSize: event.currentTarget.checked,
+                    showSize: readCheckValue(event, !current.visibleFields.showSize),
                   },
                 }))
               }
@@ -269,7 +272,10 @@ function SettingsTabPanel({
                   ...current,
                   visibleFields: {
                     ...current.visibleFields,
-                    showDuration: event.currentTarget.checked,
+                    showDuration: readCheckValue(
+                      event,
+                      !current.visibleFields.showDuration,
+                    ),
                   },
                 }))
               }
@@ -282,7 +288,7 @@ function SettingsTabPanel({
                   ...current,
                   visibleFields: {
                     ...current.visibleFields,
-                    showColor: event.currentTarget.checked,
+                    showColor: readCheckValue(event, !current.visibleFields.showColor),
                   },
                 }))
               }
@@ -295,7 +301,10 @@ function SettingsTabPanel({
                   ...current,
                   visibleFields: {
                     ...current.visibleFields,
-                    showDeliveryMethod: event.currentTarget.checked,
+                    showDeliveryMethod: readCheckValue(
+                      event,
+                      !current.visibleFields.showDeliveryMethod,
+                    ),
                   },
                 }))
               }
@@ -309,12 +318,16 @@ function SettingsTabPanel({
             label="Transparent background (default)"
             checked={transparentBg}
             onChange={(event) =>
-              setDraft((current) => ({
-                ...current,
-                widgetBackgroundColor: event.currentTarget.checked
-                  ? "transparent"
-                  : "#ffffff",
-              }))
+              setDraft((current) => {
+                const wasTransparent = isTransparentWidgetBackground(
+                  current.widgetBackgroundColor,
+                );
+                const useTransparent = readCheckValue(event, !wasTransparent);
+                return {
+                  ...current,
+                  widgetBackgroundColor: useTransparent ? "transparent" : "#ffffff",
+                };
+              })
             }
           />
           {!transparentBg ? (
