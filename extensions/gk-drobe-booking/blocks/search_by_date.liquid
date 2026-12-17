@@ -33,16 +33,20 @@
           action="{{ results_page }}"
         >
           <div class="gk-drobe-search__panel-row">
-            <div class="gk-drobe-search__method" data-gk-delivery-toggle role="group" aria-label="{{ 'search.delivery_method' | t }}">
-              <input type="hidden" name="deliveryMethod" value="post" data-gk-filter-delivery>
-              <button type="button" class="gk-drobe-search__method-btn is-active" data-delivery-value="post">
-                {{ 'search.delivery_express' | t }}
-              </button>
-              <button type="button" class="gk-drobe-search__method-btn" data-delivery-value="pickup">
-                {{ 'search.delivery_studio' | t }}
-              </button>
-            </div>
             <div class="gk-drobe-search__fields">
+              <label class="gk-drobe-search__field-box gk-drobe-search__field-box--delivery">
+                <span class="gk-drobe-search__field-label" data-gk-delivery-label>{{ 'search.delivery_method' | t }}</span>
+                <select
+                  class="gk-drobe-search__field-input gk-drobe-search__field-input--select"
+                  name="deliveryMethod"
+                  data-gk-filter-delivery
+                  data-gk-search-delivery
+                  aria-label="{{ 'search.delivery_method' | t }}"
+                >
+                  <option value="post" data-delivery-option="post">{{ 'search.delivery_express' | t }}</option>
+                  <option value="pickup" data-delivery-option="pickup">{{ 'search.delivery_studio' | t }}</option>
+                </select>
+              </label>
               <label class="gk-drobe-search__field-box gk-drobe-search__field-box--date">
                 <span class="gk-drobe-search__field-label">{{ 'search.event_date_label' | t }}</span>
                 <input

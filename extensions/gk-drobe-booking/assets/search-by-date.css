@@ -163,6 +163,13 @@
   flex-wrap: wrap;
   gap: 0.85rem;
   min-width: min(100%, 16rem);
+  align-items: stretch;
+  width: 100%;
+}
+
+.gk-drobe-search__field-box--delivery {
+  flex: 1 1 10.5rem;
+  min-width: min(100%, 10.5rem);
 }
 
 .gk-drobe-search__field-box {
@@ -189,6 +196,7 @@
   box-shadow: 0 0 0 2px rgba(74, 14, 28, 0.08);
 }
 
+.gk-drobe-search__field-box--delivery,
 .gk-drobe-search__field-box--date,
 .gk-drobe-search__field-box--size,
 .gk-drobe-search__field-box--duration {
@@ -204,26 +212,10 @@
 @media (min-width: 992px) {
   .gk-drobe-search__panel-row {
     display: grid;
-    grid-template-columns: minmax(19.5rem, 34rem) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     column-gap: 0.85rem;
     row-gap: 0.85rem;
-  }
-
-  .gk-drobe-search__method {
-    flex: none;
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    margin-inline: 0;
-    justify-self: stretch;
-  }
-
-  .gk-drobe-search__method-btn {
-    font-size: 11px;
-    padding: 0.65rem 0.7rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   .gk-drobe-search__fields {
@@ -239,6 +231,7 @@
     justify-self: stretch;
   }
 
+  .gk-drobe-search__field-box--delivery,
   .gk-drobe-search__field-box--date,
   .gk-drobe-search__field-box--size,
   .gk-drobe-search__field-box--duration {

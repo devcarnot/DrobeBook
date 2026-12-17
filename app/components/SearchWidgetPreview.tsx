@@ -241,24 +241,11 @@ export function SearchWidgetPreview({ config }: { config: SearchConfig }) {
             }}
           >
             <div className="gk-admin-search-preview__panel-row">
-              <div
-                className="gk-admin-search-preview__method"
-                role="group"
-                aria-label="Delivery method"
-              >
-                <span
-                  className="gk-admin-search-preview__method-btn gk-admin-search-preview__method-btn--active"
-                >
-                  {config.deliveryExpressLabel || "Express Post"}
-                </span>
-                <span
-                  className="gk-admin-search-preview__method-btn gk-admin-search-preview__method-btn--idle"
-                >
-                  {config.deliveryStudioLabel || "Sydney Studio Pickup"}
-                </span>
-              </div>
-
               <div className="gk-admin-search-preview__fields">
+                <PreviewField
+                  label="Delivery Method"
+                  value={config.deliveryExpressLabel || "Express Post"}
+                />
                 <PreviewField
                   label={config.eventDateLabel || "Event Date:"}
                   value="mm/dd/yyyy"

@@ -271,24 +271,6 @@
       if (this.deliverySelect) {
         this.deliverySelect.value = value;
       }
-      this.deliveryToggle?.querySelectorAll("[data-delivery-value]").forEach((button) => {
-        button.classList.toggle("is-active", button.dataset.deliveryValue === value);
-      });
-    }
-
-    bindDeliveryToggle() {
-      if (!this.deliveryToggle) return;
-      this.deliveryToggle.querySelectorAll("[data-delivery-value]").forEach((button) => {
-        button.addEventListener("click", () => {
-          const value = button.dataset.deliveryValue === "pickup" ? "pickup" : "post";
-          this.syncDeliveryToggle(value);
-          this.updateTimeline();
-          if (this.isResultsMode() || this.isOnResultsPage()) {
-            this.updateBrowserUrl();
-            this.runSearch();
-          }
-        });
-      });
     }
 
     updateTimeline(dates) {
@@ -549,17 +531,17 @@
       if (submitButton && config.formButtonLabel) {
         submitButton.textContent = config.formButtonLabel;
       }
-      const expressDeliveryBtn = this.deliveryToggle?.querySelector(
-        '[data-delivery-value="post"]',
+      const expressDeliveryOption = this.deliverySelect?.querySelector(
+        '[data-delivery-option="post"]',
       );
-      const studioDeliveryBtn = this.deliveryToggle?.querySelector(
-        '[data-delivery-value="pickup"]',
+      const studioDeliveryOption = this.deliverySelect?.querySelector(
+        '[data-delivery-option="pickup"]',
       );
-      if (expressDeliveryBtn && config.deliveryExpressLabel) {
-        expressDeliveryBtn.textContent = config.deliveryExpressLabel;
+      if (expressDeliveryOption && config.deliveryExpressLabel) {
+        expressDeliveryOption.textContent = config.deliveryExpressLabel;
       }
-      if (studioDeliveryBtn && config.deliveryStudioLabel) {
-        studioDeliveryBtn.textContent = config.deliveryStudioLabel;
+      if (studioDeliveryOption && config.deliveryStudioLabel) {
+        studioDeliveryOption.textContent = config.deliveryStudioLabel;
       }
       if (eventDateLabel && config.eventDateLabel) {
         eventDateLabel.textContent = config.eventDateLabel;
@@ -656,7 +638,6 @@
       this.timelineDeliveryEl = this.root.querySelector("[data-gk-timeline-delivery]");
       this.timelineEventEl = this.root.querySelector("[data-gk-timeline-event]");
       this.timelineReturnEl = this.root.querySelector("[data-gk-timeline-return]");
-      this.deliveryToggle = this.root.querySelector("[data-gk-delivery-toggle]");
       this.refineButton = this.root.querySelector("[data-gk-refine-search]");
       this.resultsCount = this.root.querySelector("[data-gk-results-count]");
       this.resultsGrid = this.root.querySelector("[data-gk-results-grid]");
@@ -708,8 +689,11 @@
         this.updateTimeline();
         refreshResultsFromForm();
       });
+      this.deliverySelect?.addEventListener("change", () => {
+        this.updateTimeline();
+        refreshResultsFromForm();
+      });
       this.bindFilterPills();
-      this.bindDeliveryToggle();
     }
 
     bindFilterPills() {
