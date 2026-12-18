@@ -161,6 +161,9 @@
         hireAddOnsHeading: "Need Fashion Tape",
         hireAddOns: [],
         fontFamily: "",
+        fontSize: "",
+        headingFontFamily: "",
+        headingFontSize: "",
       };
 
       this.state = {
@@ -410,6 +413,8 @@
             {
               fieldRadius: this.config.fieldRadius,
               widgetBackgroundColor: this.config.widgetBackgroundColor,
+              headingFontFamily: this.config.headingFontFamily,
+              headingFontSize: this.config.headingFontSize,
             },
             this.config.fontSize,
           );

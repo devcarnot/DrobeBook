@@ -46,7 +46,7 @@
   overflow-x: clip;
   box-sizing: border-box;
   color: #1a1a1a;
-  font-size: var(--gk-search-base-size, 1.0625rem);
+  font-size: var(--gk-search-base-size, 1em);
   line-height: var(--gk-search-base-line-height, 1.55);
   font-family: var(
     --gk-font-family,
@@ -441,7 +441,7 @@ select.gk-drobe-search__field-input option:checked {
 }
 
 .gk-drobe-search__timeline-arrow {
-  font-size: 1.1rem;
+  font-size: 1.1em;
   font-weight: 400;
   line-height: 1;
   color: rgba(26, 26, 26, 0.38);
@@ -490,7 +490,7 @@ select.gk-drobe-search__field-input option:checked {
 }
 
 .gk-drobe-search__timeline-date {
-  font-size: 1rem;
+  font-size: 1em;
   line-height: 1.25;
   font-weight: 700;
   color: #1a1a1a;
@@ -706,7 +706,7 @@ select.gk-drobe-search__field-input option:checked {
 
 .gk-drobe-search__filter-empty {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: 0.8125em;
   color: var(--gk-muted-text);
 }
 
@@ -863,7 +863,7 @@ select.gk-drobe-search__field-input option:checked {
 .gk-drobe-search__card-title {
   margin: 0;
   min-width: 0;
-  font-size: 1.5rem;
+  font-size: 1.5em;
   font-weight: 700;
   line-height: 1.25;
   color: #1a1a1a;
@@ -885,7 +885,7 @@ select.gk-drobe-search__field-input option:checked {
 
 .gk-drobe-search__card-price {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.5em;
   font-weight: 700;
   line-height: 1.25;
   color: #1a1a1a;
@@ -894,7 +894,7 @@ select.gk-drobe-search__field-input option:checked {
 
 .gk-drobe-search__card-hire {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.5em;
   line-height: 1.25;
   font-weight: 400;
   color: var(--gk-muted-text);
@@ -927,7 +927,7 @@ select.gk-drobe-search__field-input option:checked {
 .gk-drobe-search__empty,
 .gk-drobe-search__error,
 .gk-drobe-search__loading {
-  font-size: 0.9375rem;
+  font-size: 0.9375em;
   text-align: center;
   margin: 2rem 0;
 }
@@ -1109,7 +1109,7 @@ select.gk-drobe-search__field-input option:checked {
   }
 
   .gk-drobe-search__timeline-date {
-    font-size: clamp(0.72rem, 3.1vw, 0.8125rem);
+    font-size: clamp(0.72em, 3.1vw, 0.8125em);
     line-height: 1.2;
   }
 

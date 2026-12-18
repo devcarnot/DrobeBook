@@ -57,40 +57,95 @@
     return FIELD_RADIUS_CSS.square;
   }
 
-  function readThemeTypography() {
+  function readThemeTypography(root) {
     const rootStyles = getComputedStyle(document.documentElement);
+    const probe = root?.parentElement || document.body;
+    const probeStyles = getComputedStyle(probe);
     const bodyStyles = getComputedStyle(document.body);
     const themeBodyFont =
+      probeStyles.fontFamily ||
+      bodyStyles.fontFamily ||
       rootStyles.getPropertyValue("--font-body-family").trim() ||
-      rootStyles.getPropertyValue("--font-body").trim() ||
-      bodyStyles.fontFamily;
+      rootStyles.getPropertyValue("--font-body").trim();
+    const headingEl = document.querySelector(
+      "h2, .h2, h1, .h1, .product__title",
+    );
+    const headingStyles = headingEl ? getComputedStyle(headingEl) : null;
     const themeHeadingFont =
+      headingStyles?.fontFamily ||
       rootStyles.getPropertyValue("--font-heading-family").trim() ||
       rootStyles.getPropertyValue("--font-heading").trim() ||
       themeBodyFont;
-    const bodySize = bodyStyles.fontSize?.trim() || "";
-    return { themeBodyFont, themeHeadingFont, bodySize };
+    const headingSize = headingStyles?.fontSize?.trim() || "";
+    const probeSize = probeStyles.fontSize?.trim() || "";
+    const bodySize = bodyStyles.fontSize?.trim() || probeSize;
+    return {
+      themeBodyFont,
+      themeHeadingFont,
+      probeSize,
+      bodySize,
+      headingSize,
+      bodyWeight: probeStyles.fontWeight || bodyStyles.fontWeight,
+      bodyStyle: probeStyles.fontStyle || bodyStyles.fontStyle,
+      bodyLineHeight: probeStyles.lineHeight || bodyStyles.lineHeight,
+    };
+  }
+
+  function preferredBodySize(probeSize, bodySize) {
+    const probe = parseFloat(probeSize);
+    const body = parseFloat(bodySize);
+    if (!probe) return bodySize || "";
+    if (body && probe < body * 0.9) return bodySize;
+    return probeSize;
+  }
+
+  function themeHeadingSize(headingSize, bodySize) {
+    const heading = parseFloat(headingSize);
+    const body = parseFloat(bodySize);
+    if (!heading) return "";
+    if (body && heading > body * 1.8) {
+      return `${Math.round(body * 1.35)}px`;
+    }
+    return headingSize;
   }
 
   function applyTypography(root, options) {
     if (!root) return;
     const configuredFamily = String(options?.fontFamily ?? "").trim();
     const configuredSize = String(options?.fontSize ?? "").trim();
-    const { themeBodyFont, themeHeadingFont, bodySize } = readThemeTypography();
+    const configuredHeadingFamily = String(options?.headingFontFamily ?? "").trim();
+    const configuredHeadingSize = String(options?.headingFontSize ?? "").trim();
+    const theme = readThemeTypography(root);
 
-    const family = configuredFamily || themeBodyFont;
-    const size = configuredSize || bodySize;
+    const family = configuredFamily || theme.themeBodyFont || "inherit";
+    const size =
+      configuredSize ||
+      preferredBodySize(theme.probeSize, theme.bodySize) ||
+      "inherit";
+    const headingFamily =
+      configuredHeadingFamily || theme.themeHeadingFont || family;
+    const headingTextSize =
+      configuredHeadingSize ||
+      themeHeadingSize(theme.headingSize, theme.bodySize);
 
-    if (family) {
-      root.style.setProperty("--gk-font-family", family);
-      root.style.fontFamily = family;
+    root.style.setProperty("--gk-font-family", family);
+    root.style.fontFamily = family;
+    root.style.setProperty("--gk-font-size", size);
+    root.style.fontSize = size;
+    if (!configuredFamily && theme.bodyWeight) {
+      root.style.fontWeight = theme.bodyWeight;
     }
-    if (themeHeadingFont) {
-      root.style.setProperty("--gk-font-heading-family", themeHeadingFont);
+    if (!configuredFamily && theme.bodyStyle) {
+      root.style.fontStyle = theme.bodyStyle;
     }
-    if (size) {
-      root.style.setProperty("--gk-font-size", size);
-      root.style.fontSize = size;
+    if (!configuredSize && theme.bodyLineHeight && theme.bodyLineHeight !== "normal") {
+      root.style.lineHeight = theme.bodyLineHeight;
+    }
+    root.style.setProperty("--gk-font-heading-family", headingFamily);
+    if (headingTextSize) {
+      root.style.setProperty("--gk-font-heading-size", headingTextSize);
+    } else {
+      root.style.removeProperty("--gk-font-heading-size");
     }
   }
 
@@ -119,7 +174,12 @@
       root.style.setProperty(CSS_VARS[key], theme[key]);
     });
 
-    applyTypography(root, { fontFamily, fontSize });
+    applyTypography(root, {
+      fontFamily,
+      fontSize,
+      headingFontFamily: appearance?.headingFontFamily,
+      headingFontSize: appearance?.headingFontSize,
+    });
     applyAppearance(root, appearance);
   }
 

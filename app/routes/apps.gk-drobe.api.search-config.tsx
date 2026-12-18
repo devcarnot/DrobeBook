@@ -12,5 +12,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) =>
       widgetBackgroundColor: widget.widgetBackgroundColor,
       fontFamily: widget.fontFamily,
       fontSize: widget.fontSize,
+      headingFontFamily: widget.headingFontFamily,
+      headingFontSize: widget.headingFontSize,
     };
   });

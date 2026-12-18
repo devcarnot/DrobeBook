@@ -69,7 +69,7 @@ dynamic-checkout,
 
 .gk-drobe-booking__label {
   display: block;
-  font-size: 0.8125rem;
+  font-size: 1em;
   font-weight: 600;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -91,7 +91,7 @@ dynamic-checkout,
   border-radius: var(--gk-field-radius, 0);
   padding: 0.65rem 0.95rem;
   font: inherit;
-  font-size: 0.875rem;
+  font-size: 1em;
   line-height: 1.3;
   cursor: pointer;
   display: inline-flex;
@@ -133,7 +133,7 @@ dynamic-checkout,
 
 .gk-drobe-booking__instructions,
 .gk-drobe-booking__postage {
-  font-size: 0.8125rem;
+  font-size: 1em;
   line-height: 1.55;
   color: var(--gk-muted-text);
   margin: -0.35rem 0 1.15rem;
@@ -146,7 +146,7 @@ dynamic-checkout,
 .gk-drobe-booking__day-tooltip {
   margin: 0.5rem 0 0;
   padding: 0.65rem 0.85rem;
-  font-size: 0.8125rem;
+  font-size: 1em;
   line-height: 1.45;
   color: var(--gk-date-text);
   background: var(--gk-tooltip-bg, #f4f4f4);
@@ -167,7 +167,7 @@ dynamic-checkout,
   align-items: center;
   justify-content: space-between;
   margin-bottom: 1rem;
-  font-size: 1rem;
+  font-size: 1em;
   font-weight: 600;
 }
 
@@ -176,6 +176,8 @@ dynamic-checkout,
   flex: 1;
   text-align: center;
   color: var(--gk-brand-accent, #6d0202);
+  font-family: var(--gk-font-heading-family, inherit);
+  font-size: var(--gk-font-heading-size, 1.15em);
   font-weight: 600;
 }
 
@@ -189,7 +191,7 @@ dynamic-checkout,
   padding: 0;
   cursor: pointer;
   font: inherit;
-  font-size: 1.25rem;
+  font-size: 1.25em;
   line-height: 1;
   display: inline-flex;
   align-items: center;
@@ -219,13 +221,13 @@ dynamic-checkout,
 .gk-drobe-booking__day {
   text-align: center;
   padding: 0;
-  font-size: 0.8125rem;
+  font-size: 1em;
 }
 
 .gk-drobe-booking__weekday {
   font-weight: 600;
   color: var(--gk-weekday-text);
-  font-size: 0.75rem;
+  font-size: 1em;
   text-transform: capitalize;
   padding: 0.35rem 0;
 }
@@ -242,7 +244,7 @@ dynamic-checkout,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.875rem;
+  font-size: 1em;
   transition:
     background 0.15s ease,
     color 0.15s ease;
@@ -335,7 +337,7 @@ dynamic-checkout,
 }
 
 .gk-drobe-booking__summary-item strong {
-  font-size: 0.9375rem;
+  font-size: 1em;
   word-break: break-word;
 }
 
@@ -345,7 +347,7 @@ dynamic-checkout,
 }
 
 .gk-drobe-booking__summary-label {
-  font-size: 0.6875rem;
+  font-size: 1em;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -358,13 +360,13 @@ dynamic-checkout,
   align-items: center;
   justify-content: flex-end;
   gap: 0.35rem 0.5rem;
-  font-size: 0.8125rem;
+  font-size: 1em;
   cursor: pointer;
   line-height: 1.4;
 }
 
 .gk-drobe-booking__protection a {
-  font-size: 0.75rem;
+  font-size: 1em;
   color: inherit;
 }
 
@@ -376,7 +378,7 @@ dynamic-checkout,
   border: 1px solid rgba(0, 0, 0, 0.12);
   border-radius: var(--gk-field-radius, 0);
   font: inherit;
-  font-size: 0.9375rem;
+  font-size: 1em;
   background: #fff;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -395,7 +397,7 @@ dynamic-checkout,
   background: var(--gk-button-bg);
   color: var(--gk-button-text);
   font: inherit;
-  font-size: 0.9375rem;
+  font-size: 1em;
   font-weight: 700;
   cursor: pointer;
   margin-top: 0.25rem;
@@ -420,7 +422,7 @@ dynamic-checkout,
 
 .gk-drobe-booking__error {
   color: #b00020;
-  font-size: 0.875rem;
+  font-size: 1em;
   margin-top: 0.85rem;
   padding: 0.75rem 1rem;
   background: rgba(176, 0, 32, 0.06);
@@ -428,7 +430,7 @@ dynamic-checkout,
 }
 
 .gk-drobe-booking__loading {
-  font-size: 0.875rem;
+  font-size: 1em;
   color: var(--gk-muted-text);
   margin-bottom: 0.5rem;
   text-align: center;
@@ -436,7 +438,8 @@ dynamic-checkout,
 
 .gk-drobe-booking__addons-heading {
   margin: 0 0 0.75rem;
-  font-size: 1rem;
+  font-family: var(--gk-font-heading-family, inherit);
+  font-size: var(--gk-font-heading-size, 1.15em);
   font-weight: 500;
   line-height: 1.35;
   color: var(--gk-label-text);
@@ -457,7 +460,7 @@ dynamic-checkout,
   border-radius: var(--gk-field-radius, 0);
   background: #fff;
   cursor: pointer;
-  font-size: 0.875rem;
+  font-size: 1em;
   line-height: 1.35;
   transition:
     background 0.15s ease,
@@ -508,7 +511,7 @@ dynamic-checkout,
 .gk-drobe-booking__addon-price {
   flex-shrink: 0;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: 1em;
   color: var(--gk-date-text);
 }
 
@@ -522,7 +525,7 @@ dynamic-checkout,
   display: flex;
   align-items: flex-start;
   gap: 0.55rem;
-  font-size: 0.875rem;
+  font-size: 1em;
   line-height: 1.45;
   color: var(--gk-label-text);
 }
@@ -538,7 +541,7 @@ dynamic-checkout,
   border-radius: var(--gk-field-radius, 0);
   background: rgba(0, 128, 96, 0.08);
   color: #004c3f;
-  font-size: 0.875rem;
+  font-size: 1em;
   line-height: 1.4;
 }
 
@@ -554,7 +557,7 @@ dynamic-checkout,
   background: transparent;
   color: var(--gk-button-bg);
   font: inherit;
-  font-size: 0.875rem;
+  font-size: 1em;
   font-weight: 600;
   text-decoration: underline;
   cursor: pointer;
@@ -599,7 +602,7 @@ dynamic-checkout,
   display: flex;
   align-items: center;
   padding: 0 0.65rem;
-  font-size: 0.9375rem;
+  font-size: 1em;
   color: var(--gk-muted-text);
   background: rgba(0, 0, 0, 0.04);
   border-right: 1px solid var(--gk-choice-border);
@@ -612,7 +615,7 @@ dynamic-checkout,
   border: none;
   padding: 0.65rem 0.75rem;
   font: inherit;
-  font-size: 0.9375rem;
+  font-size: 1em;
   background: transparent;
 }
 
@@ -642,7 +645,7 @@ dynamic-checkout,
 
 .gk-drobe-booking__waitlist-copy {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: 1em;
   color: var(--gk-muted-text);
 }
 
@@ -650,7 +653,7 @@ dynamic-checkout,
   margin-top: 0.75rem;
   padding: 0.65rem 0.85rem;
   border-radius: var(--gk-field-radius, 0);
-  font-size: 0.875rem;
+  font-size: 1em;
   line-height: 1.4;
 }
 
@@ -698,6 +701,6 @@ dynamic-checkout,
   }
 
   .gk-drobe-booking__day {
-    font-size: 0.75rem;
+    font-size: 1em;
   }
 }

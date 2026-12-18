@@ -286,6 +286,8 @@
             fieldRadius: widgetConfig.fieldRadius || this.config.fieldRadius,
             widgetBackgroundColor:
               widgetConfig.widgetBackgroundColor || this.config.widgetBackgroundColor,
+            headingFontFamily: widgetConfig.headingFontFamily,
+            headingFontSize: widgetConfig.headingFontSize,
           },
           widgetConfig.fontSize,
         );

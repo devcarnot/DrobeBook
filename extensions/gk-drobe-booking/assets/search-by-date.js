@@ -180,6 +180,8 @@
           window.GkDrobeTheme.applyTypography(element, {
             fontFamily: this.searchConfig.fontFamily,
             fontSize: this.searchConfig.fontSize,
+            headingFontFamily: this.searchConfig.headingFontFamily,
+            headingFontSize: this.searchConfig.headingFontSize,
           });
         });
       }
@@ -207,8 +209,14 @@
       });
 
       const title = this.root.querySelector(".gk-drobe-search__title");
-      if (title && themeHeadingFont) {
-        title.style.fontFamily = themeHeadingFont;
+      const headingFamily =
+        String(this.searchConfig.headingFontFamily || "").trim() || themeHeadingFont;
+      const headingSize = String(this.searchConfig.headingFontSize || "").trim();
+      if (title && headingFamily) {
+        title.style.fontFamily = headingFamily;
+      }
+      if (title && headingSize) {
+        title.style.fontSize = headingSize;
       }
     }
 
@@ -476,19 +484,19 @@
         spacious: { block: "4rem", inline: "1.5rem" },
       };
       const titleSizeMap = {
-        small: "clamp(1.5rem, 3vw, 2rem)",
-        medium: "clamp(2rem, 4vw, 2.75rem)",
-        large: "clamp(2.25rem, 5vw, 3.25rem)",
+        small: "1.35em",
+        medium: "1.6em",
+        large: "1.9em",
       };
       const inputRadiusMap = {
         square: "0",
         rounded: "8px",
         pill: "9999px",
       };
-      const fontSizeMap = {
-        small: "0.875rem",
-        medium: "1.0625rem",
-        large: "1.25rem",
+      const fontScaleMap = {
+        small: 0.875,
+        medium: 1,
+        large: 1.25,
       };
 
       const padding = paddingMap[layout.sectionPadding] || paddingMap.default;
@@ -524,15 +532,20 @@
         );
         element.style.setProperty("--gk-search-section-padding-block", padding.block);
         element.style.setProperty("--gk-search-section-padding-inline", padding.inline);
+        const headingSize = String(this.searchConfig?.headingFontSize || "").trim();
         element.style.setProperty(
           "--gk-search-title-size",
-          titleSizeMap[layout.titleSize] || titleSizeMap.medium,
+          headingSize || titleSizeMap[layout.titleSize] || titleSizeMap.medium,
         );
         element.style.setProperty(
           "--gk-search-input-radius",
           inputRadiusMap[layout.inputStyle] || inputRadiusMap.square,
         );
-        const fontSize = fontSizeMap[layout.fontSize] || fontSizeMap.medium;
+        const scale = fontScaleMap[layout.fontSize] || fontScaleMap.medium;
+        const configured = String(this.searchConfig?.fontSize || "").trim();
+        const themeSize = getComputedStyle(document.body).fontSize || "16px";
+        const base = configured || themeSize;
+        const fontSize = scale === 1 ? base : `calc(${base} * ${scale})`;
         element.style.setProperty("--gk-search-base-size", fontSize);
         element.style.fontSize = fontSize;
       });

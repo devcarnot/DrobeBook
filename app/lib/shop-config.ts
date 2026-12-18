@@ -506,6 +506,12 @@ export function parseShopConfig(raw: string | null | undefined): ShopConfig {
           fontSize: normalizeWidgetFontSize(
             (parsed.widget as Partial<WidgetConfig> | undefined)?.fontSize,
           ),
+          headingFontFamily: normalizeWidgetFontFamily(
+            (parsed.widget as Partial<WidgetConfig> | undefined)?.headingFontFamily,
+          ),
+          headingFontSize: normalizeWidgetFontSize(
+            (parsed.widget as Partial<WidgetConfig> | undefined)?.headingFontSize,
+          ),
         },
         appointment: {
           ...DEFAULT_APPOINTMENT_CONFIG,

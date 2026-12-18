@@ -134,7 +134,8 @@
 
 .gk-drobe-tryon-page__title {
   margin: 0 0 0.5rem;
-  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-family: var(--gk-font-heading-family, inherit);
+  font-size: var(--gk-font-heading-size, 1.6em);
   line-height: 1.15;
   font-weight: 500;
   letter-spacing: 0.01em;
@@ -142,7 +143,7 @@
 
 .gk-drobe-tryon-page__price {
   margin: 0 0 1rem;
-  font-size: 1.125rem;
+  font-size: 1em;
   font-weight: 600;
 }
 
@@ -150,7 +151,7 @@
   margin: 0 0 1.25rem;
   color: rgba(0, 0, 0, 0.72);
   line-height: 1.6;
-  font-size: 0.95rem;
+  font-size: 1em;
 }
 
 .gk-drobe-tryon-page__description p:first-child {
@@ -216,7 +217,8 @@
 .gk-drobe-tryon__intro,
 .gk-drobe-tryon__confirm-title {
   text-align: left;
-  font-size: 1.0625rem;
+  font-family: var(--gk-font-heading-family, inherit);
+  font-size: var(--gk-font-heading-size, 1.15em);
   font-weight: 600;
   margin: 0 0 1.35rem;
   padding-bottom: 1rem;
@@ -228,7 +230,7 @@
   text-align: center;
   margin: 0 0 1.25rem;
   color: var(--gk-muted-text);
-  font-size: 0.9375rem;
+  font-size: 1em;
 }
 
 .gk-drobe-tryon__group {
@@ -238,7 +240,7 @@
 .gk-drobe-tryon__label,
 .gk-drobe-tryon__section-title {
   display: block;
-  font-size: 0.8125rem;
+  font-size: 1em;
   font-weight: 600;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -250,7 +252,8 @@
   margin-top: 0;
   margin-bottom: 1rem;
   text-transform: none;
-  font-size: 0.9375rem;
+  font-family: var(--gk-font-heading-family, inherit);
+  font-size: var(--gk-font-heading-size, 1.15em);
   letter-spacing: 0;
   color: var(--gk-label-text);
 }
@@ -294,7 +297,7 @@
   border-radius: var(--gk-field-radius, 0);
   padding: 0.85rem 1.15rem;
   font: inherit;
-  font-size: 0.9375rem;
+  font-size: 1em;
   line-height: 1.35;
   cursor: pointer;
   text-align: center;
@@ -335,7 +338,7 @@
   align-items: center;
   justify-content: space-between;
   margin-bottom: 1rem;
-  font-size: 1rem;
+  font-size: 1em;
   font-weight: 600;
 }
 
@@ -344,6 +347,8 @@
   flex: 1;
   text-align: center;
   color: var(--gk-brand-accent, #6d0202);
+  font-family: var(--gk-font-heading-family, inherit);
+  font-size: var(--gk-font-heading-size, 1.15em);
   font-weight: 600;
 }
 
@@ -353,7 +358,7 @@
   border-radius: var(--gk-field-radius, 0);
   width: 2rem;
   height: 2rem;
-  font-size: 1.25rem;
+  font-size: 1.25em;
   line-height: 1;
   cursor: pointer;
   color: rgba(0, 0, 0, 0.55);
@@ -383,14 +388,14 @@
 .gk-drobe-tryon__day {
   text-align: center;
   padding: 0;
-  font-size: 0.8125rem;
+  font-size: 1em;
 }
 
 .gk-drobe-tryon__weekday {
   color: var(--gk-weekday-text, #737373);
   font-weight: 600;
   padding: 0.35rem 0;
-  font-size: 0.75rem;
+  font-size: 1em;
   text-transform: capitalize;
 }
 
@@ -408,7 +413,7 @@
   transition:
     background 0.15s ease,
     color 0.15s ease;
-  font-size: 0.875rem;
+  font-size: 1em;
 }
 
 .gk-drobe-tryon__day:hover:not(.gk-drobe-tryon__day--unavailable):not(
@@ -460,11 +465,11 @@
   margin: 0;
   padding: 1rem 0 0.85rem;
   border-top: 1px solid rgba(0, 0, 0, 0.06);
-  font-size: 0.9375rem;
+  font-size: 1em;
 }
 
 .gk-drobe-tryon__price-row strong {
-  font-size: 1.0625rem;
+  font-size: 1em;
 }
 
 .gk-drobe-tryon__submit {
@@ -474,7 +479,7 @@
   color: var(--gk-button-text);
   padding: 1rem 1.35rem;
   font: inherit;
-  font-size: 0.9375rem;
+  font-size: 1em;
   font-weight: 700;
   border-radius: var(--gk-field-radius, 0);
   cursor: pointer;
@@ -508,7 +513,7 @@
   align-items: center;
   margin-top: 0.85rem;
   padding-top: 0.85rem;
-  font-size: 0.8125rem;
+  font-size: 1em;
   color: var(--gk-muted-text);
 }
 
@@ -539,11 +544,11 @@
 .gk-drobe-tryon__summary-copy p {
   margin: 0.35rem 0 0;
   color: var(--gk-muted-text);
-  font-size: 0.875rem;
+  font-size: 1em;
 }
 
 .gk-drobe-tryon__note {
-  font-size: 0.875rem;
+  font-size: 1em;
   margin: 1rem 0 0.5rem;
   line-height: 1.5;
 }
@@ -552,13 +557,13 @@
   display: flex;
   gap: 0.65rem;
   align-items: flex-start;
-  font-size: 0.875rem;
+  font-size: 1em;
   line-height: 1.45;
 }
 
 .gk-drobe-tryon__loading,
 .gk-drobe-tryon__error {
-  font-size: 0.875rem;
+  font-size: 1em;
 }
 
 .gk-drobe-tryon__error {
@@ -581,7 +586,7 @@
   border-radius: var(--gk-field-radius, 0);
   background: rgba(0, 128, 96, 0.08);
   color: #004c3f;
-  font-size: 0.875rem;
+  font-size: 1em;
   line-height: 1.4;
 }
 
@@ -597,7 +602,7 @@
   background: transparent;
   color: var(--gk-button-bg, #0f766e);
   font: inherit;
-  font-size: 0.875rem;
+  font-size: 1em;
   font-weight: 600;
   text-decoration: underline;
   cursor: pointer;
@@ -613,14 +618,14 @@
 
 .gk-drobe-tryon__waitlist-copy {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: 1em;
   color: rgba(0, 0, 0, 0.55);
 }
 
 .gk-drobe-tryon__waitlist-message {
   padding: 0.75rem 1rem;
   border-radius: var(--gk-field-radius, 0);
-  font-size: 0.875rem;
+  font-size: 1em;
 }
 
 .gk-drobe-tryon__submit--secondary {

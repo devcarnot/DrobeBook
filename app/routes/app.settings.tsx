@@ -187,6 +187,8 @@ function WidgetConfigHiddenFields({ draft }: { draft: WidgetConfig }) {
       />
       <input type="hidden" name="fontFamily" value={draft.fontFamily} />
       <input type="hidden" name="fontSize" value={draft.fontSize} />
+      <input type="hidden" name="headingFontFamily" value={draft.headingFontFamily} />
+      <input type="hidden" name="headingFontSize" value={draft.headingFontSize} />
       <input type="hidden" name="damageProtectionVariantId" value={draft.damageProtectionVariantId} />
       <input type="hidden" name="damageProtectionProductTitle" value={draft.damageProtectionProductTitle} />
       <input type="hidden" name="damageProtectionLabel" value={draft.damageProtectionLabel} />
@@ -348,21 +350,35 @@ function SettingsTabPanel({
         <s-stack direction="block" gap="base">
           <s-text type="strong">Typography</s-text>
           <s-paragraph tone="neutral" color="subdued">
-            Leave blank to match your live theme body font and size. Set values here to
-            override across booking, try-on, and search widgets.
+            Leave a field blank to use the live theme. Body settings cover labels, choices,
+            and form text. Heading settings cover titles such as the calendar month.
           </s-paragraph>
           <ResponsiveGrid layout="2">
             <s-text-field
-              label="Font family (optional)"
+              label="Body font family"
               value={draft.fontFamily}
-              placeholder="Inherit from theme"
+              placeholder="Match theme"
               onChange={(event) => updateDraft("fontFamily", event.currentTarget.value)}
             />
             <s-text-field
-              label="Font size (optional)"
+              label="Body font size"
               value={draft.fontSize}
-              placeholder="Inherit from theme (e.g. 16px)"
+              placeholder="Match theme (e.g. 16px)"
               onChange={(event) => updateDraft("fontSize", event.currentTarget.value)}
+            />
+            <s-text-field
+              label="Heading font family"
+              value={draft.headingFontFamily}
+              placeholder="Match theme headings"
+              onChange={(event) =>
+                updateDraft("headingFontFamily", event.currentTarget.value)
+              }
+            />
+            <s-text-field
+              label="Heading font size"
+              value={draft.headingFontSize}
+              placeholder="Match theme headings (e.g. 28px)"
+              onChange={(event) => updateDraft("headingFontSize", event.currentTarget.value)}
             />
           </ResponsiveGrid>
         </s-stack>

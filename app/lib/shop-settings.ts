@@ -58,6 +58,8 @@ export type WidgetConfig = {
   hireAddOns: HireAddOn[];
   fontFamily: string;
   fontSize: string;
+  headingFontFamily: string;
+  headingFontSize: string;
   colors: WidgetColorScheme;
   visibleFields: WidgetVisibleFields;
   widgetBackgroundColor: string;
@@ -85,6 +87,8 @@ export const DEFAULT_WIDGET_CONFIG: WidgetConfig = {
   hireAddOns: [],
   fontFamily: "",
   fontSize: "",
+  headingFontFamily: "",
+  headingFontSize: "",
   colors: { ...DEFAULT_WIDGET_COLORS },
   visibleFields: { ...DEFAULT_WIDGET_VISIBLE_FIELDS },
   widgetBackgroundColor: DEFAULT_WIDGET_BACKGROUND,
@@ -154,6 +158,12 @@ export function widgetConfigFromFormData(formData: FormData): WidgetConfig {
     hireAddOns: hireAddOnsFromFormData(formData),
     fontFamily: normalizeWidgetFontFamily(String(formData.get("fontFamily") ?? "")),
     fontSize: normalizeWidgetFontSize(String(formData.get("fontSize") ?? "")),
+    headingFontFamily: normalizeWidgetFontFamily(
+      String(formData.get("headingFontFamily") ?? ""),
+    ),
+    headingFontSize: normalizeWidgetFontSize(
+      String(formData.get("headingFontSize") ?? ""),
+    ),
     colors: widgetColorsFromFormData(formData),
     visibleFields: widgetVisibleFieldsFromFormData(formData),
     widgetBackgroundColor: normalizeWidgetBackground(
@@ -183,6 +193,8 @@ export function parseWidgetConfig(raw: string | null | undefined): WidgetConfig 
     parsed.hireAddOns = normalizeHireAddOns(parsed.hireAddOns);
     parsed.fontFamily = normalizeWidgetFontFamily(parsed.fontFamily);
     parsed.fontSize = normalizeWidgetFontSize(parsed.fontSize);
+    parsed.headingFontFamily = normalizeWidgetFontFamily(parsed.headingFontFamily);
+    parsed.headingFontSize = normalizeWidgetFontSize(parsed.headingFontSize);
     parsed.visibleFields = parseWidgetVisibleFields(parsed.visibleFields);
     parsed.widgetBackgroundColor = normalizeWidgetBackground(
       parsed.widgetBackgroundColor,
