@@ -68,7 +68,7 @@
       rootStyles.getPropertyValue("--font-body-family").trim() ||
       rootStyles.getPropertyValue("--font-body").trim();
     const bodyPx = parseFloat(bodyStyles.fontSize) || 16;
-    const headingEl = [...document.querySelectorAll("h1, .product__title, h2")].find(
+    const headingEl = [...document.querySelectorAll("h1, .h1")].find(
       (element) => parseFloat(getComputedStyle(element).fontSize) >= bodyPx,
     );
     const headingStyles = headingEl ? getComputedStyle(headingEl) : null;
@@ -104,8 +104,8 @@
     const heading = parseFloat(headingSize);
     const body = parseFloat(bodySize);
     if (!heading) return "";
-    if (body && heading > body * 1.8) {
-      return `${Math.round(body * 1.35)}px`;
+    if (body && heading > body * 2.6) {
+      return `${Math.round(body * 2)}px`;
     }
     return headingSize;
   }
