@@ -8,6 +8,7 @@ export type SearchContentWidth =
 export type SearchSectionPadding = "compact" | "default" | "spacious";
 export type SearchTitleSize = "small" | "medium" | "large";
 export type SearchInputStyle = "square" | "rounded" | "pill";
+export type SearchFontSize = "small" | "medium" | "large";
 
 export type SearchLayoutSettings = {
   contentWidth: SearchContentWidth;
@@ -15,6 +16,7 @@ export type SearchLayoutSettings = {
   titleSize: SearchTitleSize;
   inputStyle: SearchInputStyle;
   fullBleedBackground: boolean;
+  fontSize: SearchFontSize;
 };
 
 export const DEFAULT_SEARCH_LAYOUT: SearchLayoutSettings = {
@@ -23,6 +25,7 @@ export const DEFAULT_SEARCH_LAYOUT: SearchLayoutSettings = {
   titleSize: "medium",
   inputStyle: "square",
   fullBleedBackground: true,
+  fontSize: "medium",
 };
 
 const CONTENT_WIDTH_VALUES: Record<SearchContentWidth, string> = {
@@ -59,6 +62,12 @@ const TITLE_SIZE_VALUES: Record<SearchTitleSize, string> = {
   small: "clamp(1.5rem, 3vw, 2rem)",
   medium: "clamp(2rem, 4vw, 2.75rem)",
   large: "clamp(2.25rem, 5vw, 3.25rem)",
+};
+
+const FONT_SIZE_VALUES: Record<SearchFontSize, string> = {
+  small: "0.875rem",
+  medium: "1.0625rem",
+  large: "1.25rem",
 };
 
 const INPUT_RADIUS_VALUES: Record<SearchInputStyle, string> = {
@@ -108,6 +117,11 @@ export function parseSearchLayout(
       typeof raw.fullBleedBackground === "boolean"
         ? raw.fullBleedBackground
         : DEFAULT_SEARCH_LAYOUT.fullBleedBackground,
+    fontSize: parseEnumField(
+      raw.fontSize ?? null,
+      ["small", "medium", "large"],
+      DEFAULT_SEARCH_LAYOUT.fontSize,
+    ),
   };
 }
 
@@ -134,6 +148,11 @@ export function searchLayoutFromFormData(formData: FormData): SearchLayoutSettin
       DEFAULT_SEARCH_LAYOUT.inputStyle,
     ),
     fullBleedBackground: String(formData.get("fullBleedBackground") ?? "") === "true",
+    fontSize: parseEnumField(
+      formData.get("fontSize"),
+      ["small", "medium", "large"],
+      DEFAULT_SEARCH_LAYOUT.fontSize,
+    ),
   };
 }
 
@@ -148,6 +167,7 @@ export function searchLayoutToCssVariables(
       LANDING_FORM_MAX_WIDTH_VALUES[layout.contentWidth],
     "--gk-search-section-padding-block": padding.block,
     "--gk-search-section-padding-inline": padding.inline,
+    "--gk-search-base-size": FONT_SIZE_VALUES[layout.fontSize],
     "--gk-search-title-size": TITLE_SIZE_VALUES[layout.titleSize],
     "--gk-search-input-radius": INPUT_RADIUS_VALUES[layout.inputStyle],
     "--gk-search-full-bleed": layout.fullBleedBackground ? "1" : "0",
@@ -169,6 +189,11 @@ export const SEARCH_LAYOUT_FIELDS = {
     { value: "spacious", label: "Spacious" },
   ],
   titleSize: [
+    { value: "small", label: "Small" },
+    { value: "medium", label: "Medium" },
+    { value: "large", label: "Large" },
+  ],
+  fontSize: [
     { value: "small", label: "Small" },
     { value: "medium", label: "Medium" },
     { value: "large", label: "Large" },

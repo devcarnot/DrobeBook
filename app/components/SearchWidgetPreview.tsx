@@ -43,7 +43,7 @@ function PreviewFrame({
               boxSizing: "border-box",
               fontFamily:
                 'var(--font-body-family, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif)',
-              fontSize: "1rem",
+              fontSize: "var(--gk-search-base-size, 1rem)",
               lineHeight: 1.5,
               color: "#1a1a1a",
             }}
@@ -233,8 +233,8 @@ export function SearchWidgetPreview({ config }: { config: SearchConfig }) {
               maxWidth: LANDING_FORM_MAX_WIDTH_VALUES[config.layout.contentWidth],
               marginInline: "auto",
               padding: "1.25rem 1.15rem 1.35rem",
-              background: "#ffffff",
-              border: "1px solid var(--gk-search-input-border, rgba(26, 26, 26, 0.08))",
+              background: "var(--gk-search-panel-bg, #ffffff)",
+              border: "1px solid var(--gk-search-panel-border, var(--gk-search-input-border, rgba(26, 26, 26, 0.08)))",
               borderRadius: 0,
               boxShadow: "0 12px 36px rgba(26, 26, 26, 0.07)",
               boxSizing: "border-box",

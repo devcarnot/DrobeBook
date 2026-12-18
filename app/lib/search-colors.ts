@@ -6,16 +6,31 @@ export type SearchColorScheme = {
   buttonText: string;
   inputBg: string;
   inputBorder: string;
+  panelBorder: string;
+  transparentBackground: boolean;
 };
 
+const SEARCH_HEX_COLOR_KEYS = [
+  "sectionBg",
+  "titleText",
+  "labelText",
+  "buttonBg",
+  "buttonText",
+  "inputBg",
+  "inputBorder",
+  "panelBorder",
+] as const satisfies ReadonlyArray<keyof SearchColorScheme>;
+
 export const DEFAULT_SEARCH_COLORS: SearchColorScheme = {
-  sectionBg: "#F7F5F2",
-  titleText: "#111111",
-  labelText: "#8C8C8C",
-  buttonBg: "#D8CDB8",
-  buttonText: "#111111",
+  sectionBg: "#F8F5F0",
+  titleText: "#6D0202",
+  labelText: "#6D0202",
+  buttonBg: "#6D0202",
+  buttonText: "#FFFFFF",
   inputBg: "#FFFFFF",
-  inputBorder: "#2E2E2E",
+  inputBorder: "#6D0202",
+  panelBorder: "#6D0202",
+  transparentBackground: false,
 };
 
 const HEX_COLOR = /^#([0-9A-Fa-f]{6})$/;
@@ -36,9 +51,13 @@ export function parseSearchColors(
     return colors;
   }
 
-  for (const key of Object.keys(DEFAULT_SEARCH_COLORS) as Array<keyof SearchColorScheme>) {
-    colors[key] = normalizeHexColor(raw[key], DEFAULT_SEARCH_COLORS[key]);
+  for (const key of SEARCH_HEX_COLOR_KEYS) {
+    colors[key] = normalizeHexColor(
+      raw[key] as string | null | undefined,
+      DEFAULT_SEARCH_COLORS[key],
+    );
   }
+  colors.transparentBackground = raw.transparentBackground === true;
 
   return colors;
 }
@@ -46,12 +65,14 @@ export function parseSearchColors(
 export function searchColorsFromFormData(formData: FormData): SearchColorScheme {
   const colors = { ...DEFAULT_SEARCH_COLORS };
 
-  for (const key of Object.keys(DEFAULT_SEARCH_COLORS) as Array<keyof SearchColorScheme>) {
+  for (const key of SEARCH_HEX_COLOR_KEYS) {
     colors[key] = normalizeHexColor(
       String(formData.get(`color_${key}`) ?? ""),
       DEFAULT_SEARCH_COLORS[key],
     );
   }
+  colors.transparentBackground =
+    String(formData.get("color_transparentBackground") ?? "") === "1";
 
   return colors;
 }
@@ -64,13 +85,18 @@ export const SEARCH_COLOR_FIELDS = [
   { key: "buttonText" as const, label: "Search button text" },
   { key: "inputBg" as const, label: "Input background" },
   { key: "inputBorder" as const, label: "Input border" },
+  { key: "panelBorder" as const, label: "Border color" },
 ] as const;
 
 export function searchColorsToCssVariables(
   colors: SearchColorScheme,
 ): Record<string, string> {
   return {
-    "--gk-search-section-bg": colors.sectionBg,
+    "--gk-search-section-bg": colors.transparentBackground
+      ? "transparent"
+      : colors.sectionBg,
+    "--gk-search-panel-bg": colors.transparentBackground ? "transparent" : "#FFFFFF",
+    "--gk-search-panel-border": colors.panelBorder,
     "--gk-search-title-text": colors.titleText,
     "--gk-label-text": colors.labelText,
     "--gk-button-bg": colors.buttonBg,

@@ -422,6 +422,7 @@
         buttonText: ["--gk-button-text"],
         inputBg: ["--gk-search-input-bg"],
         inputBorder: ["--gk-search-input-border"],
+        panelBorder: ["--gk-search-panel-border"],
       };
 
       const targets = section ? [this.root, section] : [this.root];
@@ -437,8 +438,16 @@
         });
       });
 
-      if (section && section !== this.root && colors.sectionBg) {
-        section.style.background = colors.sectionBg;
+      const sectionBg = colors.transparentBackground ? "transparent" : colors.sectionBg;
+      const panelBg = colors.transparentBackground ? "transparent" : "#ffffff";
+      targets.forEach((element) => {
+        if (sectionBg) {
+          element.style.setProperty("--gk-search-section-bg", sectionBg);
+        }
+        element.style.setProperty("--gk-search-panel-bg", panelBg);
+      });
+      if (section && section !== this.root && sectionBg) {
+        section.style.background = sectionBg;
       }
     }
 
@@ -475,6 +484,11 @@
         square: "0",
         rounded: "8px",
         pill: "9999px",
+      };
+      const fontSizeMap = {
+        small: "0.875rem",
+        medium: "1.0625rem",
+        large: "1.25rem",
       };
 
       const padding = paddingMap[layout.sectionPadding] || paddingMap.default;
@@ -518,6 +532,9 @@
           "--gk-search-input-radius",
           inputRadiusMap[layout.inputStyle] || inputRadiusMap.square,
         );
+        const fontSize = fontSizeMap[layout.fontSize] || fontSizeMap.medium;
+        element.style.setProperty("--gk-search-base-size", fontSize);
+        element.style.fontSize = fontSize;
       });
     }
 

@@ -33,6 +33,7 @@ import {
   getShopSearchConfig,
   saveShopSearchConfig,
 } from "../lib/shop-settings.server";
+import { readCheckValue } from "../lib/read-field-value";
 import { authenticate } from "../shopify.server";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 
@@ -63,6 +64,11 @@ function SearchColorHiddenFields({ colors }: { colors: SearchColorScheme }) {
       {SEARCH_COLOR_FIELDS.map(({ key }) => (
         <input key={key} type="hidden" name={`color_${key}`} value={colors[key]} />
       ))}
+      <input
+        type="hidden"
+        name="color_transparentBackground"
+        value={colors.transparentBackground ? "1" : "0"}
+      />
     </div>
   );
 }
@@ -372,9 +378,59 @@ export default function SearchSettingsPage() {
                   <s-stack direction="block" gap="small">
                     <s-text type="strong">Color scheme</s-text>
                     <s-paragraph tone="neutral" color="subdued">
-                      Colors for the page title, labels, inputs, and search button.
+                      Colours, border, transparent background, and form font size for the
+                      search section.
                     </s-paragraph>
                   </s-stack>
+
+                  <s-select
+                    label="Form font size"
+                    name="fontSize"
+                    value={draft.layout.fontSize}
+                    details="Makes labels, field text, and the search button smaller or larger."
+                    onChange={(event) =>
+                      updateDraftLayout(
+                        "fontSize",
+                        event.currentTarget.value as SearchLayoutSettings["fontSize"],
+                      )
+                    }
+                  >
+                    {SEARCH_LAYOUT_FIELDS.fontSize.map((option) => (
+                      <s-option key={option.value} value={option.value}>
+                        {option.label}
+                      </s-option>
+                    ))}
+                  </s-select>
+
+                  <label
+                    style={{
+                      display: "flex",
+                      gap: "0.65rem",
+                      alignItems: "flex-start",
+                      fontSize: "0.875rem",
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={draft.colors.transparentBackground}
+                      onChange={(event) =>
+                        setDraft((current) => ({
+                          ...current,
+                          colors: {
+                            ...current.colors,
+                            transparentBackground: readCheckValue(
+                              event,
+                              !current.colors.transparentBackground,
+                            ),
+                          },
+                        }))
+                      }
+                    />
+                    <span>
+                      Transparent background. The page behind the search form shows
+                      through. Field colours and the border stay as set below.
+                    </span>
+                  </label>
 
                   <s-box padding="large" background="base" border="base" borderRadius="base">
                     <s-stack direction="block" gap="none">
