@@ -91,7 +91,7 @@ html.gk-clutch-modal-open {
   align-items: center;
   justify-content: center;
   padding: 0.75rem;
-  font-family: var(--gk-clutch-font-family, inherit);
+  font-family: var(--gk-clutch-font-family, inherit) !important;
   font-size: inherit;
   line-height: inherit;
 }
@@ -120,7 +120,7 @@ html.gk-clutch-modal-open {
   max-height: min(94vh, 52rem);
   min-height: min(78vh, 22rem);
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: 0;
   box-shadow: 0 32px 80px rgba(0, 0, 0, 0.28);
   background: var(--gk-clutch-main-bg, var(--gk-clutch-cream));
 }
@@ -147,17 +147,17 @@ html.gk-clutch-modal-open {
 .gk-clutch-modal__title {
   margin: 0 0 0.55rem;
   font-family: var(--gk-clutch-font-family, inherit);
-  font-size: var(--gk-clutch-heading-size, clamp(1.85rem, 3.5vw, 2.35rem));
+  font-size: var(--gk-clutch-heading-size, clamp(1.85rem, 3.5vw, 2.35rem)) !important;
   line-height: 1.15;
   font-weight: 400;
   letter-spacing: -0.02em;
-  color: var(--gk-clutch-heading-color, #fff);
+  color: var(--gk-clutch-heading-color, #fff) !important;
 }
 
 .gk-clutch-modal__subtitle {
   margin: 0;
-  color: var(--gk-clutch-description-color, rgba(255, 255, 255, 0.78));
-  font-size: var(--gk-clutch-description-size, 1rem);
+  color: var(--gk-clutch-description-color, rgba(255, 255, 255, 0.78)) !important;
+  font-size: var(--gk-clutch-description-size, 1rem) !important;
   line-height: 1.55;
   max-width: 24rem;
 }
@@ -185,7 +185,7 @@ html.gk-clutch-modal-open {
 
 .gk-clutch-modal__promo-line {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--gk-clutch-description-size, 1.05rem) !important;
   line-height: 1.5;
   color: var(--gk-clutch-text-color, var(--gk-clutch-ink));
   font-weight: 400;
@@ -219,7 +219,7 @@ html.gk-clutch-modal-open {
 
 .gk-clutch-modal__dates {
   margin: 0 0 0.85rem;
-  font-size: 0.95rem;
+  font-size: var(--gk-clutch-description-size, 0.95rem) !important;
   color: rgba(255, 255, 255, 0.88);
   font-weight: 500;
   line-height: 1.5;
@@ -235,7 +235,7 @@ html.gk-clutch-modal-open {
   flex-wrap: wrap;
   gap: 0;
   border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 999px;
+  border-radius: 0;
   overflow: hidden;
   background: rgba(0, 0, 0, 0.12);
 }
@@ -290,7 +290,8 @@ html.gk-clutch-modal-open {
   background: transparent;
   padding: 0.35rem 0;
   font: inherit;
-  font-size: 1.2rem;
+  font-family: var(--gk-clutch-font-family, inherit);
+  font-size: var(--gk-clutch-button-size, 1.2rem) !important;
   font-weight: 500;
   color: var(--gk-clutch-gold);
   cursor: pointer;
@@ -305,11 +306,12 @@ html.gk-clutch-modal-open {
 .gk-clutch-modal__checkout {
   width: 100%;
   border: none;
-  border-radius: 8px;
+  border-radius: 0;
   padding: 0.72rem 1rem;
   min-height: 2.75rem;
   font: inherit;
-  font-size: 0.88rem;
+  font-family: var(--gk-clutch-font-family, inherit);
+  font-size: var(--gk-clutch-button-size, 0.88rem) !important;
   font-weight: 600;
   cursor: pointer;
   background: #fff;
@@ -563,7 +565,7 @@ html.gk-clutch-modal-open {
 .gk-clutch-card__image {
   width: var(--gk-clutch-card-image-width, 5.5rem);
   height: var(--gk-clutch-card-image-height, 6.875rem);
-  border-radius: 10px;
+  border-radius: 0;
   object-fit: cover;
   object-position: center center;
   background: rgba(0, 0, 0, 0.06);
@@ -632,9 +634,9 @@ html.gk-clutch-modal-open {
 .gk-clutch-card__title {
   font-family: var(--gk-clutch-font-family, inherit);
   font-weight: 500;
-  font-size: var(--gk-clutch-product-title-size, 1.35rem);
+  font-size: var(--gk-clutch-product-title-size, 1.35rem) !important;
   line-height: 1.28;
-  color: var(--gk-clutch-product-title-color, var(--gk-clutch-text-color, var(--gk-clutch-ink)));
+  color: var(--gk-clutch-product-title-color, var(--gk-clutch-text-color, var(--gk-clutch-ink))) !important;
 }
 
 .gk-clutch-card__meta {
@@ -662,7 +664,7 @@ html.gk-clutch-modal-open {
 }
 
 .gk-clutch-card__added-label {
-  font-size: var(--gk-clutch-button-size, 0.8rem);
+  font-size: var(--gk-clutch-button-size, 0.8rem) !important;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -673,13 +675,13 @@ html.gk-clutch-modal-open {
 .gk-clutch-card__remove {
   width: 100%;
   border: 1px solid rgba(74, 16, 29, 0.35);
-  border-radius: 8px;
+  border-radius: 0;
   padding: 0.55rem 0.85rem;
   min-height: 2.35rem;
   background: transparent;
   color: var(--gk-clutch-burgundy);
   font-family: var(--gk-clutch-font-family, inherit);
-  font-size: var(--gk-clutch-button-size, 0.78rem);
+  font-size: var(--gk-clutch-button-size, 0.78rem) !important;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.18s ease, border-color 0.18s ease;
@@ -700,8 +702,8 @@ html.gk-clutch-modal-open {
   flex-direction: column;
   align-items: flex-end;
   gap: 0.15rem;
-  font-size: var(--gk-clutch-product-price-size, 1.2rem);
-  color: var(--gk-clutch-product-price-color, var(--gk-clutch-text-color, var(--gk-clutch-ink)));
+  font-size: var(--gk-clutch-product-price-size, 1.2rem) !important;
+  color: var(--gk-clutch-product-price-color, var(--gk-clutch-text-color, var(--gk-clutch-ink))) !important;
   font-weight: 600;
 }
 
@@ -726,13 +728,13 @@ html.gk-clutch-modal-open {
   width: auto;
   white-space: nowrap;
   border: none;
-  border-radius: 8px;
+  border-radius: 0;
   padding: 0.65rem 1.15rem;
   min-height: 2.5rem;
-  background: var(--gk-clutch-button-bg, var(--gk-clutch-burgundy));
-  color: var(--gk-clutch-button-text, #fff);
+  background: var(--gk-clutch-button-bg, var(--gk-clutch-burgundy)) !important;
+  color: var(--gk-clutch-button-text, #fff) !important;
   font-family: var(--gk-clutch-font-family, inherit);
-  font-size: var(--gk-clutch-button-size, 0.8rem);
+  font-size: var(--gk-clutch-button-size, 0.8rem) !important;
   font-weight: 600;
   letter-spacing: 0.02em;
   cursor: pointer;
@@ -839,7 +841,7 @@ html.gk-clutch-modal-open {
     max-height: min(calc(100dvh - 1.75rem), 62.5rem);
     min-height: min(36rem, calc(100dvh - 1.75rem));
     margin: 0 auto;
-    border-radius: 18px;
+    border-radius: 0;
     box-shadow:
       0 24px 64px rgba(0, 0, 0, 0.32),
       0 0 0 1px rgba(255, 255, 255, 0.06) inset;
@@ -855,11 +857,11 @@ html.gk-clutch-modal-open {
   }
 
   .gk-clutch-modal__title {
-    font-size: var(--gk-clutch-heading-size, 1.65rem);
+    font-size: var(--gk-clutch-heading-size, 1.65rem) !important;
   }
 
   .gk-clutch-modal__subtitle {
-    font-size: var(--gk-clutch-description-size, 0.95rem);
+    font-size: var(--gk-clutch-description-size, 0.95rem) !important;
   }
 
   .gk-clutch-modal__dates {
@@ -922,7 +924,7 @@ html.gk-clutch-modal-open {
   }
 
   .gk-clutch-card__title {
-    font-size: var(--gk-clutch-product-title-size, 1.12rem);
+    font-size: var(--gk-clutch-product-title-size, 1.12rem) !important;
   }
 
   .gk-clutch-card__meta {
@@ -941,14 +943,14 @@ html.gk-clutch-modal-open {
   .gk-clutch-card__price {
     flex-direction: column;
     align-items: flex-end;
-    font-size: var(--gk-clutch-product-price-size, 1.05rem);
+    font-size: var(--gk-clutch-product-price-size, 1.05rem) !important;
   }
 
   .gk-clutch-card__add {
     max-width: none;
     min-width: 5.75rem;
     padding: 0.55rem 0.75rem;
-    font-size: var(--gk-clutch-button-size, 0.72rem);
+    font-size: var(--gk-clutch-button-size, 0.72rem) !important;
   }
 
   .gk-clutch-card__buttons {
@@ -974,10 +976,10 @@ html.gk-clutch-modal-open {
     margin: 0 auto;
     padding: 0.9rem 1.15rem;
     min-height: 3rem;
-    font-size: 1rem;
+    font-size: var(--gk-clutch-button-size, 1rem) !important;
     font-weight: 600;
     text-align: center;
-    border-radius: 999px;
+    border-radius: 0;
     background: rgba(255, 255, 255, 0.08);
     transition: background 0.18s ease, opacity 0.18s ease;
   }
@@ -989,8 +991,23 @@ html.gk-clutch-modal-open {
 
   .gk-clutch-modal__aside-foot .gk-clutch-modal__checkout {
     min-height: 3rem;
-    border-radius: 999px;
+    border-radius: 0;
   }
+}
+
+.gk-clutch-modal .gk-clutch-modal__panel,
+.gk-clutch-modal .gk-clutch-modal__promo-pill,
+.gk-clutch-modal .gk-clutch-card,
+.gk-clutch-modal .gk-clutch-card__image,
+.gk-clutch-modal .gk-clutch-card__add,
+.gk-clutch-modal .gk-clutch-card__remove,
+.gk-clutch-modal .gk-clutch-modal__checkout,
+.gk-clutch-modal .gk-clutch-modal__skip,
+.gk-clutch-modal .gk-clutch-card__skeleton-image,
+.gk-clutch-modal .gk-clutch-card__skeleton-line,
+.gk-clutch-modal .gk-clutch-card__skeleton-price,
+.gk-clutch-modal .gk-clutch-card__skeleton-button {
+  border-radius: 0 !important;
 }
 
 .shopify-payment-button,

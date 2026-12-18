@@ -713,7 +713,7 @@
     const key = clutchOfferClientCacheKey(booking, cart);
     const fresh =
       clutchOfferCache?.key === key &&
-      Date.now() - clutchOfferCache.at < 120_000 &&
+      Date.now() - clutchOfferCache.at < 10_000 &&
       clutchOfferCache.data;
 
     if (!fresh?.enabled) {
@@ -968,6 +968,13 @@
     borderColor: "--gk-clutch-border-color",
   };
 
+  function cssDesignToken(value) {
+    return String(value ?? "")
+      .replace(/[{};<>\\]/g, "")
+      .trim()
+      .slice(0, 160);
+  }
+
   function applyPopupDesign(modal, config) {
     if (!modal?.style) {
       return;
@@ -983,6 +990,68 @@
         modal.style.removeProperty(cssVar);
       }
     });
+
+    const rules = [];
+    const declare = (selectors, property, value) => {
+      const safe = cssDesignToken(value);
+      if (safe) {
+        rules.push(`${selectors}{${property}:${safe} !important;}`);
+      }
+    };
+
+    const family = cssDesignToken(design.fontFamily);
+    if (family) {
+      rules.push(
+        `.gk-clutch-modal,.gk-clutch-modal button,.gk-clutch-modal h2,.gk-clutch-modal p,.gk-clutch-modal div{font-family:${family} !important;}`,
+      );
+    }
+
+    declare(".gk-clutch-modal .gk-clutch-modal__title", "font-size", design.headingFontSize);
+    declare(".gk-clutch-modal .gk-clutch-modal__title", "color", design.headingColor);
+    declare(
+      ".gk-clutch-modal .gk-clutch-modal__subtitle,.gk-clutch-modal .gk-clutch-modal__dates,.gk-clutch-modal .gk-clutch-modal__promo-line,.gk-clutch-modal .gk-clutch-modal__promo-code,.gk-clutch-modal .gk-clutch-modal__promo-copy",
+      "font-size",
+      design.descriptionFontSize,
+    );
+    declare(".gk-clutch-modal .gk-clutch-modal__subtitle", "color", design.descriptionColor);
+    declare(".gk-clutch-modal .gk-clutch-card__title", "font-size", design.productTitleFontSize);
+    declare(".gk-clutch-modal .gk-clutch-card__title", "color", design.productTitleColor);
+    declare(
+      ".gk-clutch-modal .gk-clutch-card__price,.gk-clutch-modal .gk-clutch-card__price strong",
+      "font-size",
+      design.productPriceFontSize,
+    );
+    declare(".gk-clutch-modal .gk-clutch-card__price", "color", design.productPriceColor);
+    declare(
+      ".gk-clutch-modal .gk-clutch-card__add,.gk-clutch-modal .gk-clutch-card__remove,.gk-clutch-modal .gk-clutch-modal__skip,.gk-clutch-modal .gk-clutch-modal__checkout,.gk-clutch-modal .gk-clutch-card__added-label",
+      "font-size",
+      design.buttonFontSize,
+    );
+    declare(".gk-clutch-modal .gk-clutch-card__add", "background-color", design.buttonBackgroundColor);
+    declare(".gk-clutch-modal .gk-clutch-card__add", "color", design.buttonTextColor);
+    declare(
+      ".gk-clutch-modal .gk-clutch-modal__aside,.gk-clutch-modal .gk-clutch-modal__aside-foot",
+      "background-color",
+      design.asideBackgroundColor,
+    );
+    declare(
+      ".gk-clutch-modal .gk-clutch-modal__panel,.gk-clutch-modal .gk-clutch-modal__main",
+      "background-color",
+      design.popupBackgroundColor,
+    );
+    declare(
+      ".gk-clutch-modal .gk-clutch-modal__main,.gk-clutch-modal .gk-clutch-modal__promo-line",
+      "color",
+      design.textColor,
+    );
+
+    let styleEl = modal.querySelector("style[data-gk-clutch-design]");
+    if (!styleEl) {
+      styleEl = document.createElement("style");
+      styleEl.setAttribute("data-gk-clutch-design", "true");
+      modal.appendChild(styleEl);
+    }
+    styleEl.textContent = rules.join("");
   }
 
   async function copyDiscountCodeToClipboard(modal, code) {
@@ -1186,7 +1255,7 @@
       }
 
       const key = clutchOfferClientCacheKey(booking, cart);
-      if (clutchOfferCache?.key === key && Date.now() - clutchOfferCache.at < 120000) {
+      if (clutchOfferCache?.key === key && Date.now() - clutchOfferCache.at < 10000) {
         return;
       }
 
@@ -1206,7 +1275,7 @@
 
   async function resolveClutchOffer(booking, cart) {
     const key = clutchOfferClientCacheKey(booking, cart);
-    if (clutchOfferCache?.key === key && Date.now() - clutchOfferCache.at < 120000) {
+    if (clutchOfferCache?.key === key && Date.now() - clutchOfferCache.at < 10000) {
       return clutchOfferCache.data;
     }
 
@@ -1583,7 +1652,10 @@
       excludeProductIds: excludeIds,
     });
 
-    const response = await fetch(`${PROXY_BASE}/api/cart-clutches?${params.toString()}`);
+    const response = await fetch(`${PROXY_BASE}/api/cart-clutches?${params.toString()}`, {
+      cache: "no-store",
+      credentials: "same-origin",
+    });
     const data = await response.json();
     if (!response.ok) {
       throw new Error(data.error || "Could not load clutches");

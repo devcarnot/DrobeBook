@@ -66,6 +66,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     method: deliveryMethod,
     collectionId: upsell.collectionId || upsell.collectionHandle,
     discount: upsell.discountCodeDisplay || "none",
+    design: JSON.stringify(upsell.design ?? {}),
   });
 
   const excludeSet = new Set(excludeProductIds);
@@ -95,7 +96,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     return new Response(filterExcluded(cached), {
       headers: {
         "Content-Type": "application/json",
-        "Cache-Control": "private, max-age=60",
+        "Cache-Control": "private, no-store",
       },
     });
   }
@@ -129,7 +130,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     return new Response(payload, {
       headers: {
         "Content-Type": "application/json",
-        "Cache-Control": "private, max-age=60",
+        "Cache-Control": "private, no-store",
       },
     });
   } catch (error) {
