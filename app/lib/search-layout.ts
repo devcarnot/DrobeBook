@@ -7,6 +7,7 @@ export type SearchContentWidth =
   | "full";
 export type SearchSectionPadding = "compact" | "default" | "spacious";
 export type SearchTitleSize = "small" | "medium" | "large";
+export type SearchTitleFontStyle = "normal" | "italic";
 export type SearchInputStyle = "square" | "rounded" | "pill";
 export type SearchFontSize = "small" | "medium" | "large";
 
@@ -14,6 +15,8 @@ export type SearchLayoutSettings = {
   contentWidth: SearchContentWidth;
   sectionPadding: SearchSectionPadding;
   titleSize: SearchTitleSize;
+  titleFontSize: string;
+  titleFontStyle: SearchTitleFontStyle;
   inputStyle: SearchInputStyle;
   fullBleedBackground: boolean;
   fontSize: SearchFontSize;
@@ -23,6 +26,8 @@ export const DEFAULT_SEARCH_LAYOUT: SearchLayoutSettings = {
   contentWidth: "standard",
   sectionPadding: "default",
   titleSize: "medium",
+  titleFontSize: "33px",
+  titleFontStyle: "italic",
   inputStyle: "square",
   fullBleedBackground: true,
   fontSize: "medium",
@@ -76,6 +81,14 @@ const INPUT_RADIUS_VALUES: Record<SearchInputStyle, string> = {
   pill: "9999px",
 };
 
+function normalizeTitleFontSize(value: unknown): string {
+  const trimmed = String(value ?? "").trim().toLowerCase();
+  if (/^\d+(\.\d+)?(px|rem|em)$/.test(trimmed)) {
+    return trimmed;
+  }
+  return DEFAULT_SEARCH_LAYOUT.titleFontSize;
+}
+
 function parseEnumField<T extends string>(
   value: FormDataEntryValue | null,
   allowed: readonly T[],
@@ -107,6 +120,12 @@ export function parseSearchLayout(
       raw.titleSize ?? null,
       ["small", "medium", "large"],
       DEFAULT_SEARCH_LAYOUT.titleSize,
+    ),
+    titleFontSize: normalizeTitleFontSize(raw.titleFontSize),
+    titleFontStyle: parseEnumField(
+      raw.titleFontStyle ?? null,
+      ["normal", "italic"],
+      DEFAULT_SEARCH_LAYOUT.titleFontStyle,
     ),
     inputStyle: parseEnumField(
       raw.inputStyle ?? null,
@@ -142,6 +161,12 @@ export function searchLayoutFromFormData(formData: FormData): SearchLayoutSettin
       ["small", "medium", "large"],
       DEFAULT_SEARCH_LAYOUT.titleSize,
     ),
+    titleFontSize: normalizeTitleFontSize(formData.get("titleFontSize")),
+    titleFontStyle: parseEnumField(
+      formData.get("titleFontStyle"),
+      ["normal", "italic"],
+      DEFAULT_SEARCH_LAYOUT.titleFontStyle,
+    ),
     inputStyle: parseEnumField(
       formData.get("inputStyle"),
       ["square", "rounded", "pill"],
@@ -168,7 +193,8 @@ export function searchLayoutToCssVariables(
     "--gk-search-section-padding-block": padding.block,
     "--gk-search-section-padding-inline": padding.inline,
     "--gk-search-base-size": FONT_SIZE_VALUES[layout.fontSize],
-    "--gk-search-title-size": TITLE_SIZE_VALUES[layout.titleSize],
+    "--gk-search-title-size": layout.titleFontSize || TITLE_SIZE_VALUES[layout.titleSize],
+    "--gk-search-title-style": layout.titleFontStyle,
     "--gk-search-input-radius": INPUT_RADIUS_VALUES[layout.inputStyle],
     "--gk-search-full-bleed": layout.fullBleedBackground ? "1" : "0",
   };
@@ -192,6 +218,10 @@ export const SEARCH_LAYOUT_FIELDS = {
     { value: "small", label: "Small" },
     { value: "medium", label: "Medium" },
     { value: "large", label: "Large" },
+  ],
+  titleFontStyle: [
+    { value: "italic", label: "Italic" },
+    { value: "normal", label: "Normal" },
   ],
   fontSize: [
     { value: "small", label: "Small" },

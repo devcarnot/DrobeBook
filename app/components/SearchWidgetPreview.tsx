@@ -189,12 +189,7 @@ export function SearchWidgetPreview({ config }: { config: SearchConfig }) {
     ...searchLayoutToCssVariables(config.layout),
   } as CSSProperties;
 
-  const titleSize =
-    config.layout.titleSize === "small"
-      ? "clamp(1.5rem, 3vw, 2rem)"
-      : config.layout.titleSize === "large"
-        ? "clamp(2.25rem, 5vw, 3.25rem)"
-        : "clamp(2rem, 4vw, 2.75rem)";
+  const titleSize = config.layout.titleFontSize || "33px";
 
   const layoutCss = searchLayoutToCssVariables(config.layout);
   const contentMaxWidth = layoutCss["--gk-search-content-max-width"];
@@ -217,9 +212,10 @@ export function SearchWidgetPreview({ config }: { config: SearchConfig }) {
               margin: 0,
               fontFamily: "Georgia, 'Times New Roman', serif",
               fontSize: titleSize,
+              fontStyle: config.layout.titleFontStyle || "italic",
               fontWeight: 400,
               lineHeight: 1.15,
-              color: "var(--gk-search-title-text, #1a1a1a)",
+              color: "var(--gk-search-title-text, #6D0202)",
             }}
           >
             {config.pageTitle}

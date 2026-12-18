@@ -166,6 +166,35 @@ export default function SearchSettingsPage() {
                     value={draft.pageTitle}
                     onChange={(event) => updateDraft("pageTitle", event.currentTarget.value)}
                   />
+                  <ResponsiveGrid layout="2">
+                    <s-text-field
+                      label="Page title font size"
+                      name="titleFontSize"
+                      value={draft.layout.titleFontSize}
+                      placeholder="33px"
+                      details="Example: 33px"
+                      onChange={(event) =>
+                        updateDraftLayout("titleFontSize", event.currentTarget.value)
+                      }
+                    />
+                    <s-select
+                      label="Page title style"
+                      name="titleFontStyle"
+                      value={draft.layout.titleFontStyle}
+                      onChange={(event) =>
+                        updateDraftLayout(
+                          "titleFontStyle",
+                          event.currentTarget.value as SearchLayoutSettings["titleFontStyle"],
+                        )
+                      }
+                    >
+                      {SEARCH_LAYOUT_FIELDS.titleFontStyle.map((option) => (
+                        <s-option key={option.value} value={option.value}>
+                          {option.label}
+                        </s-option>
+                      ))}
+                    </s-select>
+                  </ResponsiveGrid>
                   <s-text-field
                     label="Search button label"
                     name="formButtonLabel"
@@ -268,9 +297,9 @@ export default function SearchSettingsPage() {
                   <s-stack direction="block" gap="small">
                     <s-text type="strong">Layout & spacing</s-text>
                     <s-paragraph tone="neutral" color="subdued">
-                      Control page width, padding, title size, and input styling. Use
-                      &quot;Match theme page width&quot; to align with your Shopify theme
-                      content area.
+                      Control page width, padding, and input styling. Page title size and
+                      style are next to the page title. Use &quot;Match theme page width&quot;
+                      to align with your Shopify theme content area.
                     </s-paragraph>
                   </s-stack>
 
@@ -305,24 +334,6 @@ export default function SearchSettingsPage() {
                       }
                     >
                       {SEARCH_LAYOUT_FIELDS.sectionPadding.map((option) => (
-                        <s-option key={option.value} value={option.value}>
-                          {option.label}
-                        </s-option>
-                      ))}
-                    </s-select>
-
-                    <s-select
-                      label="Title size"
-                      name="titleSize"
-                      value={draft.layout.titleSize}
-                      onChange={(event) =>
-                        updateDraftLayout(
-                          "titleSize",
-                          event.currentTarget.value as SearchLayoutSettings["titleSize"],
-                        )
-                      }
-                    >
-                      {SEARCH_LAYOUT_FIELDS.titleSize.map((option) => (
                         <s-option key={option.value} value={option.value}>
                           {option.label}
                         </s-option>

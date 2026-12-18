@@ -211,13 +211,10 @@
       const title = this.root.querySelector(".gk-drobe-search__title");
       const headingFamily =
         String(this.searchConfig.headingFontFamily || "").trim() || themeHeadingFont;
-      const headingSize = String(this.searchConfig.headingFontSize || "").trim();
       if (title && headingFamily) {
         title.style.fontFamily = headingFamily;
       }
-      if (title && headingSize) {
-        title.style.fontSize = headingSize;
-      }
+      this.applySearchTitle();
     }
 
     bootstrap() {
@@ -457,6 +454,28 @@
       if (section && section !== this.root && sectionBg) {
         section.style.background = sectionBg;
       }
+      this.applySearchTitle();
+    }
+
+    applySearchTitle() {
+      const title = this.root.querySelector(".gk-drobe-search__title");
+      if (!title) return;
+      const layout = this.searchConfig?.layout || {};
+      const colors = this.searchConfig?.colors || {};
+      const size = String(layout.titleFontSize || "").trim() || "33px";
+      const style = layout.titleFontStyle === "normal" ? "normal" : "italic";
+      const color = String(colors.titleText || "").trim() || "#6D0202";
+      const targets = [title, this.root];
+      const section = this.root.closest(".gk-drobe-search-section");
+      if (section) targets.push(section);
+      targets.forEach((element) => {
+        element.style.setProperty("--gk-search-title-size", size);
+        element.style.setProperty("--gk-search-title-style", style);
+        element.style.setProperty("--gk-search-title-text", color);
+      });
+      title.style.setProperty("font-size", size, "important");
+      title.style.setProperty("font-style", style, "important");
+      title.style.setProperty("color", color, "important");
     }
 
     applySearchLayout(layout, section) {
@@ -532,11 +551,13 @@
         );
         element.style.setProperty("--gk-search-section-padding-block", padding.block);
         element.style.setProperty("--gk-search-section-padding-inline", padding.inline);
-        const headingSize = String(this.searchConfig?.headingFontSize || "").trim();
-        element.style.setProperty(
-          "--gk-search-title-size",
-          headingSize || titleSizeMap[layout.titleSize] || titleSizeMap.medium,
-        );
+        const titleSize =
+          String(layout.titleFontSize || "").trim() ||
+          titleSizeMap[layout.titleSize] ||
+          titleSizeMap.medium;
+        const titleStyle = layout.titleFontStyle === "normal" ? "normal" : "italic";
+        element.style.setProperty("--gk-search-title-size", titleSize);
+        element.style.setProperty("--gk-search-title-style", titleStyle);
         element.style.setProperty(
           "--gk-search-input-radius",
           inputRadiusMap[layout.inputStyle] || inputRadiusMap.square,

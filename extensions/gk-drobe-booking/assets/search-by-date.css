@@ -17,11 +17,12 @@
   --gk-search-content-max-width: min(1200px, 100%);
   --gk-search-section-padding-block: 2.75rem;
   --gk-search-section-padding-inline: 1.25rem;
-  --gk-search-title-size: clamp(2.5rem, 5vw, 3.5rem);
+  --gk-search-title-size: 33px;
+  --gk-search-title-style: italic;
   --gk-search-base-size: 1.0625rem;
   --gk-search-base-line-height: 1.55;
   --gk-search-section-bg: #f9f6f1;
-  --gk-search-title-text: #1a1a1a;
+  --gk-search-title-text: #6d0202;
   --gk-search-accent: #4a0e1c;
   --gk-search-accent-hover: #3a0b16;
   --gk-search-bar-bg: #ffffff;
@@ -74,16 +75,18 @@
   margin: 0 0 2rem;
 }
 
+h1.gk-drobe-search__title,
 .gk-drobe-search__title {
   font-family: var(
     --gk-font-heading-family,
     var(--font-heading-family, var(--font-heading, Georgia, "Times New Roman", serif))
   );
-  font-size: var(--gk-search-title-size);
+  font-size: var(--gk-search-title-size, 33px) !important;
+  font-style: var(--gk-search-title-style, italic) !important;
   font-weight: 400;
   margin: 0;
   letter-spacing: -0.02em;
-  color: var(--gk-search-title-text);
+  color: var(--gk-search-title-text, #6d0202) !important;
 }
 
 /* ---- Search panel (reference design) ---- */
