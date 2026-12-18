@@ -8,6 +8,7 @@ const COLOR_FALLBACKS: Record<
   keyof Pick<
     ClutchUpsellDesignSettings,
     | "popupBackgroundColor"
+    | "asideBackgroundColor"
     | "headingColor"
     | "productTitleColor"
     | "productPriceColor"
@@ -20,6 +21,7 @@ const COLOR_FALLBACKS: Record<
   string
 > = {
   popupBackgroundColor: "#F6F3EE",
+  asideBackgroundColor: "#4A101D",
   headingColor: "#FFFFFF",
   productTitleColor: "#2C2624",
   productPriceColor: "#2C2624",
@@ -58,8 +60,8 @@ export function ClutchUpsellDesignSection({ design, onChange, isSaving }: Props)
         <s-stack direction="block" gap="small">
           <s-text type="strong">Pop-up design & styling</s-text>
           <s-paragraph tone="neutral" color="subdued">
-            Leave fields empty to use your Shopify theme typography and the built-in pop-up layout.
-            Changes apply only inside the clutch upsell modal.
+            Leave a field empty to keep the built-in pop-up look. Font family and sizes apply to the
+            whole pop-up, including the left panel. Colours save with the rest of the cart settings.
           </s-paragraph>
         </s-stack>
 
@@ -68,38 +70,38 @@ export function ClutchUpsellDesignSection({ design, onChange, isSaving }: Props)
           value={design.fontFamily}
           placeholder="Theme default (inherit)"
           onChange={(event) => patch("fontFamily", event.currentTarget.value)}
-          details='Optional. e.g. "Playfair Display", Georgia, serif'
+          details='Applies to the left panel and product list. Example: Georgia, serif'
         />
 
         <ResponsiveGrid layout="2">
           <s-text-field
             label="Heading font size"
             value={design.headingFontSize}
-            placeholder="Theme default"
+            placeholder="e.g. 28px"
             onChange={(event) => patch("headingFontSize", event.currentTarget.value)}
           />
           <s-text-field
             label="Description font size"
             value={design.descriptionFontSize}
-            placeholder="Theme default"
+            placeholder="e.g. 28px"
             onChange={(event) => patch("descriptionFontSize", event.currentTarget.value)}
           />
           <s-text-field
             label="Product title font size"
             value={design.productTitleFontSize}
-            placeholder="Theme default"
+            placeholder="e.g. 28px"
             onChange={(event) => patch("productTitleFontSize", event.currentTarget.value)}
           />
           <s-text-field
             label="Product price font size"
             value={design.productPriceFontSize}
-            placeholder="Theme default"
+            placeholder="e.g. 28px"
             onChange={(event) => patch("productPriceFontSize", event.currentTarget.value)}
           />
           <s-text-field
             label="Button font size"
             value={design.buttonFontSize}
-            placeholder="Theme default"
+            placeholder="e.g. 28px"
             onChange={(event) => patch("buttonFontSize", event.currentTarget.value)}
           />
         </ResponsiveGrid>
@@ -132,7 +134,8 @@ export function ClutchUpsellDesignSection({ design, onChange, isSaving }: Props)
 
 function colorLabel(key: keyof typeof COLOR_FALLBACKS): string {
   const labels: Record<keyof typeof COLOR_FALLBACKS, string> = {
-    popupBackgroundColor: "Pop-up background",
+    popupBackgroundColor: "Right panel background",
+    asideBackgroundColor: "Left panel background",
     headingColor: "Heading",
     productTitleColor: "Product title",
     productPriceColor: "Product price",

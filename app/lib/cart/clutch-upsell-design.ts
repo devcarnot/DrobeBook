@@ -8,6 +8,7 @@ export type ClutchUpsellDesignSettings = {
   descriptionFontSize: string;
   buttonFontSize: string;
   popupBackgroundColor: string;
+  asideBackgroundColor: string;
   headingColor: string;
   productTitleColor: string;
   productPriceColor: string;
@@ -26,6 +27,7 @@ export const EMPTY_CLUTCH_UPSELL_DESIGN: ClutchUpsellDesignSettings = {
   descriptionFontSize: "",
   buttonFontSize: "",
   popupBackgroundColor: "",
+  asideBackgroundColor: "",
   headingColor: "",
   productTitleColor: "",
   productPriceColor: "",
@@ -88,6 +90,7 @@ export function normalizeClutchUpsellDesign(
     descriptionFontSize: normalizeOptionalFontSize(value.descriptionFontSize),
     buttonFontSize: normalizeOptionalFontSize(value.buttonFontSize),
     popupBackgroundColor: normalizeOptionalColor(value.popupBackgroundColor),
+    asideBackgroundColor: normalizeOptionalColor(value.asideBackgroundColor),
     headingColor: normalizeOptionalColor(value.headingColor),
     productTitleColor: normalizeOptionalColor(value.productTitleColor),
     productPriceColor: normalizeOptionalColor(value.productPriceColor),
@@ -111,6 +114,7 @@ export const CLUTCH_DESIGN_CSS_VAR_MAP: Record<keyof ClutchUpsellDesignSettings,
   descriptionFontSize: "--gk-clutch-description-size",
   buttonFontSize: "--gk-clutch-button-size",
   popupBackgroundColor: "--gk-clutch-main-bg",
+  asideBackgroundColor: "--gk-clutch-aside-bg",
   headingColor: "--gk-clutch-heading-color",
   productTitleColor: "--gk-clutch-product-title-color",
   productPriceColor: "--gk-clutch-product-price-color",
@@ -133,6 +137,7 @@ export function clutchDesignFromFormData(formData: FormData): ClutchUpsellDesign
     descriptionFontSize: read("descriptionFontSize"),
     buttonFontSize: read("buttonFontSize"),
     popupBackgroundColor: read("popupBackgroundColor"),
+    asideBackgroundColor: read("asideBackgroundColor"),
     headingColor: read("headingColor"),
     productTitleColor: read("productTitleColor"),
     productPriceColor: read("productPriceColor"),

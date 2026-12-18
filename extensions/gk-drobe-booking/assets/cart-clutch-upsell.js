@@ -957,6 +957,7 @@
     descriptionFontSize: "--gk-clutch-description-size",
     buttonFontSize: "--gk-clutch-button-size",
     popupBackgroundColor: "--gk-clutch-main-bg",
+    asideBackgroundColor: "--gk-clutch-aside-bg",
     headingColor: "--gk-clutch-heading-color",
     productTitleColor: "--gk-clutch-product-title-color",
     productPriceColor: "--gk-clutch-product-price-color",

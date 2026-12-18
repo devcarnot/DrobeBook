@@ -130,8 +130,9 @@ html.gk-clutch-modal-open {
   flex-direction: column;
   flex-shrink: 0;
   padding: 1.35rem 1.25rem 1.1rem;
-  background: var(--gk-clutch-burgundy);
+  background: var(--gk-clutch-aside-bg, var(--gk-clutch-burgundy));
   color: #fff;
+  font-family: var(--gk-clutch-font-family, inherit);
 }
 
 .gk-clutch-modal__eyebrow {
@@ -785,7 +786,7 @@ html.gk-clutch-modal-open {
     grid-row: 2;
     margin-top: 0;
     padding: 0 1.65rem 1.35rem;
-    background: var(--gk-clutch-burgundy);
+    background: var(--gk-clutch-aside-bg, var(--gk-clutch-burgundy));
   }
 
   .gk-clutch-modal__list {
@@ -958,7 +959,7 @@ html.gk-clutch-modal-open {
     flex-shrink: 0;
     margin-top: 0;
     padding: 0.65rem 1rem max(0.85rem, env(safe-area-inset-bottom));
-    background: var(--gk-clutch-burgundy);
+    background: var(--gk-clutch-aside-bg, var(--gk-clutch-burgundy));
     border-top: 1px solid rgba(201, 168, 124, 0.35);
     display: flex;
     flex-direction: column;
