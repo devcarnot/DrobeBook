@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Form, Link, useSearchParams } from "react-router";
 
-import { ResponsiveGrid } from "./ResponsiveGrid";
 import type { OperationalDashboardData } from "../lib/dashboard-operational.server";
 import {
   DASHBOARD_DATE_PRESETS,
@@ -197,27 +196,16 @@ export function OperationsDashboard({
       : null;
 
   return (
-    <s-stack direction="block" gap="large">
-      <div className="gk-dashboard-hero">
-        <div className="gk-dashboard-hero__top">
-          <div className="gk-dashboard-hero__intro">
-            <h1 className="gk-dashboard-hero__title">
-              Operations <em>dashboard</em>
-            </h1>
-            <p className="gk-dashboard-hero__lede">
-              Hire pipeline, revenue for the selected period, and this week&apos;s schedule.
-            </p>
-          </div>
-          <Form method="post" className="gk-dashboard-hero__guide">
-            <input type="hidden" name="intent" value="show-setup-guide" />
-            <button type="submit" className="gk-dashboard-btn gk-dashboard-btn--ghost">
-              Setup guide
-            </button>
-          </Form>
-        </div>
-
-        <div className="gk-dashboard-toolbar">
-          <div className="gk-dashboard-toolbar__status">
+    <div className="gk-dashboard">
+      <header className="gk-dashboard-hero">
+        <div className="gk-dashboard-hero__copy">
+          <h1 className="gk-dashboard-hero__title">
+            Operations <span>dashboard</span>
+          </h1>
+          <p className="gk-dashboard-hero__lede">
+            Here&apos;s your rental performance and latest updates.
+          </p>
+          <div className="gk-dashboard-pills">
             {syncLine ? (
               <div
                 className={`gk-dashboard-sync${syncSummary?.errorMessage ? " gk-dashboard-sync--warn" : ""}`}
@@ -227,63 +215,62 @@ export function OperationsDashboard({
               </div>
             ) : null}
             <p className="gk-dashboard-period">
-              <span className="gk-dashboard-period__eyebrow">Active report period</span>
               <span className="gk-dashboard-period__value">{activePeriodLabel}</span>
             </p>
           </div>
+        </div>
 
+        <div className="gk-dashboard-hero__actions">
+          <Form method="post" className="gk-dashboard-hero__guide">
+            <input type="hidden" name="intent" value="show-setup-guide" />
+            <button type="submit" className="gk-dashboard-btn gk-dashboard-btn--ghost">
+              Setup guide
+            </button>
+          </Form>
           <Form method="get" className="gk-dashboard-toolbar__form">
-            <div className="gk-dashboard-field">
-              <span className="gk-dashboard-field__label">Period</span>
-              <select
-                name="range"
-                className="gk-dashboard-field__control"
-                value={rangeDraft}
-                onChange={(event) =>
-                  setRangeDraft(event.currentTarget.value as RentalDatePreset)
-                }
-              >
-                {DASHBOARD_DATE_PRESETS.map((preset) => (
-                  <option key={preset.value} value={preset.value}>
-                    {preset.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <select
+              name="range"
+              className="gk-dashboard-field__control"
+              aria-label="Period"
+              value={rangeDraft}
+              onChange={(event) =>
+                setRangeDraft(event.currentTarget.value as RentalDatePreset)
+              }
+            >
+              {DASHBOARD_DATE_PRESETS.map((preset) => (
+                <option key={preset.value} value={preset.value}>
+                  {preset.label}
+                </option>
+              ))}
+            </select>
             {showCustomRange ? (
               <>
-                <div className="gk-dashboard-field">
-                  <span className="gk-dashboard-field__label">From</span>
-                  <input
-                    type="date"
-                    name="dateFrom"
-                    className="gk-dashboard-field__control"
-                    required
-                    defaultValue={customFrom}
-                    key={`from-${customFrom}`}
-                  />
-                </div>
-                <div className="gk-dashboard-field">
-                  <span className="gk-dashboard-field__label">To</span>
-                  <input
-                    type="date"
-                    name="dateTo"
-                    className="gk-dashboard-field__control"
-                    required
-                    defaultValue={customTo}
-                    key={`to-${customTo}`}
-                  />
-                </div>
+                <input
+                  type="date"
+                  name="dateFrom"
+                  className="gk-dashboard-field__control"
+                  aria-label="From"
+                  required
+                  defaultValue={customFrom}
+                  key={`from-${customFrom}`}
+                />
+                <input
+                  type="date"
+                  name="dateTo"
+                  className="gk-dashboard-field__control"
+                  aria-label="To"
+                  required
+                  defaultValue={customTo}
+                  key={`to-${customTo}`}
+                />
               </>
             ) : null}
-            <div className="gk-dashboard-toolbar__submit">
-              <button type="submit" className="gk-dashboard-btn gk-dashboard-btn--primary">
-                Update period
-              </button>
-            </div>
+            <button type="submit" className="gk-dashboard-btn gk-dashboard-btn--primary">
+              Update period
+            </button>
           </Form>
         </div>
-      </div>
+      </header>
 
       {syncSummary?.errorMessage ? (
         <s-banner tone="warning">{syncSummary.errorMessage}</s-banner>
@@ -299,11 +286,11 @@ export function OperationsDashboard({
           <h2 className="gk-dashboard-section__title">Key metrics</h2>
           <p className="gk-dashboard-section__hint">Click a card to open the matching Rentals view.</p>
         </div>
-        <ResponsiveGrid layout="4">
+        <div className="gk-dashboard-kpis">
           {operational.kpis.map((kpi) => (
             <KpiCard key={kpi.id} {...kpi} />
           ))}
-        </ResponsiveGrid>
+        </div>
       </section>
 
       <section className="gk-dashboard-section gk-dashboard-section--compact">
@@ -319,7 +306,7 @@ export function OperationsDashboard({
         </div>
       </section>
 
-      <div className="gk-grid gk-gap-large gk-grid--split">
+      <div className="gk-dashboard-split">
         <section className="gk-dashboard-panel">
           <div className="gk-dashboard-panel__head">
             <h2 className="gk-dashboard-panel__title">Recent bookings</h2>
@@ -397,7 +384,7 @@ export function OperationsDashboard({
                 </div>
                 <ul className="gk-dashboard-week__list">
                   {day.items.length === 0 ? (
-                    <li className="gk-dashboard-week__empty">No events</li>
+                    <li className="gk-dashboard-week__empty">0 events</li>
                   ) : (
                     day.items.slice(0, 4).map((item) => (
                       <li key={`${item.kind}-${item.id}`}>
@@ -423,7 +410,7 @@ export function OperationsDashboard({
         </section>
       </div>
 
-      <ResponsiveGrid layout="3">
+      <div className="gk-dashboard-shortcuts">
         <Link to="/app/rentals" className="gk-dashboard-shortcut">
           <span className="gk-dashboard-shortcut__icon" aria-hidden="true">
             <KpiIcon id="rentals" />
@@ -463,7 +450,7 @@ export function OperationsDashboard({
             →
           </span>
         </a>
-      </ResponsiveGrid>
-    </s-stack>
+      </div>
+    </div>
   );
 }
