@@ -55,6 +55,13 @@
   background: transparent;
 }
 
+.gk-drobe-search button,
+.gk-drobe-search input,
+.gk-drobe-search select,
+.gk-drobe-search textarea {
+  font-family: inherit;
+}
+
 .gk-drobe-search__inner {
   width: 100%;
   max-width: var(--gk-search-content-max-width);

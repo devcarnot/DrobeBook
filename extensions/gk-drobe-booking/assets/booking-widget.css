@@ -59,6 +59,13 @@ dynamic-checkout,
   color: var(--gk-date-text);
 }
 
+.gk-drobe-booking button,
+.gk-drobe-booking input,
+.gk-drobe-booking select,
+.gk-drobe-booking textarea {
+  font-family: inherit;
+}
+
 .gk-drobe-booking p {
   color: var(--gk-date-text);
 }

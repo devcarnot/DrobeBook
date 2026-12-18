@@ -214,6 +214,13 @@
   font-size: var(--gk-font-size, inherit);
 }
 
+.gk-drobe-tryon button,
+.gk-drobe-tryon input,
+.gk-drobe-tryon select,
+.gk-drobe-tryon textarea {
+  font-family: inherit;
+}
+
 .gk-drobe-tryon__intro,
 .gk-drobe-tryon__confirm-title {
   text-align: left;

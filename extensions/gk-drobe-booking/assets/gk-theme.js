@@ -67,8 +67,9 @@
       bodyStyles.fontFamily ||
       rootStyles.getPropertyValue("--font-body-family").trim() ||
       rootStyles.getPropertyValue("--font-body").trim();
-    const headingEl = document.querySelector(
-      "h2, .h2, h1, .h1, .product__title",
+    const bodyPx = parseFloat(bodyStyles.fontSize) || 16;
+    const headingEl = [...document.querySelectorAll("h1, .product__title, h2")].find(
+      (element) => parseFloat(getComputedStyle(element).fontSize) >= bodyPx,
     );
     const headingStyles = headingEl ? getComputedStyle(headingEl) : null;
     const themeHeadingFont =
