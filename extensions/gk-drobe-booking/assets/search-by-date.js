@@ -81,6 +81,22 @@
     return list.join(", ");
   }
 
+  function formatCardSize(sizes) {
+    const list = (sizes || []).map((entry) => String(entry).trim()).filter(Boolean);
+    if (!list.length) return "";
+    const numeric = list
+      .filter((entry) => /^\d+$/.test(entry))
+      .map(Number)
+      .sort((a, b) => a - b);
+    if (numeric.length >= 2) {
+      return `Sizes ${numeric[0]}–${numeric[numeric.length - 1]}`;
+    }
+    if (list.length === 1) {
+      return `Size ${String(list[0]).replace(/^AU\s+/i, "")}`;
+    }
+    return `Sizes ${list.join(", ")}`;
+  }
+
   function colourSwatchCss(name) {
     const token = String(name || "").trim().toLowerCase();
     const map = {
@@ -558,6 +574,10 @@
         const titleStyle = layout.titleFontStyle === "normal" ? "normal" : "italic";
         element.style.setProperty("--gk-search-title-size", titleSize);
         element.style.setProperty("--gk-search-title-style", titleStyle);
+        element.style.setProperty(
+          "--gk-search-card-size",
+          String(layout.cardFontSize || "").trim() || "16px",
+        );
         element.style.setProperty(
           "--gk-search-input-radius",
           inputRadiusMap[layout.inputStyle] || inputRadiusMap.square,
@@ -1209,14 +1229,7 @@
       }
 
       const params = this.getSearchParams();
-      const eventLabel = params.eventDate
-        ? formatShortDate(params.eventDate)
-        : "";
-      const reserveLabel = params.eventDate
-        ? formatReserveDay(params.eventDate)
-        : "";
       const hireDays = params.durationDays || "4";
-      const isPickup = params.deliveryMethod === "pickup";
 
       sorted.forEach((product) => {
         const link = document.createElement("a");
@@ -1240,15 +1253,6 @@
         const media = document.createElement("div");
         media.className = "gk-drobe-search__card-media";
 
-        const badge = document.createElement("span");
-        badge.className = "gk-drobe-search__card-badge";
-        badge.textContent = isPickup
-          ? "Studio Try-On"
-          : eventLabel
-            ? `Available · ${eventLabel}`
-            : "Available";
-        media.appendChild(badge);
-
         if (product.imageUrl) {
           const img = document.createElement("img");
           img.src = product.imageUrl;
@@ -1257,79 +1261,28 @@
           media.appendChild(img);
         }
 
-        const overlay = document.createElement("div");
-        overlay.className = "gk-drobe-search__card-overlay";
-        const reserve = document.createElement("span");
-        reserve.className = "gk-drobe-search__card-reserve";
-        if (reserveLabel) {
-          reserve.innerHTML =
-            '<span class="gk-drobe-search__card-reserve-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 11h16"/></svg></span>' +
-            ` Reserve for ${reserveLabel}`;
-        } else {
-          reserve.textContent = "Quick book";
-        }
-        const quickView = document.createElement("span");
-        quickView.className = "gk-drobe-search__card-quickview";
-        quickView.textContent = "Quick View";
-        overlay.appendChild(reserve);
-        overlay.appendChild(quickView);
-        media.appendChild(overlay);
-
         const body = document.createElement("div");
         body.className = "gk-drobe-search__card-body";
-
-        const head = document.createElement("div");
-        head.className = "gk-drobe-search__card-head";
 
         const title = document.createElement("h3");
         title.className = "gk-drobe-search__card-title";
         title.textContent = product.title;
 
-        const pricing = document.createElement("div");
-        pricing.className = "gk-drobe-search__card-pricing";
-        const price = document.createElement("p");
-        price.className = "gk-drobe-search__card-price";
-        price.textContent = formatPriceAud(product.priceFrom);
-        const hire = document.createElement("p");
-        hire.className = "gk-drobe-search__card-hire";
-        hire.textContent = `/ ${hireDays} days`;
-        pricing.appendChild(price);
-        pricing.appendChild(hire);
-
-        head.appendChild(title);
-        head.appendChild(pricing);
-
         const sizes = product.availableSizes?.length
           ? product.availableSizes
           : [product.availableSize];
-        const meta = document.createElement("p");
-        meta.className = "gk-drobe-search__card-meta";
-        meta.textContent = `${product.vendor || "Designer"} · Sizes ${formatSizesRange(sizes)}`;
+        const detail = document.createElement("p");
+        detail.className = "gk-drobe-search__card-detail";
+        const sizeLabel = formatCardSize(sizes);
+        detail.textContent = [sizeLabel, `${hireDays} days`].filter(Boolean).join(" · ");
 
-        body.appendChild(head);
-        body.appendChild(meta);
+        const price = document.createElement("p");
+        price.className = "gk-drobe-search__card-price";
+        price.textContent = `Hire ${formatPriceAud(product.priceFrom)}`;
 
-        const colours = (product.colours?.length
-          ? product.colours
-          : product.colour
-            ? [product.colour]
-            : []
-        )
-          .map((colour) => humanizeColour(colour))
-          .filter(Boolean);
-        if (colours.length > 0) {
-          const swatches = document.createElement("div");
-          swatches.className = "gk-drobe-search__card-swatches";
-          colours.slice(0, 6).forEach((colour) => {
-            const dot = document.createElement("span");
-            dot.className = "gk-drobe-search__card-swatch";
-            dot.style.backgroundColor = colourSwatchCss(colour);
-            dot.title = String(colour);
-            dot.setAttribute("aria-label", String(colour));
-            swatches.appendChild(dot);
-          });
-          body.appendChild(swatches);
-        }
+        body.appendChild(title);
+        body.appendChild(detail);
+        body.appendChild(price);
 
         link.appendChild(media);
         link.appendChild(body);

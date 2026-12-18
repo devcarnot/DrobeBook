@@ -194,6 +194,16 @@ export default function SearchSettingsPage() {
                         </s-option>
                       ))}
                     </s-select>
+                    <s-text-field
+                      label="Result card font size"
+                      name="cardFontSize"
+                      value={draft.layout.cardFontSize}
+                      placeholder="16px"
+                      details="Dress title, size, and hire price. Example: 16px"
+                      onChange={(event) =>
+                        updateDraftLayout("cardFontSize", event.currentTarget.value)
+                      }
+                    />
                   </ResponsiveGrid>
                   <s-text-field
                     label="Search button label"

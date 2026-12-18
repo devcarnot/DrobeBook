@@ -17,6 +17,7 @@ export type SearchLayoutSettings = {
   titleSize: SearchTitleSize;
   titleFontSize: string;
   titleFontStyle: SearchTitleFontStyle;
+  cardFontSize: string;
   inputStyle: SearchInputStyle;
   fullBleedBackground: boolean;
   fontSize: SearchFontSize;
@@ -28,6 +29,7 @@ export const DEFAULT_SEARCH_LAYOUT: SearchLayoutSettings = {
   titleSize: "medium",
   titleFontSize: "33px",
   titleFontStyle: "italic",
+  cardFontSize: "16px",
   inputStyle: "square",
   fullBleedBackground: true,
   fontSize: "medium",
@@ -81,12 +83,16 @@ const INPUT_RADIUS_VALUES: Record<SearchInputStyle, string> = {
   pill: "9999px",
 };
 
-function normalizeTitleFontSize(value: unknown): string {
+function normalizeFontSize(value: unknown, fallback: string): string {
   const trimmed = String(value ?? "").trim().toLowerCase();
   if (/^\d+(\.\d+)?(px|rem|em)$/.test(trimmed)) {
     return trimmed;
   }
-  return DEFAULT_SEARCH_LAYOUT.titleFontSize;
+  return fallback;
+}
+
+function normalizeTitleFontSize(value: unknown): string {
+  return normalizeFontSize(value, DEFAULT_SEARCH_LAYOUT.titleFontSize);
 }
 
 function parseEnumField<T extends string>(
@@ -122,6 +128,7 @@ export function parseSearchLayout(
       DEFAULT_SEARCH_LAYOUT.titleSize,
     ),
     titleFontSize: normalizeTitleFontSize(raw.titleFontSize),
+    cardFontSize: normalizeFontSize(raw.cardFontSize, DEFAULT_SEARCH_LAYOUT.cardFontSize),
     titleFontStyle: parseEnumField(
       raw.titleFontStyle ?? null,
       ["normal", "italic"],
@@ -162,6 +169,10 @@ export function searchLayoutFromFormData(formData: FormData): SearchLayoutSettin
       DEFAULT_SEARCH_LAYOUT.titleSize,
     ),
     titleFontSize: normalizeTitleFontSize(formData.get("titleFontSize")),
+    cardFontSize: normalizeFontSize(
+      formData.get("cardFontSize"),
+      DEFAULT_SEARCH_LAYOUT.cardFontSize,
+    ),
     titleFontStyle: parseEnumField(
       formData.get("titleFontStyle"),
       ["normal", "italic"],
@@ -195,6 +206,7 @@ export function searchLayoutToCssVariables(
     "--gk-search-base-size": FONT_SIZE_VALUES[layout.fontSize],
     "--gk-search-title-size": layout.titleFontSize || TITLE_SIZE_VALUES[layout.titleSize],
     "--gk-search-title-style": layout.titleFontStyle,
+    "--gk-search-card-size": layout.cardFontSize,
     "--gk-search-input-radius": INPUT_RADIUS_VALUES[layout.inputStyle],
     "--gk-search-full-bleed": layout.fullBleedBackground ? "1" : "0",
   };

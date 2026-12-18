@@ -755,16 +755,11 @@ select.gk-drobe-search__field-input option:checked {
   display: flex;
   flex-direction: column;
   text-decoration: none;
-  color: inherit;
-  background: #ffffff;
-  border: 1px solid var(--gk-card-border);
-  border-radius: var(--gk-search-input-radius, var(--gk-field-radius, 0));
+  color: #6d0202;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
   overflow: hidden;
-  transition: box-shadow 180ms ease;
-}
-
-.gk-drobe-search__card:hover {
-  box-shadow: 0 8px 28px rgba(26, 26, 26, 0.08);
 }
 
 .gk-drobe-search__card-media {
@@ -869,30 +864,35 @@ select.gk-drobe-search__field-input option:checked {
 }
 
 .gk-drobe-search__card-body {
-  padding: 0.85rem 1rem 1rem;
+  padding: 0.85rem 0.4rem 0.25rem;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  align-items: center;
+  gap: 0.2rem;
   flex: 1;
+  text-align: center;
 }
 
-.gk-drobe-search__card-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 0.65rem;
-  row-gap: 0;
-  align-items: baseline;
-}
-
+h3.gk-drobe-search__card-title,
 .gk-drobe-search__card-title {
   margin: 0;
-  min-width: 0;
-  font-size: 1.5em;
+  max-width: 16rem;
+  font-family: var(--gk-font-heading-family, Baskervville, Georgia, serif);
+  font-size: var(--gk-search-card-size, 16px) !important;
   font-weight: 700;
-  line-height: 1.25;
-  color: #1a1a1a;
-  overflow-wrap: anywhere;
-  hyphens: auto;
+  line-height: 1.3;
+  color: #6d0202 !important;
+  text-align: center;
+}
+
+.gk-drobe-search__card-detail,
+.gk-drobe-search__card-price {
+  margin: 0;
+  font-size: calc(var(--gk-search-card-size, 16px) * 0.9);
+  font-weight: 500;
+  line-height: 1.35;
+  color: #6d0202;
+  text-align: center;
 }
 
 .gk-drobe-search__card-pricing {
@@ -908,12 +908,8 @@ select.gk-drobe-search__field-input option:checked {
 }
 
 .gk-drobe-search__card-price {
-  margin: 0;
-  font-size: 1.5em;
-  font-weight: 700;
-  line-height: 1.25;
-  color: #1a1a1a;
-  white-space: nowrap;
+  font-weight: 500;
+  white-space: normal;
 }
 
 .gk-drobe-search__card-hire {
@@ -1189,15 +1185,10 @@ select.gk-drobe-search__field-input option:checked {
     gap: 0.65rem;
   }
 
-  .gk-drobe-search__card-head {
-    grid-template-columns: 1fr;
-    row-gap: 0.4rem;
-    align-items: start;
-  }
-
-  .gk-drobe-search__card-pricing {
-    justify-content: flex-start;
-    text-align: left;
+  .gk-drobe-search__card-title,
+  .gk-drobe-search__card-detail,
+  .gk-drobe-search__card-price {
+    text-align: center;
   }
 }
 
