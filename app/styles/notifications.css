@@ -49,7 +49,7 @@
   margin: 0 0 0.35rem;
   font-size: 15px;
   font-weight: 600;
-  color: #1a1a1a;
+  color: #6d0202;
 }
 
 .gk-notification-panel__lede {
@@ -77,7 +77,7 @@
   height: 2.5rem;
   border-radius: 10px;
   background: #f3f3f1;
-  color: #1a1a1a;
+  color: #6d0202;
   flex-shrink: 0;
   font-size: 1.1rem;
 }
@@ -157,7 +157,7 @@
   font: inherit;
   font-size: 14px;
   font-weight: 500;
-  color: #1a1a1a;
+  color: #6d0202;
   text-align: left;
   cursor: pointer;
   transition:
@@ -195,7 +195,7 @@
 }
 
 .gk-notification-mode-filter--active .gk-notification-mode-filter__icon {
-  color: #1a1a1a;
+  color: #6d0202;
 }
 
 .gk-notification-mode-filter__label {
@@ -217,7 +217,7 @@
 
 .gk-notification-mode-filter--active .gk-notification-mode-filter__count {
   background: rgba(255, 255, 255, 0.75);
-  color: #1a1a1a;
+  color: #6d0202;
 }
 
 .gk-notification-templates__table {
@@ -318,7 +318,7 @@
   font: inherit;
   font-size: 13px;
   font-weight: 500;
-  color: #1a1a1a;
+  color: #6d0202;
   cursor: pointer;
   transition:
     background 140ms ease,
@@ -392,7 +392,7 @@
 
 .gk-info-tooltip-btn:hover {
   background: #f5f5f3;
-  color: #1a1a1a;
+  color: #6d0202;
 }
 
 .gk-info-tooltip-btn:focus-visible {

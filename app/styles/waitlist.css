@@ -1,11 +1,11 @@
 /* Waitlist admin — visual layer only */
 
 .gk-waitlist {
-  --wl-bg: #fafaf9;
+  --wl-bg: #f8f5f0;
   --wl-card: #ffffff;
-  --wl-border: #ececea;
-  --wl-text: #1a1a1a;
-  --wl-muted: #8a8a85;
+  --wl-border: rgba(109, 2, 2, 0.14);
+  --wl-text: #6d0202;
+  --wl-muted: #8a6464;
   --wl-hairline: #e8e8e6;
   --wl-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   --wl-radius-card: 12px;
@@ -23,7 +23,7 @@
   --wl-champagne-bg: #f8f4ed;
   --wl-champagne-text: #5c4b32;
   --wl-danger: #b42318;
-  --wl-focus: #1a1a1a;
+  --wl-focus: #6d0202;
 
   max-width: 75rem;
   margin: 0 auto;

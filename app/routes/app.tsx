@@ -5,9 +5,13 @@ import { AppProvider } from "@shopify/shopify-app-react-router/react";
 
 import { countWaitlistWaiting } from "../lib/waitlist/waitlist.server";
 import { authenticate } from "../shopify.server";
+import brandStyles from "../styles/brand.css?url";
 import responsiveStyles from "../styles/responsive.css?url";
 
-export const links = () => [{ rel: "stylesheet", href: responsiveStyles }];
+export const links = () => [
+  { rel: "stylesheet", href: responsiveStyles },
+  { rel: "stylesheet", href: brandStyles },
+];
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
@@ -38,7 +42,9 @@ export default function App() {
         </s-link>
         <s-link href="/app/settings/notifications">Notifications</s-link>
       </s-app-nav>
-      <Outlet />
+      <div className="gk-app-canvas">
+        <Outlet />
+      </div>
     </AppProvider>
   );
 }

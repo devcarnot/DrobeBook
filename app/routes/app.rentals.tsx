@@ -430,8 +430,8 @@ function RentalsListPage() {
                     style={{
                       appearance: "none",
                       border: "none",
-                      background: active ? "#ffffff" : "transparent",
-                      color: active ? "#202223" : "#616161",
+                      background: active ? "#6d0202" : "transparent",
+                      color: active ? "#ffffff" : "#6d0202",
                       font: "inherit",
                       fontSize: "13px",
                       fontWeight: active ? 600 : 550,

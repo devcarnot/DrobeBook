@@ -24,8 +24,8 @@ function pillStyle(active: boolean): CSSProperties {
     fontWeight: active ? 600 : 550,
     lineHeight: 1.2,
     textDecoration: "none",
-    color: active ? "#202223" : "#616161",
-    background: active ? "#ffffff" : "transparent",
+    color: active ? "#ffffff" : "#6d0202",
+    background: active ? "#6d0202" : "transparent",
     boxShadow: active ? "0 1px 2px rgba(0, 0, 0, 0.06)" : "none",
     transition: "background 0.15s ease, box-shadow 0.15s ease, color 0.15s ease",
   };
