@@ -75,6 +75,8 @@ export function searchColorsToCssVariables(
     "--gk-label-text": colors.labelText,
     "--gk-button-bg": colors.buttonBg,
     "--gk-button-text": colors.buttonText,
+    "--gk-search-accent": colors.buttonBg,
+    "--gk-search-accent-hover": colors.buttonBg,
     "--gk-search-input-bg": colors.inputBg,
     "--gk-search-input-border": colors.inputBorder,
   };

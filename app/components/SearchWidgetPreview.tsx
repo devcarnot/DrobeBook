@@ -59,7 +59,7 @@ function PreviewFrame({
                 display: flex;
                 gap: 0.15rem;
                 padding: 0.3rem;
-                background: #f2ebe3;
+                background: var(--gk-search-input-bg, #f2ebe3);
                 border-radius: 999px;
                 width: 100%;
                 box-sizing: border-box;
@@ -83,8 +83,8 @@ function PreviewFrame({
                 white-space: normal;
               }
               .gk-admin-search-preview__method-btn--active {
-                color: #fff;
-                background: var(--gk-search-accent, #4a0e1c);
+                color: var(--gk-button-text, #fff);
+                background: var(--gk-button-bg, var(--gk-search-accent, #4a0e1c));
               }
               .gk-admin-search-preview__method-btn--idle {
                 color: #3a2f2f;
@@ -102,9 +102,9 @@ function PreviewFrame({
                 gap: 0.35rem;
                 width: 100%;
                 padding: 0.85rem 1.35rem;
-                border: 1px solid #e0dcd6;
-                border-radius: 12px;
-                background: #fff;
+                border: 1px solid var(--gk-search-input-border, #e0dcd6);
+                border-radius: 0;
+                background: var(--gk-search-input-bg, #fff);
                 min-height: 3.35rem;
                 justify-content: center;
                 box-sizing: border-box;
@@ -132,9 +132,9 @@ function PreviewFrame({
                 line-height: 1.25;
                 letter-spacing: 0.05em;
                 text-transform: uppercase;
-                color: #fff;
-                background: var(--gk-search-accent, #4a0e1c);
-                border-radius: 999px;
+                color: var(--gk-button-text, #fff);
+                background: var(--gk-button-bg, var(--gk-search-accent, #4a0e1c));
+                border-radius: 0;
                 cursor: default;
                 white-space: normal;
                 text-align: center;
@@ -234,8 +234,8 @@ export function SearchWidgetPreview({ config }: { config: SearchConfig }) {
               marginInline: "auto",
               padding: "1.25rem 1.15rem 1.35rem",
               background: "#ffffff",
-              border: "1px solid rgba(26, 26, 26, 0.08)",
-              borderRadius: "20px",
+              border: "1px solid var(--gk-search-input-border, rgba(26, 26, 26, 0.08))",
+              borderRadius: 0,
               boxShadow: "0 12px 36px rgba(26, 26, 26, 0.07)",
               boxSizing: "border-box",
             }}

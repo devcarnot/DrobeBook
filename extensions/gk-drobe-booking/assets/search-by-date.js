@@ -415,24 +415,31 @@
       }
 
       const cssVars = {
-        sectionBg: "--gk-search-section-bg",
-        titleText: "--gk-search-title-text",
-        labelText: "--gk-label-text",
-        buttonBg: "--gk-button-bg",
-        buttonText: "--gk-button-text",
-        inputBg: "--gk-search-input-bg",
-        inputBorder: "--gk-search-input-border",
+        sectionBg: ["--gk-search-section-bg"],
+        titleText: ["--gk-search-title-text"],
+        labelText: ["--gk-label-text"],
+        buttonBg: ["--gk-button-bg", "--gk-search-accent", "--gk-search-accent-hover"],
+        buttonText: ["--gk-button-text"],
+        inputBg: ["--gk-search-input-bg"],
+        inputBorder: ["--gk-search-input-border"],
       };
 
       const targets = section ? [this.root, section] : [this.root];
 
-      Object.entries(cssVars).forEach(([key, cssVar]) => {
-        if (colors[key]) {
-          targets.forEach((element) => {
+      Object.entries(cssVars).forEach(([key, cssVarNames]) => {
+        if (!colors[key]) {
+          return;
+        }
+        targets.forEach((element) => {
+          cssVarNames.forEach((cssVar) => {
             element.style.setProperty(cssVar, colors[key]);
           });
-        }
+        });
       });
+
+      if (section && section !== this.root && colors.sectionBg) {
+        section.style.background = colors.sectionBg;
+      }
     }
 
     applySearchLayout(layout, section) {
