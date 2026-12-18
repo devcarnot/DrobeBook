@@ -163,12 +163,10 @@ export function OperationsDashboard({
   operational,
   syncSummary,
   storefrontUrl,
-  firstRentalProductTitle,
 }: {
   operational: OperationalDashboardData;
   syncSummary: SyncSummary;
   storefrontUrl: string;
-  firstRentalProductTitle: string | null;
 }) {
   const [searchParams] = useSearchParams();
   const rangePreset =
@@ -217,16 +215,16 @@ export function OperationsDashboard({
             <p className="gk-dashboard-period">
               <span className="gk-dashboard-period__value">{activePeriodLabel}</span>
             </p>
+            <Form method="post" className="gk-dashboard-hero__guide">
+              <input type="hidden" name="intent" value="show-setup-guide" />
+              <button type="submit" className="gk-dashboard-btn gk-dashboard-btn--ghost">
+                Setup guide
+              </button>
+            </Form>
           </div>
         </div>
 
         <div className="gk-dashboard-hero__actions">
-          <Form method="post" className="gk-dashboard-hero__guide">
-            <input type="hidden" name="intent" value="show-setup-guide" />
-            <button type="submit" className="gk-dashboard-btn gk-dashboard-btn--ghost">
-              Setup guide
-            </button>
-          </Form>
           <Form method="get" className="gk-dashboard-toolbar__form">
             <select
               name="range"
@@ -441,10 +439,7 @@ export function OperationsDashboard({
           </span>
           <span className="gk-dashboard-shortcut__copy">
             <strong>Storefront</strong>
-            <span>
-              Preview live store
-              {firstRentalProductTitle ? ` · ${firstRentalProductTitle}` : ""}.
-            </span>
+            <span>Preview live store</span>
           </span>
           <span className="gk-dashboard-shortcut__arrow" aria-hidden="true">
             →

@@ -22,7 +22,11 @@ body {
     var(--gk-cream);
   color: var(--gk-burgundy);
   min-height: 100%;
-  border-radius: 16px;
+}
+
+.gk-app-canvas,
+.gk-app-canvas * {
+  border-radius: 0 !important;
 }
 
 .gk-app-canvas :where(h1, h2, h3, h4) {

@@ -34,15 +34,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   let data = await getDashboardPageData(session.shop);
   const url = new URL(request.url);
 
-  const quickstartDone =
-    data.quickstartCompletedCount >= data.quickstartTotal &&
-    data.quickstartTotal > 0;
-
-  if (!data.onboarding.completed && quickstartDone) {
-    const onboarding = await completeOnboarding(session.shop);
-    data = { ...data, onboarding };
-  }
-
   if (!data.onboarding.completed) {
     return { ...data, shop: session.shop, operational: null, syncSummary: null };
   }
@@ -312,7 +303,7 @@ function QuickstartDashboard({
         <s-banner tone={actionData.ok ? "success" : "critical"}>{actionData.message}</s-banner>
       ) : null}
 
-      <s-box padding="large" background="base" border="base" borderRadius="large">
+      <s-box padding="large" background="base" border="base" borderRadius="none">
         <s-stack direction="block" gap="large">
           <s-stack direction="block" gap="small">
             <s-heading>My First Rental Product – Quickstart Guide</s-heading>
@@ -478,7 +469,7 @@ function QuickstartDashboard({
         </s-stack>
       </s-box>
 
-      <s-box padding="large" background="base" border="base" borderRadius="large">
+      <s-box padding="large" background="base" border="base" borderRadius="none">
         <button
           type="button"
           className="gk-quickstart-collapse"
@@ -491,7 +482,7 @@ function QuickstartDashboard({
         {otherOpen ? <SetupLinkList items={otherActivities} /> : null}
       </s-box>
 
-      <s-box padding="large" background="subdued" borderRadius="large">
+      <s-box padding="large" background="subdued" borderRadius="none">
         <s-stack direction="block" gap="base">
           <s-text type="strong">Done with setup tasks?</s-text>
           <s-paragraph tone="neutral">
@@ -522,7 +513,6 @@ export default function Index() {
           operational={data.operational}
           syncSummary={data.syncSummary}
           storefrontUrl={storefrontUrl}
-          firstRentalProductTitle={data.firstRentalProductTitle}
         />
       ) : (
         <QuickstartDashboard data={data} />
