@@ -1219,6 +1219,29 @@
       await this.loadCalendarAvailability();
     }
 
+    canGoToPreviousMonth() {
+      const now = new Date();
+      const currentYear = now.getFullYear();
+      const currentMonth = now.getMonth() + 1;
+      return (
+        this.state.calendarYear > currentYear ||
+        (this.state.calendarYear === currentYear &&
+          this.state.calendarMonth > currentMonth)
+      );
+    }
+
+    updatePrevMonthButton() {
+      if (!this.prevMonthButton) return;
+      const canGoBack = this.canGoToPreviousMonth();
+      this.prevMonthButton.classList.toggle(
+        "gk-drobe-booking__nav--spacer",
+        !canGoBack,
+      );
+      this.prevMonthButton.disabled = !canGoBack;
+      this.prevMonthButton.tabIndex = canGoBack ? 0 : -1;
+      this.prevMonthButton.setAttribute("aria-hidden", canGoBack ? "false" : "true");
+    }
+
     shiftMonth(delta) {
       let month = this.state.calendarMonth + delta;
       let year = this.state.calendarYear;
@@ -1231,9 +1254,23 @@
         year += 1;
       }
 
+      if (delta < 0) {
+        const now = new Date();
+        const currentYear = now.getFullYear();
+        const currentMonth = now.getMonth() + 1;
+        if (
+          year < currentYear ||
+          (year === currentYear && month < currentMonth)
+        ) {
+          this.updatePrevMonthButton();
+          return;
+        }
+      }
+
       this.state.calendarMonth = month;
       this.state.calendarYear = year;
       this.state.previewStartDate = "";
+      this.updatePrevMonthButton();
       this.loadCalendarAvailability();
     }
 
@@ -1379,6 +1416,7 @@
         timeZone: "UTC",
       });
       this.calendarLabel.textContent = monthName;
+      this.updatePrevMonthButton();
 
       const calendar = window.GkCalendarMonth;
       if (!calendar) {

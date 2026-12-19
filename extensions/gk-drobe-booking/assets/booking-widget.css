@@ -216,7 +216,8 @@ dynamic-checkout,
     color 0.15s ease;
 }
 
-.gk-drobe-booking__nav--spacer {
+.gk-drobe-booking__nav--spacer,
+.gk-drobe-booking__nav--spacer:hover {
   visibility: hidden;
   pointer-events: none;
   background: transparent;

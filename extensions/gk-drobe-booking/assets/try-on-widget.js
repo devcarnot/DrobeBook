@@ -436,12 +436,47 @@
       });
     }
 
+    canGoToPreviousMonth() {
+      const now = new Date();
+      const currentYear = now.getUTCFullYear();
+      const currentMonth = now.getUTCMonth() + 1;
+      return (
+        this.state.calendarYear > currentYear ||
+        (this.state.calendarYear === currentYear &&
+          this.state.calendarMonth > currentMonth)
+      );
+    }
+
+    updatePrevMonthButton() {
+      const prevMonthButton = this.root.querySelector("[data-gk-prev-month]");
+      if (!prevMonthButton) return;
+      const canGoBack = this.canGoToPreviousMonth();
+      prevMonthButton.classList.toggle("gk-drobe-tryon__nav--spacer", !canGoBack);
+      prevMonthButton.disabled = !canGoBack;
+      prevMonthButton.tabIndex = canGoBack ? 0 : -1;
+      prevMonthButton.setAttribute("aria-hidden", canGoBack ? "false" : "true");
+    }
+
     shiftMonth(delta) {
       const date = new Date(
         Date.UTC(this.state.calendarYear, this.state.calendarMonth - 1 + delta, 1),
       );
-      this.state.calendarYear = date.getUTCFullYear();
-      this.state.calendarMonth = date.getUTCMonth() + 1;
+      const year = date.getUTCFullYear();
+      const month = date.getUTCMonth() + 1;
+
+      if (delta < 0) {
+        const now = new Date();
+        const currentYear = now.getUTCFullYear();
+        const currentMonth = now.getUTCMonth() + 1;
+        if (year < currentYear || (year === currentYear && month < currentMonth)) {
+          this.updatePrevMonthButton();
+          return;
+        }
+      }
+
+      this.state.calendarYear = year;
+      this.state.calendarMonth = month;
+      this.updatePrevMonthButton();
       this.loadCalendar();
     }
 
@@ -485,6 +520,7 @@
         year: "numeric",
         timeZone: "UTC",
       });
+      this.updatePrevMonthButton();
 
       const calendar = window.GkCalendarMonth;
       if (!calendar) {

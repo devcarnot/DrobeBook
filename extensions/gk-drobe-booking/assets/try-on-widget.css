@@ -380,7 +380,8 @@
   color: var(--gk-hover-text);
 }
 
-.gk-drobe-tryon__nav--spacer {
+.gk-drobe-tryon__nav--spacer,
+.gk-drobe-tryon__nav--spacer:hover {
   visibility: hidden;
   pointer-events: none;
   background: transparent;
