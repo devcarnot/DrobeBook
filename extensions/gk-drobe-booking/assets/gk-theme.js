@@ -159,10 +159,10 @@
     root.style.setProperty("--gk-search-input-radius", radiusPx);
 
     const bg = String(appearance.widgetBackgroundColor ?? "").trim();
+    root.style.border = "none";
+    root.style.boxShadow = "none";
     if (!bg || bg.toLowerCase() === "transparent") {
       root.style.background = "transparent";
-      root.style.border = "none";
-      root.style.boxShadow = "none";
     } else {
       root.style.background = bg;
     }
