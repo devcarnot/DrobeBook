@@ -24,8 +24,41 @@ export function getBookingDuration(
 }
 
 export function isBookingItem(item: CartLineItem): boolean {
+  if (item.properties?.["For item"] && !item.properties?.["Delivery Date"]) {
+    return false;
+  }
+
   return Boolean(
     getBookingSize(item.properties) && getBookingDuration(item.properties),
+  );
+}
+
+function protectionMatchesBooking(
+  protection: CartLineItem,
+  booking: CartLineItem,
+): boolean {
+  const forItem = protection.properties?.["For item"];
+  if (!forItem || !isBookingItem(booking)) {
+    return false;
+  }
+
+  const descriptor = buildMainDescriptor(booking);
+  if (descriptor && normalizeDescriptor(forItem) === normalizeDescriptor(descriptor)) {
+    return true;
+  }
+
+  const size = protection.properties?.Size;
+  const duration = protection.properties?.Duration;
+  if (!size || !duration) {
+    return false;
+  }
+
+  return (
+    normalizeDescriptor(forItem) === normalizeDescriptor(booking.product_title) &&
+    normalizeDescriptor(size) ===
+      normalizeDescriptor(getBookingSize(booking.properties) || "") &&
+    normalizeDescriptor(duration) ===
+      normalizeDescriptor(getBookingDuration(booking.properties) || "")
   );
 }
 
@@ -79,7 +112,11 @@ export function findOrphanedProtectionKeys(cart: CartSnapshot): string[] {
         return !bookingIds.has(linkedId);
       }
 
-      return !mainDescriptors.has(normalizeDescriptor(forItem));
+      if (mainDescriptors.has(normalizeDescriptor(forItem))) {
+        return false;
+      }
+
+      return !cart.items.some((booking) => protectionMatchesBooking(item, booking));
     })
     .map((item) => item.key);
 }

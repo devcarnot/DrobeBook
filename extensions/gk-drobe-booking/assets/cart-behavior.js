@@ -19,7 +19,36 @@
   }
 
   function isBookingItem(item) {
+    if (item.properties?.["For item"] && !item.properties?.["Delivery Date"]) {
+      return false;
+    }
+
     return Boolean(getBookingSize(item.properties) && getBookingDuration(item.properties));
+  }
+
+  function protectionMatchesBooking(protection, booking) {
+    const forItem = protection.properties?.["For item"];
+    if (!forItem || !isBookingItem(booking)) {
+      return false;
+    }
+
+    const descriptor = buildMainDescriptor(booking);
+    if (descriptor && normalizeDescriptor(forItem) === normalizeDescriptor(descriptor)) {
+      return true;
+    }
+
+    const size = protection.properties?.Size;
+    const duration = protection.properties?.Duration;
+    if (!size || !duration) {
+      return false;
+    }
+
+    return (
+      normalizeDescriptor(forItem) === normalizeDescriptor(booking.product_title) &&
+      normalizeDescriptor(size) === normalizeDescriptor(getBookingSize(booking.properties) || "") &&
+      normalizeDescriptor(duration) ===
+        normalizeDescriptor(getBookingDuration(booking.properties) || "")
+    );
   }
 
   function isClutchUpsellItem(item) {
@@ -154,7 +183,11 @@
           return !bookingIds.has(linkedId);
         }
 
-        return !mainDescriptors.has(normalizeDescriptor(forItem));
+        if (mainDescriptors.has(normalizeDescriptor(forItem))) {
+          return false;
+        }
+
+        return !cart.items.some((booking) => protectionMatchesBooking(item, booking));
       })
       .map((item) => item.key);
   }
@@ -1079,7 +1112,9 @@
       if (
         text.includes(item.product_title) &&
         text.includes("Size:") &&
-        text.includes("Duration:")
+        text.includes("Duration:") &&
+        !text.includes("For item") &&
+        text.includes("Delivery Date")
       ) {
         return row;
       }
@@ -1111,7 +1146,12 @@
         )
         .forEach((row) => {
           const text = row.textContent || "";
-          if (text.includes("Size:") && text.includes("Duration:")) {
+          if (
+            text.includes("Size:") &&
+            text.includes("Duration:") &&
+            !text.includes("For item") &&
+            text.includes("Delivery Date")
+          ) {
             hideVariantSummaryInRow(row);
           }
         });

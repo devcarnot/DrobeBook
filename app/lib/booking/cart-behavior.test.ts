@@ -99,6 +99,47 @@ describe("cart-behavior", () => {
     expect(orphaned).toEqual(["protection"]);
   });
 
+  it("keeps protection when For item is the gown title and size and duration are separate", () => {
+    const orphaned = findOrphanedProtectionKeys({
+      items: [
+        {
+          key: "gown",
+          product_title: "Ancegria Romeo Gown",
+          properties: {
+            _Size: "6",
+            _Duration: "4 Days",
+            [BOOKING_ID_KEY]: "booking-1",
+          },
+        },
+        {
+          key: "protection",
+          product_title: "Damage Protection",
+          properties: {
+            "For item": "Ancegria Romeo Gown",
+            Size: "6",
+            Duration: "4 Days",
+          },
+        },
+      ],
+    });
+
+    expect(orphaned).toEqual([]);
+  });
+
+  it("does not treat labeled protection lines as booking items", () => {
+    expect(
+      buildMainDescriptor({
+        key: "protection",
+        product_title: "Damage Protection",
+        properties: {
+          "For item": "Ancegria Romeo Gown",
+          Size: "6",
+          Duration: "4 Days",
+        },
+      }),
+    ).toBeNull();
+  });
+
   it("detects unlabeled variant summary text", () => {
     expect(looksLikeVariantSummary("6, 4 Days")).toBe(true);
     expect(looksLikeVariantSummary("6 / 4 Days")).toBe(true);

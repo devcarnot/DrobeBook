@@ -1708,7 +1708,10 @@
           id: Number(this.config.damageProtectionVariantId),
           quantity: 1,
           properties: {
-            "For item": this.buildItemDescriptor(),
+            "For item": this.productTitle,
+            Size: this.state.size,
+            Duration: this.state.durationLabel,
+            ...(this.state.color ? { Color: this.state.color } : {}),
             _gk_linked_booking_id: bookingId,
           },
         });
