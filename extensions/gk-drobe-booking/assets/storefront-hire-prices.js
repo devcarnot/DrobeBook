@@ -98,6 +98,9 @@
   function hirePriceNodesIn(container) {
     const nodes = [];
     container.querySelectorAll("span, p, div, small, strong, .price, .money").forEach((node) => {
+      if (node.closest(".gk-drobe-booking, [data-gk-drobe-booking]")) {
+        return;
+      }
       if (node.children.length > 2) {
         return;
       }
@@ -137,7 +140,7 @@
         ".price__regular",
       ].join(", "),
     ).forEach((node) => {
-      if (node.closest(".cart-item, cart-items-component, .gk-drobe-booking")) {
+      if (node.closest(".cart-item, cart-items-component, .gk-drobe-booking, [data-gk-drobe-booking]")) {
         return;
       }
       applyHirePriceToNode(node, formatted);

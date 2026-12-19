@@ -196,7 +196,7 @@ export function GownHireWidgetPreview({ config }: { config: WidgetConfig }) {
           </div>
           <div style={{ textAlign: "right" }}>
             <label style={protectionRowStyle()}>
-              <input type="checkbox" readOnly checked={false} style={{ margin: 0 }} />
+              <input type="checkbox" readOnly checked style={{ margin: 0 }} />
               <span>{config.damageProtectionLabel || "Add Damage Protection"}</span>
             </label>
             <strong style={{ fontSize: "0.9375rem" }}>

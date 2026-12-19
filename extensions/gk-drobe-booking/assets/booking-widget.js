@@ -102,6 +102,26 @@
     return `${currency} ${amount}`;
   }
 
+  function variantPriceCents(variant) {
+    const helpers = window.__gkDrobeStorefrontHireVariants;
+    if (helpers?.variantPriceCents) {
+      return helpers.variantPriceCents(variant);
+    }
+    const text = String(variant?.price ?? "").trim();
+    const raw = Number.parseFloat(text);
+    if (!Number.isFinite(raw)) {
+      return 0;
+    }
+    if (/\.\d{1,2}$/.test(text) || raw < 1000) {
+      return Math.round(raw * 100);
+    }
+    return Math.round(raw);
+  }
+
+  function formatVariantMoney(variant) {
+    return formatMoney(variantPriceCents(variant), variant?.currency || "AUD");
+  }
+
   function formatDisplayDate(iso) {
     if (!iso) return "…";
     const date = new Date(`${iso}T12:00:00.000Z`);
@@ -176,7 +196,7 @@
         returnDate: "",
         previewStartDate: "",
         eventDate: "",
-        damageProtection: false,
+        damageProtection: true,
         acceptedTerms: {},
         selectedAddOnVariants: new Set(),
         calendarYear: new Date().getFullYear(),
@@ -226,6 +246,9 @@
       this.postageEl = this.root.querySelector("[data-gk-postage]");
       this.eventDateInput = this.root.querySelector("[data-gk-event-date]");
       this.damageCheckbox = this.root.querySelector("[data-gk-damage-protection]");
+      if (this.damageCheckbox) {
+        this.damageCheckbox.checked = true;
+      }
       this.damageInfoLink = this.root.querySelector("[data-gk-damage-info]");
       this.calendarGrid = this.root.querySelector("[data-gk-calendar-grid]");
       this.calendarWeekdaysRow = this.root.querySelector("[data-gk-calendar-weekdays]");
@@ -827,6 +850,16 @@
       );
     }
 
+    getDurationOptionIndex() {
+      const exact = this.getOptionIndex("Duration");
+      if (exact >= 0) {
+        return exact;
+      }
+      return this.options.findIndex((entry) =>
+        /duration|hire\s*period|rental\s*period/i.test(String(entry?.name ?? "")),
+      );
+    }
+
     getVariantOptionValue(variant, optionIndex) {
       if (optionIndex === 0) return variant.option1;
       if (optionIndex === 1) return variant.option2;
@@ -842,9 +875,9 @@
     }
 
     getDurationOptions() {
-      const durationIndex = this.getOptionIndex("Duration");
+      const durationIndex = this.getDurationOptionIndex();
       if (durationIndex >= 0) {
-        const values = this.getOptionValues("Duration");
+        const values = this.options[durationIndex]?.values ?? [];
         if (values.length) {
           return values.map((label) => ({
             label,
@@ -932,7 +965,10 @@
 
     findVariantForSizeAndDays(size, days) {
       const sizeIndex = this.getOptionIndex("Size");
-      const durationIndex = this.getOptionIndex("Duration");
+      const durationIndex = this.getDurationOptionIndex();
+      const durationLabel = String(this.state.durationLabel ?? "")
+        .trim()
+        .toLowerCase();
 
       return this.variants.find((variant) => {
         if (!this.isStandardHireVariant(variant)) {
@@ -945,10 +981,18 @@
             ? this.getVariantOptionValue(variant, durationIndex)
             : null;
         const variantDays = parseDurationDays(variantDuration);
+        const variantDurationLabel = String(variantDuration ?? "")
+          .trim()
+          .toLowerCase();
 
         const sizeMatch = !size || variantSize === size;
         const durationMatch =
-          durationIndex < 0 || !days || variantDays === days;
+          durationIndex < 0 ||
+          !days ||
+          variantDays === days ||
+          (variantDays == null &&
+            durationLabel &&
+            variantDurationLabel === durationLabel);
 
         return sizeMatch && durationMatch;
       });
@@ -1028,12 +1072,14 @@
         const variant = this.findVariantForSizeAndDays(this.state.size, days);
 
         const priceLabel = variant
-          ? `${label} – ${formatMoney(variant.price, variant.currency || "AUD")}`
+          ? `${label} – ${formatVariantMoney(variant)}`
           : label;
 
         const button = this.createChoiceButton(
           priceLabel,
-          this.state.durationDays === days,
+          this.state.durationLabel
+            ? this.state.durationLabel === label
+            : this.state.durationDays === days,
           () => {
             this.state.durationLabel = label;
             this.state.durationDays = days;
@@ -1431,21 +1477,48 @@
       this.clearError();
     }
 
+    ensureHireCostEl() {
+      const existing = this.root.querySelector("[data-gk-hire-cost]");
+      if (existing) {
+        return existing;
+      }
+
+      const item = this.root.querySelector(".gk-drobe-booking__summary-item--right");
+      if (!item) {
+        return null;
+      }
+
+      const label =
+        item.querySelector(".gk-drobe-booking__summary-label")?.textContent?.trim() ||
+        "Hire Cost";
+      item.replaceChildren();
+      const labelEl = document.createElement("span");
+      labelEl.className = "gk-drobe-booking__summary-label";
+      labelEl.textContent = label;
+      const valueEl = document.createElement("strong");
+      valueEl.setAttribute("data-gk-hire-cost", "");
+      valueEl.textContent = "—";
+      item.append(labelEl, valueEl);
+      return valueEl;
+    }
+
     updateSummary() {
       const variant = this.getSelectedVariant();
+      this.hireCostEl = this.ensureHireCostEl();
+      this.damagePriceEl =
+        this.root.querySelector("[data-gk-damage-price]") || this.damagePriceEl;
 
       this.deliveryDateEl.textContent = formatDisplayDate(this.state.deliveryDate);
       this.returnDateEl.textContent = formatDisplayDate(this.state.returnDate);
 
-      if (variant) {
-        this.hireCostEl.textContent = formatMoney(variant.price, variant.currency || "AUD");
-      } else {
-        this.hireCostEl.textContent = "—";
+      if (this.hireCostEl) {
+        this.hireCostEl.textContent = variant ? formatVariantMoney(variant) : "—";
       }
 
-      this.damagePriceEl.textContent = this.state.damageProtection
-        ? `$${this.config.damageProtectionPrice}`
-        : "—";
+      if (this.damagePriceEl) {
+        const protectionPrice = this.formatAddOnPrice(this.config.damageProtectionPrice);
+        this.damagePriceEl.textContent = protectionPrice || "—";
+      }
 
       const ready = this.canSubmit();
       this.submitButton.disabled = !ready;
