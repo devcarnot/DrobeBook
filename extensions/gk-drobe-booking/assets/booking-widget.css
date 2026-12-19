@@ -6,6 +6,7 @@ dynamic-checkout,
 }
 
 .gk-drobe-booking-card,
+#MainContent.gd-inner-page.product-info .gk-pbook,
 #MainContent .gk-pbook,
 .gk-pbook {
   width: 100%;

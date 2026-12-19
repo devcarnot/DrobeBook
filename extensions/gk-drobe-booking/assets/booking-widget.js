@@ -208,6 +208,14 @@
         waitlistDeliveryDate: "",
       };
 
+      const hireShell = this.root.closest(".gk-pbook");
+      if (hireShell) {
+        hireShell.style.setProperty("padding", "0", "important");
+        hireShell.style.setProperty("border", "none", "important");
+        hireShell.style.setProperty("border-radius", "0", "important");
+        hireShell.style.setProperty("box-shadow", "none", "important");
+      }
+
       this.cacheDom();
       this.colors = this.resolveColors();
       this.updateColorGroupVisibility();
