@@ -1052,10 +1052,8 @@
       this.sizeButtonsEl.innerHTML = "";
 
       sizes.forEach((size) => {
-        const count = this.getVariantsForSize(size).filter((v) => v.available).length;
-        const label = `${size} (${count})`;
         const button = this.createChoiceButton(
-          label,
+          size,
           this.state.size === size,
           () => {
             this.state.size = size;
