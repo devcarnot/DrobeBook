@@ -61,6 +61,18 @@
     return `${y}-${m}-${d}`;
   }
 
+  function todayLocalIso() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function isPastIsoDate(iso) {
+    return Boolean(iso) && iso < todayLocalIso();
+  }
+
   function addDays(date, days) {
     const result = new Date(
       Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()),
@@ -221,6 +233,7 @@
       this.updateColorGroupVisibility();
       this.updateDurationGroupVisibility();
       this.bindEvents();
+      this.syncEventDateMin();
       this.bootstrapUi();
       this.hideNativeBackupHireChoices();
       this.loadConfig().then(async () => {
@@ -363,7 +376,17 @@
 
     bindEvents() {
       this.eventDateInput?.addEventListener("change", () => {
-        this.state.eventDate = this.eventDateInput.value;
+        const value = this.eventDateInput.value;
+        this.eventDateInput.min = todayLocalIso();
+        if (isPastIsoDate(value)) {
+          this.eventDateInput.value = "";
+          this.state.eventDate = "";
+          this.showError("Please choose an event date that is today or later.");
+          this.updateSummary();
+          return;
+        }
+        this.clearError();
+        this.state.eventDate = value;
         this.updateSummary();
       });
 
@@ -1161,7 +1184,7 @@
       const size = params.get("size");
       const durationDays = params.get("durationDays");
 
-      if (eventDate && this.eventDateInput) {
+      if (eventDate && this.eventDateInput && !isPastIsoDate(eventDate)) {
         this.eventDateInput.value = eventDate;
         this.state.eventDate = eventDate;
       }
@@ -1182,6 +1205,16 @@
           this.state.durationDays = match.days;
           this.state.durationLabel = match.label;
         }
+      }
+    }
+
+    syncEventDateMin() {
+      if (!this.eventDateInput) return;
+      const minDate = todayLocalIso();
+      this.eventDateInput.min = minDate;
+      if (isPastIsoDate(this.eventDateInput.value)) {
+        this.eventDateInput.value = "";
+        this.state.eventDate = "";
       }
     }
 
@@ -1578,6 +1611,7 @@
         this.getSelectedVariant() &&
           this.state.deliveryDate &&
           this.state.eventDate &&
+          !isPastIsoDate(this.state.eventDate) &&
           this.allTermsAccepted(),
       );
     }
@@ -1605,6 +1639,11 @@
 
       if (!this.state.eventDate) {
         this.showError("Please enter your event date.");
+        return;
+      }
+
+      if (isPastIsoDate(this.state.eventDate)) {
+        this.showError("Please choose an event date that is today or later.");
         return;
       }
 
