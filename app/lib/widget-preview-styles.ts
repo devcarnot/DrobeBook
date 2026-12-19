@@ -24,14 +24,10 @@ export function bookingWidgetShellStyle(
   const transparent =
     !bg || bg.trim().toLowerCase() === "transparent";
   return {
-    background: transparent ? GK_WIDGET_BRAND.cream : bg,
-    border: transparent
-      ? `1px solid ${GK_WIDGET_BRAND.blueGrey}`
-      : `1px solid ${GK_WIDGET_BRAND.blueGrey}`,
+    background: transparent ? "transparent" : bg,
+    border: "none",
     borderRadius: options?.fieldRadius ?? "0",
-    boxShadow: transparent
-      ? "none"
-      : "0 1px 2px rgba(109, 2, 2, 0.04), 0 8px 24px rgba(109, 2, 2, 0.06)",
+    boxShadow: "none",
     padding: "1.5rem 1.35rem",
     width: "100%",
     boxSizing: "border-box",
@@ -43,10 +39,10 @@ export function bookingWidgetShellStyle(
 
 export function tryOnWidgetShellStyle(): CSSProperties {
   return {
-    background: GK_WIDGET_BRAND.cream,
-    border: `1px solid ${GK_WIDGET_BRAND.blueGrey}`,
-    borderRadius: "16px",
-    boxShadow: "0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06)",
+    background: "transparent",
+    border: "none",
+    borderRadius: "0",
+    boxShadow: "none",
     padding: "1.5rem 1.35rem",
     width: "100%",
     maxWidth: "100%",

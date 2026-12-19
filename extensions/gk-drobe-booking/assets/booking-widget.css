@@ -13,6 +13,9 @@ dynamic-checkout,
   overflow-x: clip;
   margin: 0;
   padding: 0;
+  border: none !important;
+  outline: none;
+  box-shadow: none !important;
 }
 
 .gk-drobe-booking {
@@ -44,9 +47,10 @@ dynamic-checkout,
   --gk-field-radius: 0;
   --gk-widget-radius: 0;
   background: transparent;
-  border: none;
+  border: none !important;
   border-radius: var(--gk-widget-radius, 0);
-  box-shadow: none;
+  box-shadow: none !important;
+  outline: none;
   padding: 0;
   margin: 0 0 1rem;
   width: 100%;
