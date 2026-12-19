@@ -122,9 +122,7 @@ export function TryOnWidgetPreview({
 
       <div style={{ ...calendarPanelStyle(), padding: "1rem", borderRadius: 12 }}>
         <div style={calendarHeaderStyle()}>
-          <span style={tryOnCalendarNavStyle()} aria-hidden="true">
-            ‹
-          </span>
+          <span style={{ ...tryOnCalendarNavStyle(), visibility: "hidden" }} aria-hidden="true" />
           <strong>September 2026</strong>
           <span style={tryOnCalendarNavStyle()} aria-hidden="true">
             ›

@@ -136,12 +136,10 @@ export function GownHireWidgetPreview({ config }: { config: WidgetConfig }) {
 
       <div style={{ ...calendarPanelStyle(), padding: "1rem", borderRadius: 12 }}>
         <div style={calendarHeaderStyle()}>
-          <span style={calendarNavStyle()} aria-hidden="true">
-            ←
-          </span>
+          <span style={{ ...calendarNavStyle(), visibility: "hidden" }} aria-hidden="true" />
           <strong>September 2026</strong>
           <span style={calendarNavStyle()} aria-hidden="true">
-            →
+            ›
           </span>
         </div>
         <div style={calendarGridStyle("0.25rem")}>

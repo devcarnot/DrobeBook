@@ -5,15 +5,18 @@ dynamic-checkout,
   display: none !important;
 }
 
-.gk-drobe-booking-card {
+.gk-drobe-booking-card,
+#MainContent .gk-pbook,
+.gk-pbook {
   width: 100%;
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
   overflow-x: clip;
   margin: 0;
-  padding: 0;
+  padding: 0 !important;
   border: none !important;
+  border-radius: 0 !important;
   outline: none;
   box-shadow: none !important;
 }
@@ -48,10 +51,10 @@ dynamic-checkout,
   --gk-widget-radius: 0;
   background: transparent;
   border: none !important;
-  border-radius: var(--gk-widget-radius, 0);
+  border-radius: 0 !important;
   box-shadow: none !important;
   outline: none;
-  padding: 0;
+  padding: 0 !important;
   margin: 0 0 1rem;
   width: 100%;
   font-family: var(--gk-font-family, inherit);
@@ -210,6 +213,12 @@ dynamic-checkout,
   transition:
     background 0.15s ease,
     color 0.15s ease;
+}
+
+.gk-drobe-booking__nav--spacer {
+  visibility: hidden;
+  pointer-events: none;
+  background: transparent;
 }
 
 .gk-drobe-booking__nav:hover {
@@ -682,8 +691,8 @@ dynamic-checkout,
 
 @media (max-width: 480px) {
   .gk-drobe-booking {
-    padding: 1.15rem;
-    border-radius: var(--gk-field-radius, 0);
+    padding: 0 !important;
+    border-radius: 0 !important;
   }
 
   .gk-drobe-booking__buttons {

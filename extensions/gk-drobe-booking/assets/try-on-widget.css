@@ -380,6 +380,12 @@
   color: var(--gk-hover-text);
 }
 
+.gk-drobe-tryon__nav--spacer {
+  visibility: hidden;
+  pointer-events: none;
+  background: transparent;
+}
+
 .gk-drobe-tryon__calendar-weekdays,
 .gk-drobe-tryon__calendar-grid {
   display: grid;
