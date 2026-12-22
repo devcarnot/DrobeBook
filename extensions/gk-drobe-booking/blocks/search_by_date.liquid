@@ -133,15 +133,15 @@
         <div class="gk-drobe-search__results-layout">
           <aside class="gk-drobe-search__sidebar" data-gk-filter-sidebar>
             <p class="gk-drobe-search__sidebar-kicker">{{ 'search.filter_by' | t }}</p>
-            <details class="gk-drobe-search__filter-group" open>
+            <details class="gk-drobe-search__filter-group" data-gk-filter-group>
               <summary class="gk-drobe-search__filter-summary">{{ 'search.sidebar_category' | t }}</summary>
               <div class="gk-drobe-search__filter-options" data-gk-sidebar-categories></div>
             </details>
-            <details class="gk-drobe-search__filter-group" open>
+            <details class="gk-drobe-search__filter-group" data-gk-filter-group>
               <summary class="gk-drobe-search__filter-summary">{{ 'search.sidebar_size' | t }}</summary>
               <div class="gk-drobe-search__filter-options" data-gk-sidebar-sizes></div>
             </details>
-            <details class="gk-drobe-search__filter-group" open>
+            <details class="gk-drobe-search__filter-group" data-gk-filter-group>
               <summary class="gk-drobe-search__filter-summary">{{ 'search.sidebar_occasion' | t }}</summary>
               <div class="gk-drobe-search__filter-options" data-gk-sidebar-occasions></div>
             </details>
@@ -180,6 +180,16 @@
 </div>
 
 <link rel="stylesheet" href="{{ 'search-by-date.css' | asset_url }}">
+<script>
+  (function () {
+    if (!window.matchMedia("(min-width: 861px)").matches) {
+      return;
+    }
+    document.querySelectorAll("[data-gk-drobe-search] [data-gk-filter-group]").forEach(function (group) {
+      group.open = true;
+    });
+  })();
+</script>
 <script src="{{ 'gk-theme.js' | asset_url }}" defer></script>
 <script src="{{ 'search-by-date.js' | asset_url }}" defer></script>
 

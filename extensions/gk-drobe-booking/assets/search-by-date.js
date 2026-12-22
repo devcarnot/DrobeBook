@@ -177,6 +177,7 @@
 
       this.cacheElements();
       this.bindEvents();
+      this.syncFilterGroupsToViewport();
       this.loadTheme().then(() => this.bootstrap());
     }
 
@@ -751,6 +752,28 @@
       this.sidebarOccasions = this.root.querySelector("[data-gk-sidebar-occasions]");
       this.clearFiltersButton = this.root.querySelector("[data-gk-clear-filters]");
       this.errorEl = this.root.querySelector("[data-gk-error]");
+      this.filterGroups = [...this.root.querySelectorAll("[data-gk-filter-group]")];
+      this.filterViewportIsMobile = this.isMobileFilterViewport();
+    }
+
+    isMobileFilterViewport() {
+      return window.matchMedia("(max-width: 860px)").matches;
+    }
+
+    syncFilterGroupsToViewport() {
+      const shouldOpen = !this.isMobileFilterViewport();
+      this.filterGroups.forEach((group) => {
+        group.open = shouldOpen;
+      });
+    }
+
+    onFilterViewportResize() {
+      const isMobile = this.isMobileFilterViewport();
+      if (isMobile === this.filterViewportIsMobile) {
+        return;
+      }
+      this.filterViewportIsMobile = isMobile;
+      this.syncFilterGroupsToViewport();
     }
 
     bindEvents() {
@@ -774,6 +797,7 @@
 
       this.sortSelect?.addEventListener("change", () => this.renderResults());
       this.clearFiltersButton?.addEventListener("click", () => this.clearSidebarFilters());
+      window.addEventListener("resize", () => this.onFilterViewportResize());
       const refreshResultsFromForm = () => {
         if (this.isResultsMode() || this.isOnResultsPage()) {
           this.updateBrowserUrl();
