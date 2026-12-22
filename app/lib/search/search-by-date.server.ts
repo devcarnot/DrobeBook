@@ -18,6 +18,10 @@ import {
   normalizeSelectedOption,
 } from "../booking/backup-dress-variant.logic";
 import type { SearchConfig } from "../shop-config";
+import {
+  classifySearchCategories,
+  classifySearchOccasions,
+} from "./search-filters";
 
 export type SearchByDateParams = {
   shop: string;
@@ -46,6 +50,11 @@ export type SearchProductResult = {
   colour: string | null;
   /** Distinct colours across available variants (for filters). */
   colours: string[];
+  tags: string[];
+  collections: string[];
+  categories: string[];
+  occasions: string[];
+  createdAt: string | null;
 };
 
 export type SearchByDateResult = {
@@ -66,6 +75,9 @@ type ShopifyProductNode = {
   handle: string;
   vendor: string;
   productType: string | null;
+  tags?: string[] | null;
+  createdAt?: string | null;
+  collections?: { nodes?: Array<{ handle?: string | null } | null> | null } | null;
   featuredImage: { url: string } | null;
   options: Array<{ name: string; values: string[] }>;
   colorPatternMetafield?: ColorPatternMetafieldNode | null;
@@ -179,6 +191,13 @@ const SEARCH_PRODUCT_NODES_QUERY = `#graphql
         handle
         vendor
         productType
+        tags
+        createdAt
+        collections(first: 30) {
+          nodes {
+            handle
+          }
+        }
         featuredImage {
           url
         }
@@ -770,6 +789,11 @@ export async function searchProductsByDate(
       gidLabelMap: colourGidLabelMap,
     });
 
+    const tags = (product.tags ?? []).map((tag) => String(tag).trim()).filter(Boolean);
+    const collections = (product.collections?.nodes ?? [])
+      .map((node) => node?.handle?.trim() || "")
+      .filter(Boolean);
+
     results.push({
       id: productId,
       title: product.title,
@@ -783,6 +807,11 @@ export async function searchProductsByDate(
       availableSizes,
       colour: colours[0] ?? extractProductColour(product, chosen.variant),
       colours,
+      tags,
+      collections,
+      categories: classifySearchCategories({ tags, collections }),
+      occasions: classifySearchOccasions(tags),
+      createdAt: product.createdAt ?? null,
     });
   }
 

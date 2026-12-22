@@ -130,54 +130,48 @@
         </form>
       </div>
       <div class="gk-drobe-search__results" data-gk-results hidden>
-        <div class="gk-drobe-search__filters-row">
-          <div class="gk-drobe-search__pills" data-gk-filter-pills>
-            <div class="gk-drobe-search__pill-wrap" data-gk-pill="size">
-              <button type="button" class="gk-drobe-search__pill" data-gk-pill-toggle aria-expanded="false">
-                {{ 'search.filter_size' | t }}
-                <span class="gk-drobe-search__pill-caret" aria-hidden="true"></span>
-              </button>
-              <div class="gk-drobe-search__pill-panel" data-gk-sidebar-sizes hidden></div>
+        <div class="gk-drobe-search__results-layout">
+          <aside class="gk-drobe-search__sidebar" data-gk-filter-sidebar>
+            <p class="gk-drobe-search__sidebar-kicker">{{ 'search.filter_by' | t }}</p>
+            <details class="gk-drobe-search__filter-group" open>
+              <summary class="gk-drobe-search__filter-summary">{{ 'search.sidebar_category' | t }}</summary>
+              <div class="gk-drobe-search__filter-options" data-gk-sidebar-categories></div>
+            </details>
+            <details class="gk-drobe-search__filter-group" open>
+              <summary class="gk-drobe-search__filter-summary">{{ 'search.sidebar_size' | t }}</summary>
+              <div class="gk-drobe-search__filter-options" data-gk-sidebar-sizes></div>
+            </details>
+            <details class="gk-drobe-search__filter-group" open>
+              <summary class="gk-drobe-search__filter-summary">{{ 'search.sidebar_occasion' | t }}</summary>
+              <div class="gk-drobe-search__filter-options" data-gk-sidebar-occasions></div>
+            </details>
+            <button type="button" class="gk-drobe-search__clear-filters" data-gk-clear-filters>
+              {{ 'search.clear_filters' | t }}
+            </button>
+          </aside>
+          <div class="gk-drobe-search__results-main">
+            <div class="gk-drobe-search__results-meta">
+              <p class="gk-drobe-search__results-count" data-gk-results-count></p>
+              <label class="gk-drobe-search__sort-wrap">
+                <span class="gk-drobe-search__sort-prefix">{{ 'search.sort_by_label' | t }}</span>
+                <select class="gk-drobe-search__sort" data-gk-sort>
+                  <option value="relevant">{{ 'search.sort_relevant' | t }}</option>
+                  <option value="best-selling">{{ 'search.sort_best_selling' | t }}</option>
+                  <option value="title-asc">{{ 'search.sort_alpha_asc' | t }}</option>
+                  <option value="title-desc">{{ 'search.sort_alpha_desc' | t }}</option>
+                  <option value="price-asc">{{ 'search.sort_price_low' | t }}</option>
+                  <option value="price-desc">{{ 'search.sort_price_high' | t }}</option>
+                  <option value="oldest">{{ 'search.sort_oldest' | t }}</option>
+                  <option value="newest" selected>{{ 'search.sort_newest' | t }}</option>
+                </select>
+                <span class="gk-drobe-search__pill-caret gk-drobe-search__pill-caret--sort" aria-hidden="true"></span>
+              </label>
             </div>
-            <div class="gk-drobe-search__pill-wrap" data-gk-pill="colour">
-              <button type="button" class="gk-drobe-search__pill" data-gk-pill-toggle aria-expanded="false">
-                {{ 'search.filter_colour' | t }}
-                <span class="gk-drobe-search__pill-caret" aria-hidden="true"></span>
-              </button>
-              <div class="gk-drobe-search__pill-panel" data-gk-sidebar-colours hidden></div>
-            </div>
-            <div class="gk-drobe-search__pill-wrap" data-gk-pill="designer">
-              <button type="button" class="gk-drobe-search__pill" data-gk-pill-toggle aria-expanded="false">
-                {{ 'search.filter_designer' | t }}
-                <span class="gk-drobe-search__pill-caret" aria-hidden="true"></span>
-              </button>
-              <div class="gk-drobe-search__pill-panel" data-gk-sidebar-designers hidden></div>
-            </div>
-            <div class="gk-drobe-search__pill-wrap" data-gk-pill="occasion">
-              <button type="button" class="gk-drobe-search__pill" data-gk-pill-toggle aria-expanded="false">
-                {{ 'search.filter_occasion' | t }}
-                <span class="gk-drobe-search__pill-caret" aria-hidden="true"></span>
-              </button>
-              <div class="gk-drobe-search__pill-panel" data-gk-sidebar-occasions hidden></div>
-            </div>
-          </div>
-          <div class="gk-drobe-search__results-meta">
-            <p class="gk-drobe-search__results-count" data-gk-results-count></p>
-            <label class="gk-drobe-search__sort-wrap">
-              <span class="gk-drobe-search__sort-prefix">{{ 'search.sort_label' | t }}</span>
-              <select class="gk-drobe-search__sort" data-gk-sort>
-                <option value="newest">{{ 'search.sort_newest' | t }}</option>
-                <option value="price-asc">{{ 'search.sort_price_low' | t }}</option>
-                <option value="price-desc">{{ 'search.sort_price_high' | t }}</option>
-              </select>
-              <span class="gk-drobe-search__pill-caret gk-drobe-search__pill-caret--sort" aria-hidden="true"></span>
-            </label>
+            <div class="gk-drobe-search__loading" data-gk-results-loading hidden>{{ 'search.loading' | t }}</div>
+            <div class="gk-drobe-search__grid" data-gk-results-grid></div>
+            <p class="gk-drobe-search__empty" data-gk-results-empty hidden>{{ 'search.no_results' | t }}</p>
           </div>
         </div>
-
-        <div class="gk-drobe-search__loading" data-gk-results-loading hidden>{{ 'search.loading' | t }}</div>
-        <div class="gk-drobe-search__grid" data-gk-results-grid></div>
-        <p class="gk-drobe-search__empty" data-gk-results-empty hidden>{{ 'search.no_results' | t }}</p>
       </div>
 
     <p class="gk-drobe-search__error" data-gk-error hidden></p>

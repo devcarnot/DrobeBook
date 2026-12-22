@@ -97,6 +97,30 @@
     return `Sizes ${list.join(", ")}`;
   }
 
+  const SEARCH_CATEGORY_OPTIONS = [
+    "New In",
+    "Dresses",
+    "Sets",
+    "Midis",
+    "Minis",
+    "Maxis",
+    "Vintage Edit",
+  ];
+  const SEARCH_OCCASION_OPTIONS = [
+    "Sparkly",
+    "Black Tie",
+    "Formal",
+    "Wedding Guest",
+    "Cocktail",
+    "Not Too Dressy",
+  ];
+
+  function productFilterValues(product, key) {
+    return Array.isArray(product?.[key])
+      ? product[key].map((value) => String(value)).filter(Boolean)
+      : [];
+  }
+
   function colourSwatchCss(name) {
     const token = String(name || "").trim().toLowerCase();
     const map = {
@@ -723,9 +747,9 @@
       this.resultsEmpty = this.root.querySelector("[data-gk-results-empty]");
       this.sortSelect = this.root.querySelector("[data-gk-sort]");
       this.sidebarSizes = this.root.querySelector("[data-gk-sidebar-sizes]");
-      this.sidebarColours = this.root.querySelector("[data-gk-sidebar-colours]");
-      this.sidebarDesigners = this.root.querySelector("[data-gk-sidebar-designers]");
+      this.sidebarCategories = this.root.querySelector("[data-gk-sidebar-categories]");
       this.sidebarOccasions = this.root.querySelector("[data-gk-sidebar-occasions]");
+      this.clearFiltersButton = this.root.querySelector("[data-gk-clear-filters]");
       this.errorEl = this.root.querySelector("[data-gk-error]");
     }
 
@@ -749,6 +773,7 @@
       });
 
       this.sortSelect?.addEventListener("change", () => this.renderResults());
+      this.clearFiltersButton?.addEventListener("click", () => this.clearSidebarFilters());
       const refreshResultsFromForm = () => {
         if (this.isResultsMode() || this.isOnResultsPage()) {
           this.updateBrowserUrl();
@@ -771,44 +796,17 @@
         this.updateTimeline();
         refreshResultsFromForm();
       });
-      this.bindFilterPills();
     }
 
-    bindFilterPills() {
-      const pills = this.root.querySelectorAll("[data-gk-pill-toggle]");
-      pills.forEach((button) => {
-        button.addEventListener("click", (event) => {
-          event.stopPropagation();
-          const wrap = button.closest("[data-gk-pill]");
-          const panel = wrap?.querySelector(".gk-drobe-search__pill-panel");
-          if (!panel) return;
-
-          const isOpen = !panel.hidden;
-          this.closeAllPillPanels();
-          if (!isOpen) {
-            panel.hidden = false;
-            button.setAttribute("aria-expanded", "true");
-          }
+    clearSidebarFilters() {
+      this.root
+        .querySelectorAll(
+          "[data-filter-size], [data-filter-category], [data-filter-occasion]",
+        )
+        .forEach((input) => {
+          input.checked = false;
         });
-      });
-
-      document.addEventListener("click", (event) => {
-        if (event.target.closest("[data-gk-pill]")) return;
-        this.closeAllPillPanels();
-      });
-
-      this.root.querySelectorAll(".gk-drobe-search__pill-panel").forEach((panel) => {
-        panel.addEventListener("click", (event) => event.stopPropagation());
-      });
-    }
-
-    closeAllPillPanels() {
-      this.root.querySelectorAll(".gk-drobe-search__pill-panel").forEach((panel) => {
-        panel.hidden = true;
-      });
-      this.root.querySelectorAll("[data-gk-pill-toggle]").forEach((button) => {
-        button.setAttribute("aria-expanded", "false");
-      });
+      this.applySidebarFilters();
     }
 
     getSearchParams() {
@@ -904,17 +902,20 @@
     }
 
     renderSidebar(options = {}) {
-      if (!this.sidebarSizes || !this.sidebarDesigners || !this.sidebarColours) {
+      if (!this.sidebarSizes || !this.sidebarCategories || !this.sidebarOccasions) {
         return;
       }
 
-      const resetSizeSelection = Boolean(options.resetSizeSelection);
-      const previousSizes = resetSizeSelection
+      const resetSelection = Boolean(options.resetSizeSelection);
+      const previousSizes = resetSelection
         ? []
         : this.getCheckedFilterValues("filter-size");
-      const previousColours = this.getCheckedFilterValues("filter-colour");
-      const previousDesigners = this.getCheckedFilterValues("filter-designer");
-      const previousOccasions = this.getCheckedFilterValues("filter-occasion");
+      const previousCategories = resetSelection
+        ? []
+        : this.getCheckedFilterValues("filter-category");
+      const previousOccasions = resetSelection
+        ? []
+        : this.getCheckedFilterValues("filter-occasion");
 
       const sizesFromProducts = this.products.flatMap(
         (product) =>
@@ -931,162 +932,61 @@
         .filter(Boolean)
         .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
-      const colours = [
-        ...new Set(
-          this.products.flatMap((product) => {
-            if (product.colours?.length) {
-              return product.colours.map(String);
-            }
-            return product.colour ? [String(product.colour)] : [];
-          }),
-        ),
-      ]
-        .map((colour) => humanizeColour(colour))
-        .filter(Boolean)
-        .sort((a, b) => String(a).localeCompare(String(b)));
-      const designers = [...new Set(this.products.map((product) => product.vendor))]
-        .filter(Boolean)
-        .sort((a, b) => String(a).localeCompare(String(b)));
-      const occasions = [
-        ...new Set(
-          this.products
-            .map((product) => product.productType)
-            .filter((value) => Boolean(value && String(value).trim())),
-        ),
-      ].sort((a, b) => String(a).localeCompare(String(b)));
+      this.renderFilterGroup({
+        root: this.sidebarCategories,
+        values: SEARCH_CATEGORY_OPTIONS,
+        previous: previousCategories,
+        datasetKey: "filterCategory",
+        emptyLabel: "No categories",
+      });
+      this.renderFilterGroup({
+        root: this.sidebarSizes,
+        values: sizes,
+        previous: previousSizes,
+        datasetKey: "filterSize",
+        emptyLabel: "No sizes available",
+        matchSize: true,
+      });
+      this.renderFilterGroup({
+        root: this.sidebarOccasions,
+        values: SEARCH_OCCASION_OPTIONS,
+        previous: previousOccasions,
+        datasetKey: "filterOccasion",
+        emptyLabel: "No occasion types",
+      });
 
-      this.sidebarSizes.innerHTML = "";
-      if (sizes.length === 0) {
+      this.applySidebarFilters();
+    }
+
+    renderFilterGroup({
+      root,
+      values,
+      previous,
+      datasetKey,
+      emptyLabel,
+      matchSize = false,
+    }) {
+      root.innerHTML = "";
+      if (!values.length) {
         const empty = document.createElement("p");
         empty.className = "gk-drobe-search__filter-empty";
-        empty.textContent = "No sizes available";
-        this.sidebarSizes.appendChild(empty);
-      } else {
-        const preserveSizes =
-          previousSizes.length > 0 &&
-          sizes.some((size) =>
-            previousSizes.some((active) => sizesMatch(active, size)),
-          );
-
-        sizes.forEach((size) => {
-          const checked = preserveSizes
-            ? previousSizes.some((active) => sizesMatch(active, size))
-            : true;
-
-          this.sidebarSizes.appendChild(
-            this.createSidebarCheckbox({
-              label: String(size),
-              datasetKey: "filterSize",
-              datasetValue: String(size),
-              checked,
-            }),
-          );
-        });
+        empty.textContent = emptyLabel;
+        root.appendChild(empty);
+        return;
       }
 
-      this.sidebarColours.innerHTML = "";
-      if (colours.length === 0) {
-        const empty = document.createElement("p");
-        empty.className = "gk-drobe-search__filter-empty";
-        empty.textContent = "No colours on these products";
-        this.sidebarColours.appendChild(empty);
-      } else {
-        const preserveColours = colours.some((colour) =>
-          previousColours.includes(String(colour)),
+      values.forEach((value) => {
+        const checked = previous.some((active) =>
+          matchSize ? sizesMatch(active, value) : active === String(value),
         );
-        colours.forEach((colour) => {
-          const checked =
-            !preserveColours || previousColours.length === 0
-              ? true
-              : previousColours.includes(String(colour));
-          this.sidebarColours.appendChild(
-            this.createSidebarCheckbox({
-              label: String(colour),
-              datasetKey: "filterColour",
-              datasetValue: String(colour),
-              checked,
-            }),
-          );
-        });
-      }
-
-      this.sidebarDesigners.innerHTML = "";
-      const preserveDesigners = designers.some((designer) =>
-        previousDesigners.includes(String(designer)),
-      );
-      designers.forEach((designer) => {
-        const checked =
-          !preserveDesigners || previousDesigners.length === 0
-            ? true
-            : previousDesigners.includes(String(designer));
-        this.sidebarDesigners.appendChild(
+        root.appendChild(
           this.createSidebarCheckbox({
-            label: String(designer),
-            datasetKey: "filterDesigner",
-            datasetValue: String(designer),
+            label: String(value),
+            datasetKey,
+            datasetValue: String(value),
             checked,
           }),
         );
-      });
-
-      if (this.sidebarOccasions) {
-        this.sidebarOccasions.innerHTML = "";
-        if (occasions.length === 0) {
-          const empty = document.createElement("p");
-          empty.className = "gk-drobe-search__filter-empty";
-          empty.textContent = "No occasion types";
-          this.sidebarOccasions.appendChild(empty);
-        } else {
-          const preserveOccasions = occasions.some((occasion) =>
-            previousOccasions.includes(String(occasion)),
-          );
-          occasions.forEach((occasion) => {
-            const checked =
-              !preserveOccasions || previousOccasions.length === 0
-                ? true
-                : previousOccasions.includes(String(occasion));
-            this.sidebarOccasions.appendChild(
-              this.createSidebarCheckbox({
-                label: String(occasion),
-                datasetKey: "filterOccasion",
-                datasetValue: String(occasion),
-                checked,
-              }),
-            );
-          });
-        }
-      }
-
-      this.applySidebarFilters();
-      this.updateFilterPillCounts();
-    }
-
-    updateFilterPillCounts() {
-      const pills = [
-        { key: "size", panel: this.sidebarSizes, attr: "filterSize" },
-        { key: "colour", panel: this.sidebarColours, attr: "filterColour" },
-        { key: "designer", panel: this.sidebarDesigners, attr: "filterDesigner" },
-        { key: "occasion", panel: this.sidebarOccasions, attr: "filterOccasion" },
-      ];
-      pills.forEach(({ key, panel, attr }) => {
-        if (!panel) return;
-        const wrap = this.root.querySelector(`[data-gk-pill="${key}"]`);
-        const button = wrap?.querySelector("[data-gk-pill-toggle]");
-        if (!button) return;
-        const inputs = [...panel.querySelectorAll(`[data-${attr}]`)];
-        const checked = inputs.filter((input) => input.checked).length;
-        const base = button.dataset.gkPillBaseLabel || button.textContent.trim();
-        if (!button.dataset.gkPillBaseLabel) {
-          button.dataset.gkPillBaseLabel = base.replace(/\s*\(\d+\)\s*$/, "");
-        }
-        const label = button.dataset.gkPillBaseLabel;
-        const caret = button.querySelector(".gk-drobe-search__pill-caret");
-        const suffix = inputs.length && checked < inputs.length ? ` (${checked})` : "";
-        button.textContent = "";
-        button.append(document.createTextNode(`${label}${suffix}`));
-        if (caret) {
-          button.append(caret);
-        }
       });
     }
 
@@ -1117,15 +1017,10 @@
           root: this.sidebarSizes,
           key: "filterSize",
         },
-        "filter-colour": {
-          selector: "[data-filter-colour]:checked",
-          root: this.sidebarColours,
-          key: "filterColour",
-        },
-        "filter-designer": {
-          selector: "[data-filter-designer]:checked",
-          root: this.sidebarDesigners,
-          key: "filterDesigner",
+        "filter-category": {
+          selector: "[data-filter-category]:checked",
+          root: this.sidebarCategories,
+          key: "filterCategory",
         },
         "filter-occasion": {
           selector: "[data-filter-occasion]:checked",
@@ -1144,60 +1039,32 @@
 
     applySidebarFilters() {
       const activeSizes = this.getCheckedFilterValues("filter-size");
-      const activeColours = this.getCheckedFilterValues("filter-colour");
-      const activeDesigners = this.getCheckedFilterValues("filter-designer");
+      const activeCategories = this.getCheckedFilterValues("filter-category");
       const activeOccasions = this.getCheckedFilterValues("filter-occasion");
-      const hasColourFilters =
-        (this.sidebarColours?.querySelectorAll("[data-filter-colour]")?.length ||
-          0) > 0;
-      const hasSizeFilters =
-        (this.sidebarSizes?.querySelectorAll("[data-filter-size]")?.length || 0) >
-        0;
-      const hasOccasionFilters =
-        (this.sidebarOccasions?.querySelectorAll("[data-filter-occasion]")?.length ||
-          0) > 0;
 
       this.filteredProducts = this.products.filter((product) => {
         const productSizes = (
           product.availableSizes ||
           (product.availableSize ? [product.availableSize] : [])
         ).map(String);
+        const sizeOk =
+          activeSizes.length === 0 ||
+          productSizes.some((size) =>
+            activeSizes.some((active) => sizesMatch(active, size)),
+          );
+        const productCategories = productFilterValues(product, "categories");
+        const categoryOk =
+          activeCategories.length === 0 ||
+          productCategories.some((category) => activeCategories.includes(category));
+        const productOccasions = productFilterValues(product, "occasions");
+        const occasionOk =
+          activeOccasions.length === 0 ||
+          productOccasions.some((occasion) => activeOccasions.includes(occasion));
 
-        const sizeOk = !hasSizeFilters
-          ? true
-          : activeSizes.length === 0
-            ? false
-            : productSizes.some((size) =>
-                activeSizes.some((active) => sizesMatch(active, size)),
-              );
-        const designerOk =
-          activeDesigners.length === 0 ||
-          activeDesigners.includes(String(product.vendor));
-        const productColours = (
-          product.colours?.length > 0
-            ? product.colours.map(String)
-            : product.colour
-              ? [String(product.colour)]
-              : []
-        )
-          .map((colour) => humanizeColour(colour))
-          .filter(Boolean);
-        const colourOk = !hasColourFilters
-          ? true
-          : productColours.length === 0
-            ? true
-            : productColours.some((colour) => activeColours.includes(colour));
-        const occasionOk = !hasOccasionFilters
-          ? true
-          : product.productType
-            ? activeOccasions.includes(String(product.productType))
-            : activeOccasions.length === 0;
-
-        return sizeOk && designerOk && colourOk && occasionOk;
+        return sizeOk && categoryOk && occasionOk;
       });
 
       this.renderResults();
-      this.updateFilterPillCounts();
     }
 
     renderResults() {
@@ -1206,22 +1073,28 @@
       }
 
       const sorted = [...this.filteredProducts];
-      if (this.sortSelect?.value === "price-asc") {
-        sorted.sort(
-          (a, b) =>
-            Number(a.priceFrom.replace(/[^\d.]/g, "")) -
-            Number(b.priceFrom.replace(/[^\d.]/g, "")),
-        );
-      } else if (this.sortSelect?.value === "price-desc") {
-        sorted.sort(
-          (a, b) =>
-            Number(b.priceFrom.replace(/[^\d.]/g, "")) -
-            Number(a.priceFrom.replace(/[^\d.]/g, "")),
-        );
+      const sortValue = this.sortSelect?.value || "newest";
+      const priceOf = (product) => Number(String(product.priceFrom).replace(/[^\d.]/g, ""));
+      const createdOf = (product) => Date.parse(product.createdAt || "") || 0;
+      if (sortValue === "price-asc") {
+        sorted.sort((a, b) => priceOf(a) - priceOf(b));
+      } else if (sortValue === "price-desc") {
+        sorted.sort((a, b) => priceOf(b) - priceOf(a));
+      } else if (sortValue === "title-asc") {
+        sorted.sort((a, b) => String(a.title).localeCompare(String(b.title)));
+      } else if (sortValue === "title-desc") {
+        sorted.sort((a, b) => String(b.title).localeCompare(String(a.title)));
+      } else if (sortValue === "oldest") {
+        sorted.sort((a, b) => createdOf(a) - createdOf(b));
+      } else if (sortValue === "newest") {
+        sorted.sort((a, b) => createdOf(b) - createdOf(a));
       }
 
+      const total = this.products.length;
       const countLabel =
-        sorted.length === 1 ? "1 Dress Found" : `${sorted.length} Dresses Found`;
+        sorted.length === total
+          ? `${sorted.length} ${sorted.length === 1 ? "dress" : "dresses"}`
+          : `${sorted.length} of ${total} dresses`;
       this.resultsCount.textContent = countLabel;
       this.resultsGrid.innerHTML = "";
       if (this.resultsEmpty) {
