@@ -714,18 +714,18 @@ select.gk-drobe-search__field-input option:checked {
   appearance: none !important;
   -webkit-appearance: none !important;
   display: inline-block !important;
-  width: 1rem !important;
-  min-width: 1rem !important;
-  max-width: 1rem !important;
-  height: 1rem !important;
-  min-height: 1rem !important;
+  width: 14px !important;
+  min-width: 14px !important;
+  max-width: 14px !important;
+  height: 14px !important;
+  min-height: 14px !important;
   margin: 0 !important;
   padding: 0 !important;
   border: 1.5px solid #1a1a1a !important;
   border-radius: 0 !important;
   background: #ffffff !important;
   cursor: pointer;
-  flex: 0 0 1rem !important;
+  flex: 0 0 14px !important;
   box-sizing: border-box !important;
 }
 
