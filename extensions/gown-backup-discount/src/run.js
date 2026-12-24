@@ -40,7 +40,17 @@ function isGownHireLine(line) {
   if (attributeTruthy(line.clutch)) {
     return false;
   }
-  if (line.forItem?.value && !line.deliveryDate?.value) {
+  const productTitle =
+    line.merchandise?.__typename === "ProductVariant"
+      ? line.merchandise?.product?.title
+      : "";
+  if (/damage\s*protection/i.test(String(productTitle ?? ""))) {
+    return false;
+  }
+  if (line.forItem?.value) {
+    return false;
+  }
+  if (line.linkedBookingId?.value && !line.deliveryDate?.value) {
     return false;
   }
   if (!line.size?.value || !line.duration?.value) {

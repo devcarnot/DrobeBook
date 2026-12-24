@@ -32,6 +32,17 @@ query RunInput {
       forItem: attribute(key: "For item") {
         value
       }
+      linkedBookingId: attribute(key: "_gk_linked_booking_id") {
+        value
+      }
+      merchandise {
+        __typename
+        ... on ProductVariant {
+          product {
+            title
+          }
+        }
+      }
     }
   }
 }

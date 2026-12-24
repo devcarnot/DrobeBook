@@ -10,6 +10,7 @@ type CartPlanRequest = {
     quantity?: number;
     priceCents?: number;
     createdAt?: number | string;
+    productTitle?: string;
     properties?: Record<string, string>;
   }>;
 };
@@ -40,6 +41,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       quantity: Math.max(1, Math.min(1, Math.floor(line.quantity ?? 1))),
       priceCents: Math.max(0, Math.floor(Number(line.priceCents) || 0)),
       createdAt: line.createdAt,
+      productTitle: line.productTitle ? String(line.productTitle) : undefined,
       properties: line.properties ?? {},
     }));
 

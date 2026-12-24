@@ -113,11 +113,31 @@
       .trim();
   }
 
-  function isGownHireLine(properties) {
+  function isDamageProtectionOrLinkedAddon(itemOrProperties, productTitle) {
+    const properties =
+      itemOrProperties?.properties && typeof itemOrProperties.properties === "object"
+        ? normalizeProperties(itemOrProperties.properties)
+        : itemOrProperties ?? {};
+    const title = String(
+      productTitle ?? itemOrProperties?.product_title ?? itemOrProperties?.title ?? "",
+    );
+    if (/damage\s*protection/i.test(title)) {
+      return true;
+    }
+    if (properties["For item"]) {
+      return true;
+    }
+    if (properties._gk_linked_booking_id && !properties["Delivery Date"]) {
+      return true;
+    }
+    return false;
+  }
+
+  function isGownHireLine(properties, productTitle) {
     if (properties._gk_clutch_upsell === "true") {
       return false;
     }
-    if (properties["For item"] && !properties["Delivery Date"]) {
+    if (isDamageProtectionOrLinkedAddon(properties, productTitle)) {
       return false;
     }
     const size = properties._Size ?? properties.Size;
@@ -215,10 +235,13 @@
       key: item.key,
       variantId: String(item.variant_id),
       priceCents: catalogPriceCents(item, variantMap),
+      productTitle: item.product_title || item.title || "",
       properties: normalizeProperties(item.properties),
     }));
 
-    const eligible = lines.filter((line) => isGownHireLine(line.properties));
+    const eligible = lines.filter((line) =>
+      isGownHireLine(line.properties, line.productTitle),
+    );
     const byGroup = new Map();
 
     eligible.forEach((line) => {
@@ -367,13 +390,19 @@
       return [];
     }
     const lines = (cart.items ?? [])
-      .filter((item) => isGownHireLine(normalizeProperties(item.properties)))
+      .filter((item) =>
+        isGownHireLine(
+          normalizeProperties(item.properties),
+          item.product_title || item.title || "",
+        ),
+      )
       .map((item, index) => ({
         key: item.key,
         variantId: String(item.variant_id),
         quantity: Math.min(1, item.quantity ?? 1),
         priceCents: catalogPriceCents(item, variantMap),
         createdAt: index,
+        productTitle: item.product_title || item.title || "",
         properties: normalizeProperties(item.properties),
       }));
     if (!lines.length) {
@@ -401,7 +430,7 @@
     }
   }
 
-  async function syncBackupDressCart(cart, variantMap) {
+  async function syncBackupDressCartOnce(cart, variantMap) {
     if (syncing) {
       return { cart, changed: false };
     }
@@ -471,7 +500,7 @@
           continue;
         }
         const props = normalizeProperties(item.properties);
-        if (!isGownHireLine(props)) {
+        if (!isGownHireLine(props, item.product_title || item.title || "")) {
           continue;
         }
 
@@ -505,6 +534,26 @@
     }
 
     return { cart, changed };
+  }
+
+  async function syncBackupDressCart(cart, variantMap) {
+    let currentCart = cart;
+    let currentMap = variantMap;
+    let changed = false;
+
+    for (let step = 0; step < 10; step += 1) {
+      const result = await syncBackupDressCartOnce(currentCart, currentMap);
+      currentCart = result.cart;
+      if (!result.changed) {
+        break;
+      }
+      changed = true;
+      currentCart = await refreshCartState(currentCart);
+      currentMap = await fetchVariantMap(currentCart.items ?? []);
+      enhanceBackupDressUi(currentCart, currentMap);
+    }
+
+    return { cart: currentCart, variantMap: currentMap, changed };
   }
 
   function findCartRow(item, index) {
@@ -587,12 +636,54 @@
     });
   }
 
-  function patchThemeSubtotals(cart) {
+  function patchIntendedBackupPrice(row, assignment) {
+    if (!row || !assignment) {
+      return;
+    }
+    const chargedText = formatMoney(assignment.chargedCents);
+    const originalText = formatMoney(assignment.originalCents);
+    const hosts = [
+      ...row.querySelectorAll(
+        ".cart-item__totals .price, .cart-item__price-wrapper .price, td:last-child .price, .price",
+      ),
+    ].filter((node) => !node.closest(".gk-backup-dress-price-wrap"));
+
+    hosts.forEach((node) => {
+      if (assignment.tier === BACKUP_TIER) {
+        node.innerHTML = `<s class="gk-backup-dress-original-price">${originalText}</s> <span class="gk-backup-dress-charged-price">${chargedText}</span>`;
+      } else {
+        node.textContent = chargedText;
+      }
+    });
+  }
+
+  function intendedSubtotalCents(cart, assignments) {
+    const byKey = new Map((assignments ?? []).map((row) => [row.key, row]));
+    return (cart.items ?? []).reduce((sum, item) => {
+      const assignment = byKey.get(item.key);
+      const quantity = item.quantity ?? 1;
+      if (assignment) {
+        return sum + assignment.chargedCents * quantity;
+      }
+      return sum + (item.final_line_price ?? item.line_price ?? (item.final_price ?? 0) * quantity);
+    }, 0);
+  }
+
+  function patchThemeSubtotals(cart, assignments) {
     if (!cart) {
       return;
     }
-    const subtotalCents = cart.items_subtotal_price ?? 0;
-    const totalCents = cart.total_price ?? subtotalCents;
+    const intendedCents = assignments?.length
+      ? intendedSubtotalCents(cart, assignments)
+      : cart.items_subtotal_price ?? 0;
+    const liveMatchesIntent =
+      !assignments?.length || intendedCents === (cart.items_subtotal_price ?? intendedCents);
+    const subtotalCents = liveMatchesIntent
+      ? cart.items_subtotal_price ?? intendedCents
+      : intendedCents;
+    const totalCents = liveMatchesIntent
+      ? cart.total_price ?? subtotalCents
+      : intendedCents;
     const subtotalText = formatMoney(subtotalCents);
     const totalText = formatMoney(totalCents);
 
@@ -634,8 +725,10 @@
     document.querySelectorAll(".gk-backup-dress-pill, .gk-backup-dress-price-wrap").forEach((node) => {
       node.remove();
     });
-    const assignments = new Map(
-      computeAssignments(cart.items ?? [], variantMap).map((row) => [row.key, row]),
+    const assignmentRows = computeAssignments(cart.items ?? [], variantMap);
+    const assignments = new Map(assignmentRows.map((row) => [row.key, row]));
+    window.__gkDrobeIntendedHireTiers = new Map(
+      assignmentRows.map((row) => [row.key, row.tier]),
     );
 
     (cart.items ?? []).forEach((item, index) => {
@@ -651,9 +744,10 @@
       }
       row.classList.add("gk-backup-dress-row");
       row.dataset.gkHireTier = assignment.tier;
+      patchIntendedBackupPrice(row, assignment);
     });
 
-    patchThemeSubtotals(cart);
+    patchThemeSubtotals(cart, assignmentRows);
 
     if (typeof window.__gkDrobeEnhanceCartUi === "function") {
       window.__gkDrobeEnhanceCartUi();
@@ -693,7 +787,10 @@
 
       for (const item of cart.items ?? []) {
         const props = normalizeProperties(item.properties);
-        if (!isGownHireLine(props) && !props[TYPE_PROP]) {
+        if (
+          !isGownHireLine(props, item.product_title || item.title || "") &&
+          !props[TYPE_PROP]
+        ) {
           continue;
         }
         const current = itemsByKey.get(item.key);
@@ -811,9 +908,12 @@
       const discountOn = variantMap.enabled !== false;
       let didChange = false;
 
+      enhanceBackupDressUi(synced, variantMap);
+
       if (!options.uiOnly && discountOn && (cart.items ?? []).length > 0) {
         const syncResult = await syncBackupDressCart(synced, variantMap);
         synced = syncResult.cart;
+        variantMap = syncResult.variantMap ?? variantMap;
         didChange = syncResult.changed;
       }
 
@@ -860,7 +960,7 @@
       void executeBackupPricingRun({ priority: true });
       return;
     }
-    scheduleBackupPricingRun(120);
+    void executeBackupPricingRun({ priority: true });
   }
 
   if (document.readyState === "loading") {

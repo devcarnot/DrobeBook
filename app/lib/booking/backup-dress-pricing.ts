@@ -24,6 +24,7 @@ export type BackupDressLineInput = {
   /** Unix ms or ISO string — used for stable tie-break. */
   createdAt?: number | string;
   priceCents: number;
+  productTitle?: string;
   properties: Record<string, string>;
 };
 
@@ -47,12 +48,31 @@ function normalizeToken(value: string | undefined): string {
     .trim();
 }
 
-export function isGownHireLine(properties: Record<string, string>): boolean {
+export function isDamageProtectionOrLinkedAddon(
+  properties: Record<string, string>,
+  productTitle?: string,
+): boolean {
+  if (/damage\s*protection/i.test(String(productTitle ?? ""))) {
+    return true;
+  }
+  if (properties["For item"]) {
+    return true;
+  }
+  if (properties._gk_linked_booking_id && !properties["Delivery Date"]) {
+    return true;
+  }
+  return false;
+}
+
+export function isGownHireLine(
+  properties: Record<string, string>,
+  productTitle?: string,
+): boolean {
   if (properties._gk_clutch_upsell === "true") {
     return false;
   }
 
-  if (properties["For item"] && !properties["Delivery Date"]) {
+  if (isDamageProtectionOrLinkedAddon(properties, productTitle)) {
     return false;
   }
 
@@ -184,7 +204,9 @@ export function computeBackupDressAssignments(
   const expanded = options?.expandQuantity
     ? expandLinesByQuantity(lines)
     : lines.map((line) => ({ ...line, quantity: 1 }));
-  const eligible = expanded.filter((line) => isGownHireLine(line.properties));
+  const eligible = expanded.filter((line) =>
+    isGownHireLine(line.properties, line.productTitle),
+  );
   const byGroup = new Map<string, BackupDressLineInput[]>();
 
   for (const line of eligible) {

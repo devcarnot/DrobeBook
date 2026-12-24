@@ -18,12 +18,101 @@
     return properties?._Duration ?? properties?.Duration ?? null;
   }
 
+  function isDamageProtectionOrLinkedAddon(item) {
+    const title = String(item?.product_title || item?.title || "");
+    if (/damage\s*protection/i.test(title)) {
+      return true;
+    }
+    const properties = item?.properties ?? {};
+    if (properties["For item"]) {
+      return true;
+    }
+    if (properties._gk_linked_booking_id && !properties["Delivery Date"]) {
+      return true;
+    }
+    return false;
+  }
+
   function isBookingItem(item) {
-    if (item.properties?.["For item"] && !item.properties?.["Delivery Date"]) {
+    if (isDamageProtectionOrLinkedAddon(item) || isClutchUpsellItem(item)) {
       return false;
     }
 
     return Boolean(getBookingSize(item.properties) && getBookingDuration(item.properties));
+  }
+
+  function hirePeriodGroupKey(properties) {
+    const delivery = String(properties?.["Delivery Date"] ?? "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+    const returnDate = String(properties?.["Return Date"] ?? "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+    const duration = String(properties?._Duration ?? properties?.Duration ?? "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+    if (!delivery || !returnDate) {
+      return null;
+    }
+    return `${delivery}|${returnDate}|${duration}`;
+  }
+
+  function catalogHirePriceCents(item) {
+    const original = Number(item?.original_price ?? 0);
+    const current = Number(item?.final_price ?? item?.price ?? 0);
+    const variantBits = [
+      item?.variant_title,
+      item?.title,
+      ...(Array.isArray(item?.options_with_values)
+        ? item.options_with_values.map((row) => row?.value)
+        : []),
+    ]
+      .filter(Boolean)
+      .join(" ");
+    if (/backup|80%/i.test(variantBits) && current > 0) {
+      return Math.round(current / 0.2);
+    }
+    return original > current ? original : current || original;
+  }
+
+  function computeIntendedHireTiers(cart) {
+    const tiers = new Map();
+    const groups = new Map();
+    (cart?.items ?? []).forEach((item) => {
+      if (!isBookingItem(item)) {
+        return;
+      }
+      const groupKey = hirePeriodGroupKey(item.properties);
+      if (!groupKey) {
+        return;
+      }
+      const bucket = groups.get(groupKey) ?? [];
+      bucket.push(item);
+      groups.set(groupKey, bucket);
+    });
+
+    groups.forEach((groupItems) => {
+      if (groupItems.length < 2) {
+        groupItems.forEach((item) => tiers.set(item.key, "main"));
+        return;
+      }
+      const sorted = [...groupItems].sort((a, b) => {
+        const priceDelta = catalogHirePriceCents(b) - catalogHirePriceCents(a);
+        if (priceDelta !== 0) {
+          return priceDelta;
+        }
+        return String(a.key).localeCompare(String(b.key));
+      });
+      const fullPriceCount = Math.ceil(sorted.length / 2);
+      sorted.forEach((item, index) => {
+        tiers.set(item.key, index < fullPriceCount ? "main" : "backup");
+      });
+    });
+
+    return tiers;
   }
 
   function protectionMatchesBooking(protection, booking) {
@@ -981,7 +1070,8 @@
     if (!item || !isBookingItem(item)) {
       return null;
     }
-    const isBackup = detectBackupHireItem(item, row);
+    const intended = window.__gkDrobeIntendedHireTiers?.get?.(item.key);
+    const isBackup = intended ? intended === "backup" : detectBackupHireItem(item, row);
     if (isBackup) {
       return { label: "Backup dress · 80% off", isBackup: true };
     }
@@ -1126,6 +1216,8 @@
   async function enhanceCartUi() {
     try {
       const cart = await fetchCart();
+      window.__gkDrobeLastCart = cart;
+      window.__gkDrobeIntendedHireTiers = computeIntendedHireTiers(cart);
 
       cart.items.forEach((item, index) => {
         const row = findCartRow(item, index) || findCartRowFallback(item);

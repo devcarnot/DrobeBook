@@ -110,6 +110,39 @@ describe("computeBackupDressAssignments", () => {
     expect(assignments.find((row) => row.key === "a")?.tier).toBe(BACKUP_HIRE_TIER);
   });
 
+  it("ignores damage protection even when size and duration are present", () => {
+    const assignments = computeBackupDressAssignments([
+      gownLine("gown-a", 14_700),
+      gownLine("gown-b", 11_000),
+      {
+        key: "damage-a",
+        priceCents: 2_000,
+        productTitle: "Damage Protection",
+        properties: {
+          "For item": "Ancegria Romeo Gown",
+          Size: "6",
+          Duration: "4 Days",
+          _gk_linked_booking_id: "booking-a",
+        },
+      },
+      {
+        key: "damage-b",
+        priceCents: 2_000,
+        productTitle: "Damage Protection",
+        properties: {
+          Size: "M",
+          Duration: "4 Days",
+          "Delivery Date": "1 December 2026",
+          "Return Date": "4 December 2026",
+        },
+      },
+    ]);
+
+    expect(assignments).toHaveLength(2);
+    expect(assignments.find((row) => row.key === "gown-a")?.tier).toBe(MAIN_HIRE_TIER);
+    expect(assignments.find((row) => row.key === "gown-b")?.tier).toBe(BACKUP_HIRE_TIER);
+  });
+
   it("ignores clutches and linked add-ons", () => {
     const assignments = computeBackupDressAssignments([
       gownLine("gown-a", 11_000),
@@ -150,5 +183,19 @@ describe("isGownHireLine", () => {
         "Return Date": "4 December 2026",
       }),
     ).toBe(true);
+  });
+
+  it("rejects damage protection lines", () => {
+    expect(
+      isGownHireLine(
+        {
+          Size: "6",
+          Duration: "4 Days",
+          "Delivery Date": "1 December 2026",
+          "Return Date": "4 December 2026",
+        },
+        "Damage Protection",
+      ),
+    ).toBe(false);
   });
 });
