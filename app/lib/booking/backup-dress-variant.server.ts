@@ -610,12 +610,11 @@ export async function getBackupVariantMapFromDatabase(
   }
 
   for (const requestedId of uniqueIds) {
-    let mainRow = mainById.get(requestedId);
-    let isBackupVariant = false;
+    let mainRow = mainByBackup.get(requestedId);
+    let isBackupVariant = Boolean(mainRow);
 
-    if (!mainRow && mainByBackup.has(requestedId)) {
-      mainRow = mainByBackup.get(requestedId);
-      isBackupVariant = true;
+    if (!mainRow) {
+      mainRow = mainById.get(requestedId);
     }
 
     if (!mainRow) {

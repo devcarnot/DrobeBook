@@ -192,18 +192,34 @@
 
   function catalogPriceCents(item, variantMap) {
     const entry = variantMap?.variants?.[String(item.variant_id)];
+    const unit = item.final_price ?? item.price ?? 0;
+    const looksLikeBackup = Boolean(entry?.isBackupVariant) || itemLooksLikeBackupVariant(item);
+    if (looksLikeBackup) {
+      if (entry?.mainPriceCents && entry.mainPriceCents > unit) {
+        return entry.mainPriceCents;
+      }
+      return Math.round(unit / PAY_FRACTION);
+    }
     if (entry?.mainPriceCents) {
       return entry.mainPriceCents;
-    }
-    const unit = item.final_price ?? item.price ?? 0;
-    if (entry?.isBackupVariant || itemLooksLikeBackupVariant(item)) {
-      return Math.round(unit / PAY_FRACTION);
     }
     return unit;
   }
 
   async function fetchVariantMap(cartItems) {
-    const ids = [...new Set((cartItems ?? []).map((item) => String(item.variant_id)).filter(Boolean))];
+    const ids = [
+      ...new Set(
+        (cartItems ?? [])
+          .filter((item) =>
+            isGownHireLine(
+              normalizeProperties(item.properties),
+              item.product_title || item.title || "",
+            ),
+          )
+          .map((item) => String(item.variant_id))
+          .filter(Boolean),
+      ),
+    ];
     const query = ids.length
       ? `variantIds=${encodeURIComponent(ids.join(","))}`
       : "variantIds=";
