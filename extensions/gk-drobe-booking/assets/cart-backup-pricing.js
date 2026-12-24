@@ -261,8 +261,35 @@
     return entry.mainVariantId;
   }
 
+  function uniqueGownCartItems(cartItems) {
+    const keptByBookingId = new Map();
+    const withoutBookingId = [];
+
+    (cartItems ?? []).forEach((item) => {
+      const properties = normalizeProperties(item.properties);
+      if (!isGownHireLine(properties, item.product_title || item.title || "")) {
+        return;
+      }
+      const bookingId = normalizeToken(properties._gk_booking_id);
+      if (!bookingId) {
+        withoutBookingId.push(item);
+        return;
+      }
+      const existing = keptByBookingId.get(bookingId);
+      if (!existing) {
+        keptByBookingId.set(bookingId, item);
+        return;
+      }
+      if (!itemLooksLikeBackupVariant(existing) && itemLooksLikeBackupVariant(item)) {
+        keptByBookingId.set(bookingId, item);
+      }
+    });
+
+    return [...keptByBookingId.values(), ...withoutBookingId];
+  }
+
   function computeAssignments(cartItems, variantMap) {
-    const lines = cartItems.map((item) => ({
+    const lines = uniqueGownCartItems(cartItems).map((item) => ({
       key: item.key,
       variantId: String(item.variant_id),
       priceCents: catalogPriceCents(item, variantMap),
@@ -374,47 +401,83 @@
   }
 
   function duplicateBookingLineKeys(cart) {
-    const keptByBookingId = new Map();
-    const removeKeys = [];
+    const keptKeys = new Set(uniqueGownCartItems(cart.items ?? []).map((item) => item.key));
+    return (cart.items ?? [])
+      .filter((item) => {
+        const props = normalizeProperties(item.properties);
+        if (!isGownHireLine(props, item.product_title || item.title || "")) {
+          return false;
+        }
+        const bookingId = normalizeToken(props._gk_booking_id);
+        return Boolean(bookingId) && !keptKeys.has(item.key);
+      })
+      .map((item) => item.key);
+  }
 
-    (cart.items ?? []).forEach((item) => {
-      const props = normalizeProperties(item.properties);
-      if (!isGownHireLine(props, item.product_title || item.title || "")) {
-        return;
-      }
-      const bookingId = normalizeToken(props._gk_booking_id);
-      if (!bookingId) {
-        return;
-      }
-      const existing = keptByBookingId.get(bookingId);
-      if (!existing) {
-        keptByBookingId.set(bookingId, item);
-        return;
-      }
-      const existingBackup = itemLooksLikeBackupVariant(existing);
-      const currentBackup = itemLooksLikeBackupVariant(item);
-      if (existingBackup && !currentBackup) {
-        removeKeys.push(existing.key);
-        keptByBookingId.set(bookingId, item);
-        return;
-      }
-      removeKeys.push(item.key);
-    });
+  async function swapLineVariant(item, targetVariantId, properties) {
+    if (isRateLimited()) {
+      throw new Error("Cart rate limit — wait a minute and refresh.");
+    }
+    markIgnoreStorefrontCartHandlers();
+    setPricingMutating(true);
+    const quantity = item.quantity ?? 1;
+    const variantId = Number.parseInt(String(targetVariantId), 10);
+    const bookingId = normalizeToken(
+      properties?._gk_booking_id ?? normalizeProperties(item.properties)._gk_booking_id,
+    );
 
-    return removeKeys;
+    try {
+      let cart = await refreshCartState(null);
+      const existingTarget = (cart?.items ?? []).find((row) => {
+        if (String(row.variant_id) !== String(variantId) || row.key === item.key) {
+          return false;
+        }
+        const rowBookingId = normalizeToken(normalizeProperties(row.properties)._gk_booking_id);
+        return Boolean(bookingId) && rowBookingId === bookingId;
+      });
+
+      if (!existingTarget) {
+        const addResponse = await fetch(`${ROOT}cart/add.js`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Gk-Drobe-Backup": "1",
+          },
+          credentials: "same-origin",
+          body: JSON.stringify({
+            items: [
+              {
+                id: variantId,
+                quantity,
+                properties,
+              },
+            ],
+          }),
+        });
+        if (!addResponse.ok) {
+          const body = await addResponse.json().catch(() => ({}));
+          const message =
+            body?.description || body?.message || `cart add failed (${addResponse.status})`;
+          throw new Error(message);
+        }
+      }
+
+      cart = await refreshCartState(cart);
+      const oldStillThere = (cart?.items ?? []).some((row) => row.key === item.key);
+      if (oldStillThere) {
+        return await postCartChange({ id: item.key, quantity: 0 });
+      }
+      return cart;
+    } finally {
+      window.setTimeout(() => setPricingMutating(false), IGNORE_MUTATION_MS);
+    }
   }
 
   async function fetchServerCartPlan(cart, variantMap) {
     if (variantMap?.enabled === false) {
       return [];
     }
-    const lines = (cart.items ?? [])
-      .filter((item) =>
-        isGownHireLine(
-          normalizeProperties(item.properties),
-          item.product_title || item.title || "",
-        ),
-      )
+    const lines = uniqueGownCartItems(cart.items ?? [])
       .map((item, index) => ({
         key: item.key,
         variantId: String(item.variant_id),
@@ -488,20 +551,31 @@
           continue;
         }
 
+        const needsVariantSwap =
+          assignment.targetVariantId &&
+          String(assignment.targetVariantId) !== current.variantId;
         const needsProps = propertiesNeedUpdate(
           current.properties,
           assignment.properties,
         );
 
-        if (!needsProps) {
+        if (!needsVariantSwap && !needsProps) {
           continue;
         }
 
-        cart = await changeLineProperties(
-          assignment.key,
-          current.quantity,
-          assignment.properties,
-        );
+        if (needsVariantSwap) {
+          cart = await swapLineVariant(
+            current.raw,
+            assignment.targetVariantId,
+            assignment.properties,
+          );
+        } else {
+          cart = await changeLineProperties(
+            assignment.key,
+            current.quantity,
+            assignment.properties,
+          );
+        }
         return { cart, changed: true };
       }
 
@@ -520,11 +594,19 @@
         }
 
         const cleaned = cleanupSoloGownProperties(props);
-        if (!soloGownHasBackupArtifacts(props)) {
+        const entry = variantMap?.variants?.[String(item.variant_id)];
+        const onBackupVariant =
+          Boolean(entry?.isBackupVariant) || itemLooksLikeBackupVariant(item);
+        const mainVariantId = entry?.mainVariantId ?? null;
+        if (!onBackupVariant && !soloGownHasBackupArtifacts(props)) {
           continue;
         }
 
-        cart = await changeLineProperties(item.key, item.quantity ?? 1, cleaned);
+        if (onBackupVariant && mainVariantId && String(mainVariantId) !== String(item.variant_id)) {
+          cart = await swapLineVariant(item, mainVariantId, cleaned);
+        } else {
+          cart = await changeLineProperties(item.key, item.quantity ?? 1, cleaned);
+        }
         return { cart, changed: true };
       }
     } finally {
@@ -818,11 +900,19 @@
           continue;
         }
         const cleaned = cleanupSoloGownProperties(props);
-        if (!soloGownHasBackupArtifacts(props)) {
+        const entry = variantMap?.variants?.[String(item.variant_id)];
+        const onBackupVariant =
+          Boolean(entry?.isBackupVariant) || itemLooksLikeBackupVariant(item);
+        const mainVariantId = entry?.mainVariantId ?? null;
+        if (!onBackupVariant && !soloGownHasBackupArtifacts(props)) {
           continue;
         }
         changed = true;
-        cart = await changeLineProperties(item.key, item.quantity ?? 1, cleaned);
+        if (onBackupVariant && mainVariantId && String(mainVariantId) !== String(item.variant_id)) {
+          cart = await swapLineVariant(item, mainVariantId, cleaned);
+        } else {
+          cart = await changeLineProperties(item.key, item.quantity ?? 1, cleaned);
+        }
         return { cart, changed: true };
       }
     } finally {
