@@ -12,6 +12,8 @@
 | **Min group** | Fewer than **2** gowns in a hire period → **no** backup; all **Main** / Standard variant. |
 | **Fail-safe** | Script or API failure → leave lines on **Standard** variant (full price). |
 | **Customer choice** | Customers never select Backup on the product page; widget adds **Standard** only. |
+| **Cart reload** | Cart scripts never add lines or change quantity. Reload keeps the same cart lines. |
+| **Backup price** | Cart keeps the Standard variant. The automatic discount applies **80% off** the original hire price once. |
 
 ## Business rule
 
@@ -27,7 +29,7 @@ Same delivery date + return date + duration → one **group**. In each group wit
 ## Security (non-Plus)
 
 - Backup variants hidden from product picker, search, and recommendations.
-- Cart swaps driven by **server-side** allocation (`/apps/gk-drobe/api/backup-cart-plan`).
+- Cart badges driven by **server-side** allocation (`/apps/gk-drobe/api/backup-cart-plan`). Checkout discount applies 80% to the cheaper Standard lines.
 - **orders/create** and **orders/paid** webhooks recompute expected pricing; violations → tag `BACKUP-VIOLATION`, admin **Flagged orders**, optional merchant alert.
 
 ## Dynamic checkout

@@ -192,18 +192,20 @@
 
   function catalogPriceCents(item, variantMap) {
     const entry = variantMap?.variants?.[String(item.variant_id)];
-    const unit = item.final_price ?? item.price ?? 0;
+    const original = item.original_price ?? item.price ?? 0;
+    const charged = item.final_price ?? item.price ?? original;
     const looksLikeBackup = Boolean(entry?.isBackupVariant) || itemLooksLikeBackupVariant(item);
     if (looksLikeBackup) {
-      if (entry?.mainPriceCents && entry.mainPriceCents > unit) {
+      if (entry?.mainPriceCents && entry.mainPriceCents > Math.max(original, charged)) {
         return entry.mainPriceCents;
       }
-      return Math.round(unit / PAY_FRACTION);
+      const backupUnit = original > 0 ? original : charged;
+      return Math.round(backupUnit / PAY_FRACTION);
     }
     if (entry?.mainPriceCents) {
       return entry.mainPriceCents;
     }
-    return unit;
+    return original || charged;
   }
 
   async function fetchVariantMap(cartItems) {
@@ -362,56 +364,44 @@
     return next;
   }
 
-  function soloGownHasBackupArtifacts(properties, variantMap, variantId) {
-    const entry = variantMap?.variants?.[String(variantId)];
-    if (entry?.isBackupVariant) {
-      return true;
-    }
+  function soloGownHasBackupArtifacts(properties) {
     const cleaned = cleanupSoloGownProperties(properties);
     return propertiesNeedUpdate(properties, cleaned);
   }
 
-  async function swapLineVariant(item, targetVariantId, properties) {
-    if (isRateLimited()) {
-      throw new Error("Cart rate limit — wait a minute and refresh.");
-    }
-    markIgnoreStorefrontCartHandlers();
-    setPricingMutating(true);
-    const quantity = item.quantity ?? 1;
-    const variantId = Number.parseInt(String(targetVariantId), 10);
-    const addResponse = await fetch(`${ROOT}cart/add.js`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Gk-Drobe-Backup": "1",
-      },
-      credentials: "same-origin",
-      body: JSON.stringify({
-        items: [
-          {
-            id: variantId,
-            quantity,
-            properties,
-          },
-        ],
-      }),
-    });
-    if (!addResponse.ok) {
-      const body = await addResponse.json().catch(() => ({}));
-      const message =
-        body?.description || body?.message || `cart add failed (${addResponse.status})`;
-      throw new Error(message);
-    }
-
-    try {
-      return await postCartChange({ id: item.key, quantity: 0 });
-    } finally {
-      window.setTimeout(() => setPricingMutating(false), IGNORE_MUTATION_MS);
-    }
-  }
-
   async function changeLineProperties(key, quantity, properties) {
     return postCartChange({ id: key, quantity, properties });
+  }
+
+  function duplicateBookingLineKeys(cart) {
+    const keptByBookingId = new Map();
+    const removeKeys = [];
+
+    (cart.items ?? []).forEach((item) => {
+      const props = normalizeProperties(item.properties);
+      if (!isGownHireLine(props, item.product_title || item.title || "")) {
+        return;
+      }
+      const bookingId = normalizeToken(props._gk_booking_id);
+      if (!bookingId) {
+        return;
+      }
+      const existing = keptByBookingId.get(bookingId);
+      if (!existing) {
+        keptByBookingId.set(bookingId, item);
+        return;
+      }
+      const existingBackup = itemLooksLikeBackupVariant(existing);
+      const currentBackup = itemLooksLikeBackupVariant(item);
+      if (existingBackup && !currentBackup) {
+        removeKeys.push(existing.key);
+        keptByBookingId.set(bookingId, item);
+        return;
+      }
+      removeKeys.push(item.key);
+    });
+
+    return removeKeys;
   }
 
   async function fetchServerCartPlan(cart, variantMap) {
@@ -469,9 +459,6 @@
       serverPlan === null
         ? computeAssignments(cart.items ?? [], variantMap)
         : serverPlan;
-    if (!assignments.length) {
-      return { cart, changed: false };
-    }
 
     const itemsByKey = new Map(
       (cart.items ?? []).map((item) => [
@@ -489,38 +476,32 @@
     let changed = false;
     syncing = true;
     try {
+      const duplicateKeys = duplicateBookingLineKeys(cart);
+      if (duplicateKeys.length) {
+        cart = await postCartChange({ id: duplicateKeys[0], quantity: 0 });
+        return { cart, changed: true };
+      }
+
       for (const assignment of assignments) {
         const current = itemsByKey.get(assignment.key);
         if (!current) {
           continue;
         }
 
-        const needsVariantSwap =
-          assignment.targetVariantId &&
-          String(assignment.targetVariantId) !== current.variantId;
         const needsProps = propertiesNeedUpdate(
           current.properties,
           assignment.properties,
         );
 
-        if (!needsVariantSwap && !needsProps) {
+        if (!needsProps) {
           continue;
         }
 
-        changed = true;
-        if (needsVariantSwap) {
-          cart = await swapLineVariant(
-            current.raw,
-            assignment.targetVariantId,
-            assignment.properties,
-          );
-        } else {
-          cart = await changeLineProperties(
-            assignment.key,
-            current.quantity,
-            assignment.properties,
-          );
-        }
+        cart = await changeLineProperties(
+          assignment.key,
+          current.quantity,
+          assignment.properties,
+        );
         return { cart, changed: true };
       }
 
@@ -539,23 +520,11 @@
         }
 
         const cleaned = cleanupSoloGownProperties(props);
-        const entry = variantMap?.variants?.[String(item.variant_id)];
-        const onBackupVariant = Boolean(entry?.isBackupVariant);
-        const mainVariantId = onBackupVariant ? entry?.mainVariantId : null;
-
-        if (
-          !onBackupVariant &&
-          !soloGownHasBackupArtifacts(props, variantMap, item.variant_id)
-        ) {
+        if (!soloGownHasBackupArtifacts(props)) {
           continue;
         }
 
-        changed = true;
-        if (onBackupVariant && mainVariantId) {
-          cart = await swapLineVariant(item, mainVariantId, cleaned);
-        } else {
-          cart = await changeLineProperties(item.key, item.quantity ?? 1, cleaned);
-        }
+        cart = await changeLineProperties(item.key, item.quantity ?? 1, cleaned);
         return { cart, changed: true };
       }
     } finally {
@@ -849,21 +818,11 @@
           continue;
         }
         const cleaned = cleanupSoloGownProperties(props);
-        const entry = variantMap?.variants?.[String(item.variant_id)];
-        const onBackupVariant = Boolean(entry?.isBackupVariant);
-        const mainVariantId = onBackupVariant ? entry?.mainVariantId : null;
-        if (
-          !onBackupVariant &&
-          !soloGownHasBackupArtifacts(props, variantMap, item.variant_id)
-        ) {
+        if (!soloGownHasBackupArtifacts(props)) {
           continue;
         }
         changed = true;
-        if (onBackupVariant && mainVariantId) {
-          cart = await swapLineVariant(item, mainVariantId, cleaned);
-        } else {
-          cart = await changeLineProperties(item.key, item.quantity ?? 1, cleaned);
-        }
+        cart = await changeLineProperties(item.key, item.quantity ?? 1, cleaned);
         return { cart, changed: true };
       }
     } finally {

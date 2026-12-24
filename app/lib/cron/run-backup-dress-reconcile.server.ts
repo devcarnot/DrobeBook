@@ -21,6 +21,11 @@ const RECENT_ORDERS_QUERY = `#graphql
                 amount
               }
             }
+            discountedUnitPriceSet {
+              shopMoney {
+                amount
+              }
+            }
             customAttributes {
               key
               value
@@ -90,6 +95,7 @@ export async function runBackupDressReconcileForAllShops(options?: {
                 variant?: { legacyResourceId?: string } | null;
                 quantity?: number | null;
                 originalUnitPriceSet?: { shopMoney?: { amount?: string } };
+                discountedUnitPriceSet?: { shopMoney?: { amount?: string } };
                 customAttributes?: Array<{ key?: string; value?: string }>;
               }>;
             };
@@ -109,7 +115,9 @@ export async function runBackupDressReconcileForAllShops(options?: {
         order.lineItems?.nodes?.map((row) => ({
           variant_id: row.variant?.legacyResourceId,
           quantity: row.quantity,
-          price: row.originalUnitPriceSet?.shopMoney?.amount,
+          price:
+            row.discountedUnitPriceSet?.shopMoney?.amount ??
+            row.originalUnitPriceSet?.shopMoney?.amount,
           properties: (row.customAttributes ?? []).map((attr) => ({
             name: attr.key,
             value: attr.value,

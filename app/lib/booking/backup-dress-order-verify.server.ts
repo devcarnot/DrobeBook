@@ -176,21 +176,24 @@ export function verifyBackupDressOrderLines(params: {
       params.mainById as Map<string, { price: string | null }>,
       params.backupToMain as Map<string, { price: string | null }>,
     );
-    const actualTier = isBackupVariant ? BACKUP_HIRE_TIER : MAIN_HIRE_TIER;
+    const backupPriceCents = roundBackupPriceCents(standardCents);
+    const paidBackupPrice = Math.abs(line.priceCents - backupPriceCents) <= 1;
+    const actualTier =
+      isBackupVariant || paidBackupPrice ? BACKUP_HIRE_TIER : MAIN_HIRE_TIER;
     const lineKey = `line-${lineIndex}`;
     const unitKeys = unitKeysForLine(lineKey, line.quantity);
 
     for (const unitKey of unitKeys) {
       const match = expectedByKey.get(unitKey);
       if (!match) {
-        if (isBackupVariant) {
+        if (isBackupVariant || paidBackupPrice) {
           pushLineViolation(violations, {
             variantId,
             expectedTier: MAIN_HIRE_TIER,
             actualTier: BACKUP_HIRE_TIER,
             expectedPriceCents: standardCents,
             actualPriceCents: line.priceCents,
-            reason: "Backup variant purchased without an eligible multi-gown group",
+            reason: "Backup pricing purchased without an eligible multi-gown group",
           });
         }
         continue;
@@ -199,7 +202,7 @@ export function verifyBackupDressOrderLines(params: {
       const expectedTier = match.tier;
       const expectedPrice =
         expectedTier === BACKUP_HIRE_TIER
-          ? roundBackupPriceCents(standardCents)
+          ? backupPriceCents
           : standardCents;
       const priceDelta = Math.abs(line.priceCents - expectedPrice);
 
@@ -210,7 +213,7 @@ export function verifyBackupDressOrderLines(params: {
           actualTier,
           expectedPriceCents: expectedPrice,
           actualPriceCents: line.priceCents,
-          reason: "Variant tier does not match server allocation",
+          reason: "Paid hire tier does not match server allocation",
         });
       } else if (priceDelta > 1) {
         pushLineViolation(violations, {

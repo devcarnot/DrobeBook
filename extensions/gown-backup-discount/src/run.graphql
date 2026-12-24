@@ -7,6 +7,9 @@ query RunInput {
         amountPerQuantity {
           amount
         }
+        subtotalAmount {
+          amount
+        }
       }
       deliveryDate: attribute(key: "Delivery Date") {
         value
@@ -38,6 +41,7 @@ query RunInput {
       merchandise {
         __typename
         ... on ProductVariant {
+          title
           product {
             title
           }

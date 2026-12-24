@@ -97,6 +97,50 @@ function lineAmountCents(amount) {
 }
 
 /**
+ * @param {RunInput["cart"]["lines"][number]} line
+ */
+function lineLooksLikeBackupVariant(line) {
+  const variantTitle =
+    line.merchandise?.__typename === "ProductVariant"
+      ? String(line.merchandise?.title ?? "")
+      : "";
+  return /backup|80%/i.test(variantTitle);
+}
+
+/**
+ * Rank and discount from the original hire price. Backup variants are already
+ * 20% of Standard, so using their unit price would apply 80% twice.
+ *
+ * @param {RunInput["cart"]["lines"][number]} line
+ */
+function catalogAmountCents(line) {
+  const quantity = Math.max(1, line.quantity ?? 1);
+  const unitCents = lineAmountCents(line.cost?.amountPerQuantity?.amount);
+  const subtotalCents = lineAmountCents(line.cost?.subtotalAmount?.amount);
+  const catalogUnitCents =
+    subtotalCents > 0 ? Math.round(subtotalCents / quantity) : unitCents;
+  if (lineLooksLikeBackupVariant(line) && catalogUnitCents > 0) {
+    return Math.round(catalogUnitCents / 0.2);
+  }
+  return catalogUnitCents || unitCents;
+}
+
+/**
+ * @param {RunInput["cart"]["lines"][number]} line
+ */
+function alreadyChargedBackupPrice(line) {
+  if (lineLooksLikeBackupVariant(line)) {
+    return true;
+  }
+  const catalogCents = catalogAmountCents(line);
+  const unitCents = lineAmountCents(line.cost?.amountPerQuantity?.amount);
+  if (catalogCents <= 0 || unitCents <= 0) {
+    return false;
+  }
+  return unitCents <= Math.round(catalogCents * 0.2) + 1;
+}
+
+/**
  * @param {number} cents
  */
 function formatDecimalAmount(cents) {
@@ -134,14 +178,15 @@ export function run(input) {
 
     for (const groupLines of groups.values()) {
       const sorted = [...groupLines].sort(
-        (a, b) =>
-          lineAmountCents(b.cost?.amountPerQuantity?.amount) -
-          lineAmountCents(a.cost?.amountPerQuantity?.amount),
+        (a, b) => catalogAmountCents(b) - catalogAmountCents(a),
       );
       const { fullPriceCount } = allocateHireTierCounts(sorted.length);
 
       sorted.forEach((line, index) => {
         if (index < fullPriceCount) {
+          return;
+        }
+        if (alreadyChargedBackupPrice(line)) {
           return;
         }
         targets.push({

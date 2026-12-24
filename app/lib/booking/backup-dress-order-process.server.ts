@@ -22,8 +22,22 @@ type ShopifyOrderLine = {
   variant_id?: number | string | null;
   quantity?: number | null;
   price?: string | null;
+  discount_allocations?: Array<{ amount?: string | null }> | null;
   properties?: Array<{ name: string; value: string }> | null;
 };
+
+function paidUnitPriceCents(row: ShopifyOrderLine): number {
+  const quantity = Math.max(1, Math.floor(Number(row.quantity) || 1));
+  const unitCents = Math.round(Number.parseFloat(String(row.price ?? "0")) * 100);
+  const discountCents = (row.discount_allocations ?? []).reduce((sum, allocation) => {
+    const amount = Number.parseFloat(String(allocation?.amount ?? "0"));
+    if (!Number.isFinite(amount)) {
+      return sum;
+    }
+    return sum + Math.round(amount * 100);
+  }, 0);
+  return Math.max(0, unitCents - Math.round(discountCents / quantity));
+}
 
 export async function processBackupDressOrderWebhook(params: {
   shop: string;
@@ -55,7 +69,7 @@ export async function processBackupDressOrderWebhook(params: {
     .map((row) => ({
       variantId: String(row.variant_id),
       quantity: Math.max(1, Math.floor(Number(row.quantity) || 1)),
-      priceCents: Math.round(Number.parseFloat(String(row.price ?? "0")) * 100),
+      priceCents: paidUnitPriceCents(row),
       properties: Object.fromEntries(
         (row.properties ?? []).map((p) => [String(p.name), String(p.value ?? "")]),
       ),

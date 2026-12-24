@@ -113,4 +113,28 @@ describe("verifyBackupDressOrderLines", () => {
       ),
     ).toBe(true);
   });
+
+  it("accepts backup discount on the standard variant", () => {
+    const violations = verifyBackupDressOrderLines({
+      discountEnabled: true,
+      mainById,
+      backupToMain,
+      lines: [
+        {
+          variantId: "100",
+          quantity: 1,
+          priceCents: 11_000,
+          properties: props(),
+        },
+        {
+          variantId: "101",
+          quantity: 1,
+          priceCents: roundBackupPriceCents(9_000),
+          properties: props(),
+        },
+      ],
+    });
+
+    expect(violations).toHaveLength(0);
+  });
 });
