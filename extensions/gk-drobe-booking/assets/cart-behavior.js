@@ -749,14 +749,33 @@
 
     for (const selector of selectors) {
       const node = document.querySelector(selector);
-      if (node) {
-        return node.closest(
-          ".cart-item, cart-items-component cart-item, .cart-items__row, tr.cart-item, .cart__item, [data-cart-item], .cart-drawer__item, .line-item, [class*='cart-item'], tbody tr",
-        );
+      if (!node) {
+        continue;
+      }
+      const row = node.closest(
+        ".cart-item, cart-items-component cart-item, .cart-items__row, tr.cart-item, .cart__item, [data-cart-item], .cart-drawer__item, .line-item, [class*='cart-item'], tbody tr",
+      );
+      if (row && cartRowMatchesItem(row, item)) {
+        return row;
       }
     }
 
     return null;
+  }
+
+  function cartRowMatchesItem(row, item) {
+    if (!row || !item) {
+      return false;
+    }
+    const text = String(row.textContent || "");
+    const title = String(item.product_title || "");
+    if (title && !text.includes(title)) {
+      return false;
+    }
+    if (isDamageProtectionOrLinkedAddon(item)) {
+      return /damage\s*protection/i.test(text) || text.includes("For item");
+    }
+    return !/damage\s*protection/i.test(text);
   }
 
   function buildVariantSummaryTexts(item) {
@@ -1226,6 +1245,9 @@
           hideClutchUpsellPropertyLines(row, item);
         }
         if (!isBookingItem(item)) {
+          row?.querySelectorAll(".gk-drobe-hire-tier-badge, .gk-drobe-hire-tier-foot").forEach((node) => {
+            node.remove();
+          });
           return;
         }
 

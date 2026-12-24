@@ -177,13 +177,26 @@
     }).format(cents / 100);
   }
 
+  function itemLooksLikeBackupVariant(item) {
+    const variantBits = [
+      item?.variant_title,
+      item?.title,
+      ...(Array.isArray(item?.options_with_values)
+        ? item.options_with_values.map((row) => row?.value)
+        : []),
+    ]
+      .filter(Boolean)
+      .join(" ");
+    return /backup|80%/i.test(variantBits);
+  }
+
   function catalogPriceCents(item, variantMap) {
     const entry = variantMap?.variants?.[String(item.variant_id)];
     if (entry?.mainPriceCents) {
       return entry.mainPriceCents;
     }
     const unit = item.final_price ?? item.price ?? 0;
-    if (entry?.isBackupVariant) {
+    if (entry?.isBackupVariant || itemLooksLikeBackupVariant(item)) {
       return Math.round(unit / PAY_FRACTION);
     }
     return unit;
@@ -556,23 +569,45 @@
     return { cart: currentCart, variantMap: currentMap, changed };
   }
 
+  function rowMatchesCartItem(row, item) {
+    if (!row || !item) {
+      return false;
+    }
+    const text = String(row.textContent || "");
+    const title = String(item.product_title || item.title || "");
+    if (title && !text.includes(title)) {
+      return false;
+    }
+    if (isDamageProtectionOrLinkedAddon(item)) {
+      return /damage\s*protection/i.test(text) || text.includes("For item");
+    }
+    return !/damage\s*protection/i.test(text);
+  }
+
   function findCartRow(item, index) {
     const selectors = [
       `[data-cart-item-key="${item.key}"]`,
       `[data-key="${item.key}"]`,
       `[data-cart-item="${index + 1}"]`,
       `[data-line="${index + 1}"]`,
+      `#CartItem-${index + 1}`,
     ];
     for (const selector of selectors) {
       const node = document.querySelector(selector);
-      if (node) {
-        return node;
+      const row =
+        node?.closest?.(
+          ".cart-item, .cart__item, cart-items-component cart-item, tbody tr",
+        ) ?? node;
+      if (row && rowMatchesCartItem(row, item)) {
+        return row;
       }
     }
-    const rows = document.querySelectorAll(
-      ".cart-item, .cart__item, cart-items-component cart-item, tbody tr",
-    );
-    return rows[index] ?? null;
+    const rows = [
+      ...document.querySelectorAll(
+        ".cart-item, .cart__item, cart-items-component cart-item, tbody tr",
+      ),
+    ];
+    return rows.find((row) => rowMatchesCartItem(row, item)) ?? null;
   }
 
   function findPillHost(row) {
@@ -651,7 +686,7 @@
     hosts.forEach((node) => {
       if (assignment.tier === BACKUP_TIER) {
         node.innerHTML = `<s class="gk-backup-dress-original-price">${originalText}</s> <span class="gk-backup-dress-charged-price">${chargedText}</span>`;
-      } else {
+      } else if (!/\$/.test(node.textContent || "")) {
         node.textContent = chargedText;
       }
     });
