@@ -150,6 +150,13 @@
     return iso >= startIso && iso <= endIso;
   }
 
+  function eventDateIsWithinRentalPeriod(eventDate, deliveryDate, returnDate) {
+    if (!eventDate || !deliveryDate || !returnDate) {
+      return false;
+    }
+    return isBetweenInclusive(eventDate, deliveryDate, returnDate);
+  }
+
   function normalizeShopifyId(id) {
     const text = String(id ?? "").trim();
     const match = text.match(/(\d+)$/);
@@ -382,6 +389,16 @@
           this.eventDateInput.value = "";
           this.state.eventDate = "";
           this.showError("Please choose an event date that is today or later.");
+          this.updateSummary();
+          return;
+        }
+        if (
+          this.state.deliveryDate &&
+          this.state.returnDate &&
+          !eventDateIsWithinRentalPeriod(value, this.state.deliveryDate, this.state.returnDate)
+        ) {
+          this.state.eventDate = value;
+          this.showError("Please choose an event date within your rental period.");
           this.updateSummary();
           return;
         }
@@ -1210,12 +1227,31 @@
 
     syncEventDateMin() {
       if (!this.eventDateInput) return;
-      const minDate = todayLocalIso();
+      const today = todayLocalIso();
+      const deliveryDate = this.state.deliveryDate || "";
+      const returnDate = this.state.returnDate || "";
+      const minDate = deliveryDate && deliveryDate > today ? deliveryDate : today;
       this.eventDateInput.min = minDate;
+      if (returnDate) {
+        this.eventDateInput.max = returnDate;
+      } else {
+        this.eventDateInput.removeAttribute("max");
+      }
       if (isPastIsoDate(this.eventDateInput.value)) {
         this.eventDateInput.value = "";
         this.state.eventDate = "";
       }
+    }
+
+    eventDateOutsideRentalPeriod() {
+      if (!this.state.eventDate || !this.state.deliveryDate || !this.state.returnDate) {
+        return false;
+      }
+      return !eventDateIsWithinRentalPeriod(
+        this.state.eventDate,
+        this.state.deliveryDate,
+        this.state.returnDate,
+      );
     }
 
     applyDefaults() {
@@ -1246,6 +1282,7 @@
     }
 
     async onSelectionChanged() {
+      this.syncEventDateMin();
       this.updateSummary();
       await this.loadCalendarAvailability();
     }
@@ -1538,16 +1575,22 @@
       this.state.deliveryDate = iso;
       this.state.returnDate = computeReturnDate(iso, this.state.durationDays);
       this.state.previewStartDate = "";
+      this.syncEventDateMin();
       this.updateCalendarHighlights();
       this.updateSummary();
       this.updateWaitlistVisibility();
-      this.clearError();
+      if (this.eventDateOutsideRentalPeriod()) {
+        this.showError("Please choose an event date within your rental period.");
+      } else {
+        this.clearError();
+      }
     }
 
     clearDeliveryDate() {
       this.state.deliveryDate = "";
       this.state.returnDate = "";
       this.state.previewStartDate = "";
+      this.syncEventDateMin();
       this.updateCalendarHighlights();
       this.updateSummary();
       this.updateWaitlistVisibility();
@@ -1612,6 +1655,11 @@
           this.state.deliveryDate &&
           this.state.eventDate &&
           !isPastIsoDate(this.state.eventDate) &&
+          eventDateIsWithinRentalPeriod(
+            this.state.eventDate,
+            this.state.deliveryDate,
+            this.state.returnDate,
+          ) &&
           this.allTermsAccepted(),
       );
     }
@@ -1644,6 +1692,17 @@
 
       if (isPastIsoDate(this.state.eventDate)) {
         this.showError("Please choose an event date that is today or later.");
+        return;
+      }
+
+      if (
+        !eventDateIsWithinRentalPeriod(
+          this.state.eventDate,
+          this.state.deliveryDate,
+          this.state.returnDate,
+        )
+      ) {
+        this.showError("Please choose an event date within your rental period.");
         return;
       }
 
