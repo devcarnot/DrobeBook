@@ -1110,6 +1110,17 @@ html.gk-backup-pricing-busy .cart-items {
   text-decoration: line-through;
 }
 
+.gk-backup-dress-original-price {
+  margin-right: 0.35rem;
+  color: #9a9a9a;
+  text-decoration: line-through;
+}
+
+.gk-drobe-checkout-blocked {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
 .gk-backup-dress-pill {
   display: inline-flex;
   align-items: center;

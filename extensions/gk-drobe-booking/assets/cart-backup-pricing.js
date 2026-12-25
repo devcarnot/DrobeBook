@@ -228,7 +228,12 @@
 
     const now = Date.now();
     if (variantMapCache && now - variantMapFetchedAt < 60_000) {
-      const missing = ids.length ? ids.some((id) => !variantMapCache.variants?.[id]) : false;
+      const missing = ids.length
+        ? ids.some((id) => {
+            const entry = variantMapCache.variants?.[id];
+            return !entry || (entry.isBackupVariant && !entry.mainVariantId);
+          })
+        : false;
       if (!missing) {
         return variantMapCache;
       }
@@ -602,7 +607,10 @@
           continue;
         }
 
-        if (onBackupVariant && mainVariantId && String(mainVariantId) !== String(item.variant_id)) {
+        if (onBackupVariant) {
+          if (!mainVariantId || String(mainVariantId) === String(item.variant_id)) {
+            continue;
+          }
           cart = await swapLineVariant(item, mainVariantId, cleaned);
         } else {
           cart = await changeLineProperties(item.key, item.quantity ?? 1, cleaned);
@@ -907,8 +915,11 @@
         if (!onBackupVariant && !soloGownHasBackupArtifacts(props)) {
           continue;
         }
+        if (onBackupVariant && (!mainVariantId || String(mainVariantId) === String(item.variant_id))) {
+          continue;
+        }
         changed = true;
-        if (onBackupVariant && mainVariantId && String(mainVariantId) !== String(item.variant_id)) {
+        if (onBackupVariant) {
           cart = await swapLineVariant(item, mainVariantId, cleaned);
         } else {
           cart = await changeLineProperties(item.key, item.quantity ?? 1, cleaned);

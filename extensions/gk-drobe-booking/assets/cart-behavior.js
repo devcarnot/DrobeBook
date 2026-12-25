@@ -1090,7 +1090,11 @@
       return null;
     }
     const intended = window.__gkDrobeIntendedHireTiers?.get?.(item.key);
-    const isBackup = intended ? intended === "backup" : detectBackupHireItem(item, row);
+    const isBackup = gownLooksLikeBackupVariant(item)
+      ? true
+      : intended
+        ? intended === "backup"
+        : detectBackupHireItem(item, row);
     if (isBackup) {
       return { label: "Backup dress · 80% off", isBackup: true };
     }
@@ -1131,27 +1135,8 @@
     });
   }
 
-  function styleOriginalHirePriceRow(row, isBackup) {
+  function hideOriginalHirePriceRow(row) {
     if (!row) {
-      return;
-    }
-
-    if (isBackup) {
-      row.querySelectorAll("dt").forEach((dt) => {
-        if (!/^Original hire price$/i.test(normalizeToken(dt.textContent))) {
-          return;
-        }
-        const dd = dt.nextElementSibling;
-        if (dd?.matches("dd")) {
-          dd.classList.add("gk-drobe-hire-compare-price");
-        }
-      });
-
-      row.querySelectorAll("li, p, dd, span").forEach((node) => {
-        if (/^Original hire price:/i.test(String(node.textContent || "").trim())) {
-          node.classList.add("gk-drobe-hire-compare-price");
-        }
-      });
       return;
     }
 
@@ -1167,6 +1152,97 @@
         }
       }
     });
+  }
+
+  function paintBackupComparePrice(row, item) {
+    if (!row || !item) {
+      return;
+    }
+
+    const tier = resolveHireTierDisplay(row, item);
+    if (!tier?.isBackup) {
+      return;
+    }
+
+    const originalCents = catalogHirePriceCents(item);
+    const chargedCents = Math.round(originalCents * 0.2);
+    if (originalCents <= chargedCents) {
+      return;
+    }
+
+    const originalText = formatMoneyFromCents(originalCents);
+    const chargedText = formatMoneyFromCents(chargedCents);
+    const hosts = [
+      ...row.querySelectorAll(
+        ".cart-item__totals .price, .cart-item__price-wrapper .price, td:last-child .price, .price",
+      ),
+    ].filter((node) => !node.closest(".gk-backup-dress-price-wrap, .cart-item__details"));
+
+    hosts.forEach((node) => {
+      const current = node.textContent.replace(/\s+/g, " ").trim();
+      if (current.includes(originalText) && current.includes(chargedText) && node.querySelector("s")) {
+        return;
+      }
+      node.innerHTML = `<s class="gk-backup-dress-original-price">${originalText}</s> <span class="gk-backup-dress-charged-price">${chargedText}</span>`;
+    });
+  }
+
+  function gownLooksLikeBackupVariant(item) {
+    const variantBits = [
+      item?.variant_title,
+      item?.title,
+      ...(Array.isArray(item?.options_with_values)
+        ? item.options_with_values.map((row) => row?.value)
+        : []),
+    ]
+      .filter(Boolean)
+      .join(" ");
+    return /backup|80%/i.test(variantBits);
+  }
+
+  function cartHasLoneBackupDress(cart) {
+    const groups = new Map();
+    (cart?.items ?? []).forEach((item) => {
+      if (!isBookingItem(item)) {
+        return;
+      }
+      const groupKey = hirePeriodGroupKey(item.properties);
+      if (!groupKey) {
+        return;
+      }
+      const bucket = groups.get(groupKey) ?? [];
+      bucket.push(item);
+      groups.set(groupKey, bucket);
+    });
+
+    for (const groupItems of groups.values()) {
+      if (groupItems.length >= 2) {
+        continue;
+      }
+      if (groupItems.some((item) => gownLooksLikeBackupVariant(item))) {
+        return true;
+      }
+    }
+
+    return (cart?.items ?? []).some(
+      (item) => isBookingItem(item) && gownLooksLikeBackupVariant(item) && !hirePeriodGroupKey(item.properties),
+    );
+  }
+
+  function setCheckoutBlockedForLoneBackup(blocked) {
+    document
+      .querySelectorAll(
+        'button[name="checkout"], input[name="checkout"], .cart__checkout-button, [data-cart-checkout]',
+      )
+      .forEach((node) => {
+        if (!(node instanceof HTMLButtonElement || node instanceof HTMLInputElement)) {
+          node.toggleAttribute("aria-disabled", blocked);
+          node.classList.toggle("gk-drobe-checkout-blocked", blocked);
+          return;
+        }
+        node.disabled = blocked;
+        node.classList.toggle("gk-drobe-checkout-blocked", blocked);
+      });
   }
 
   function syncHireTierPill(row, item) {
@@ -1199,7 +1275,8 @@
     host.appendChild(foot);
 
     row.dataset.gkDrobeHireType = tier.isBackup ? "backup" : "main";
-    styleOriginalHirePriceRow(row, tier.isBackup);
+    hideOriginalHirePriceRow(row);
+    paintBackupComparePrice(row, item);
   }
 
   function findCartRowFallback(item) {
@@ -1253,6 +1330,15 @@
 
         hideVariantSummaryInRow(row, item);
       });
+      const loneBackup = cartHasLoneBackupDress(cart);
+      setCheckoutBlockedForLoneBackup(loneBackup);
+      if (
+        loneBackup &&
+        typeof window.__gkDrobeScheduleBackupPricing === "function" &&
+        !window.__gkDrobeBackupPricingMutating
+      ) {
+        window.__gkDrobeScheduleBackupPricing();
+      }
     } catch {
       document
         .querySelectorAll(
@@ -1461,10 +1547,41 @@
 
   window.__gkDrobeEnhanceCartUi = enhanceCartUi;
 
+  function guardCheckoutForLoneBackup(event) {
+    const cart = window.__gkDrobeLastCart;
+    if (!cartHasLoneBackupDress(cart)) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    setCheckoutBlockedForLoneBackup(true);
+    if (typeof window.__gkDrobeScheduleBackupPricing === "function") {
+      window.__gkDrobeScheduleBackupPricing();
+    }
+  }
+
   function init() {
     watchCartRequests();
     watchCartInteractions();
     observeCartDom();
+    document.addEventListener("submit", guardCheckoutForLoneBackup, true);
+    document.addEventListener(
+      "click",
+      (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) {
+          return;
+        }
+        if (
+          target.closest(
+            'button[name="checkout"], input[name="checkout"], .cart__checkout-button, [data-cart-checkout]',
+          )
+        ) {
+          guardCheckoutForLoneBackup(event);
+        }
+      },
+      true,
+    );
     scheduleRefresh(0);
   }
 
