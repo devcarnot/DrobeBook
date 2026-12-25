@@ -384,7 +384,7 @@
     bindEvents() {
       this.eventDateInput?.addEventListener("change", () => {
         const value = this.eventDateInput.value;
-        this.eventDateInput.min = todayLocalIso();
+        this.syncEventDateMin();
         if (isPastIsoDate(value)) {
           this.eventDateInput.value = "";
           this.state.eventDate = "";
