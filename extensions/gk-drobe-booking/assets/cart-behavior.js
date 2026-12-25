@@ -317,13 +317,23 @@
     return /\/cart(\/|$|\?)/i.test(`${window.location.pathname}${window.location.search}`);
   }
 
+  let userActionPricingTimer = 0;
+
   function pauseBackupForUserAction() {
     if (typeof window.__gkDrobePauseBackupPricing === "function") {
-      window.__gkDrobePauseBackupPricing(120_000);
+      window.__gkDrobePauseBackupPricing(2500);
     } else {
-      window.__gkDrobePauseBackupPricingUntil = Date.now() + 120_000;
+      window.__gkDrobePauseBackupPricingUntil = Date.now() + 2500;
     }
-    window.__gkDrobeIgnoreCartMutationsUntil = Date.now() + 8000;
+    window.__gkDrobeIgnoreCartMutationsUntil = Date.now() + 2500;
+    setCheckoutBlockedForLoneBackup(true);
+    window.clearTimeout(userActionPricingTimer);
+    userActionPricingTimer = window.setTimeout(() => {
+      if (typeof window.__gkDrobeScheduleBackupPricing === "function") {
+        window.__gkDrobeScheduleBackupPricing();
+      }
+      void enhanceCartUi();
+    }, 2700);
   }
 
   async function removeLines(keys) {
@@ -676,9 +686,7 @@
     if (
       cart.item_count > 0 &&
       typeof window.__gkDrobeScheduleBackupPricing === "function" &&
-      !window.__gkDrobeBackupPricingMutating &&
-      Date.now() >= (window.__gkDrobeIgnoreCartMutationsUntil || 0) &&
-      Date.now() >= (window.__gkDrobePauseBackupPricingUntil || 0)
+      !window.__gkDrobeBackupPricingMutating
     ) {
       window.__gkDrobeScheduleBackupPricing();
     }
@@ -1383,9 +1391,7 @@
     if (
       cart.item_count > 0 &&
       typeof window.__gkDrobeScheduleBackupPricing === "function" &&
-      !window.__gkDrobeBackupPricingMutating &&
-      Date.now() >= (window.__gkDrobeIgnoreCartMutationsUntil || 0) &&
-      Date.now() >= (window.__gkDrobePauseBackupPricingUntil || 0)
+      !window.__gkDrobeBackupPricingMutating
     ) {
       window.__gkDrobeScheduleBackupPricing();
     }
@@ -1549,7 +1555,10 @@
 
   function guardCheckoutForLoneBackup(event) {
     const cart = window.__gkDrobeLastCart;
-    if (!cartHasLoneBackupDress(cart)) {
+    const checkoutAlreadyBlocked = Boolean(
+      document.querySelector(".gk-drobe-checkout-blocked, button[name='checkout'][disabled]"),
+    );
+    if (!cartHasLoneBackupDress(cart) && !checkoutAlreadyBlocked) {
       return;
     }
     event.preventDefault();
@@ -1558,6 +1567,14 @@
     if (typeof window.__gkDrobeScheduleBackupPricing === "function") {
       window.__gkDrobeScheduleBackupPricing();
     }
+    void fetchCart()
+      .then((fresh) => {
+        window.__gkDrobeLastCart = fresh;
+        if (!cartHasLoneBackupDress(fresh)) {
+          setCheckoutBlockedForLoneBackup(false);
+        }
+      })
+      .catch(() => undefined);
   }
 
   function init() {

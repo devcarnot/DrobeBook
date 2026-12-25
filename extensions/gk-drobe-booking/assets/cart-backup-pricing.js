@@ -958,13 +958,16 @@
     if (!isCartPage()) {
       return;
     }
-    if (isBackupPricingPaused() || isRateLimited()) {
+    if (isRateLimited()) {
       return;
     }
+    const pauseWait = isBackupPricingPaused()
+      ? Math.max(0, (window.__gkDrobePauseBackupPricingUntil || 0) - Date.now() + 50)
+      : 0;
     window.clearTimeout(pricingScheduleTimer);
     pricingScheduleTimer = window.setTimeout(() => {
       void executeBackupPricingRun({ uiOnly: false, priority });
-    }, delay);
+    }, Math.max(delay, pauseWait));
   }
 
   async function executeBackupPricingRun(options = {}) {
