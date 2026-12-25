@@ -1223,6 +1223,8 @@
           this.state.durationLabel = match.label;
         }
       }
+
+      this.syncEventDateMin();
     }
 
     syncEventDateMin() {
