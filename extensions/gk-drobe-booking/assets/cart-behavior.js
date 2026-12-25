@@ -1180,6 +1180,10 @@
 
     const originalText = formatMoneyFromCents(originalCents);
     const chargedText = formatMoneyFromCents(chargedCents);
+    if (item.product_title && !String(row.textContent || "").includes(item.product_title)) {
+      return;
+    }
+
     const hosts = [
       ...row.querySelectorAll(
         ".cart-item__totals .price, .cart-item__price-wrapper .price, td:last-child .price, .price",
@@ -1224,10 +1228,9 @@
     });
 
     for (const groupItems of groups.values()) {
-      if (groupItems.length >= 2) {
-        continue;
-      }
-      if (groupItems.some((item) => gownLooksLikeBackupVariant(item))) {
+      const backupCount = groupItems.filter((item) => gownLooksLikeBackupVariant(item)).length;
+      const allowedBackup = Math.floor(groupItems.length / 2);
+      if (backupCount > allowedBackup) {
         return true;
       }
     }

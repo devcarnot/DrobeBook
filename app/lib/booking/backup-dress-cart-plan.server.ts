@@ -39,6 +39,22 @@ function targetVariantForTier(
   return entry.mainVariantId;
 }
 
+export function applyCatalogHirePrices(
+  lines: CartPlanLineInput[],
+  map: BackupVariantMapResponse,
+): CartPlanLineInput[] {
+  return lines.map((line) => {
+    const entry = map.variants[String(line.variantId ?? "")];
+    if (!entry?.mainPriceCents) {
+      return line;
+    }
+    return {
+      ...line,
+      priceCents: entry.mainPriceCents,
+    };
+  });
+}
+
 export async function buildBackupCartPlan(
   shop: string,
   lines: CartPlanLineInput[],
@@ -52,7 +68,7 @@ export async function buildBackupCartPlan(
     ...new Set(lines.map((line) => String(line.variantId ?? "")).filter(Boolean)),
   ];
   const map = await getBackupVariantMapFromDatabase(shop, variantIds);
-  const assignments = computeBackupDressAssignments(lines);
+  const assignments = computeBackupDressAssignments(applyCatalogHirePrices(lines, map));
 
   const actions: CartPlanAction[] = [];
 

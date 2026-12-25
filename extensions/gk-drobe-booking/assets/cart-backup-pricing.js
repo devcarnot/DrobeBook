@@ -192,18 +192,15 @@
 
   function catalogPriceCents(item, variantMap) {
     const entry = variantMap?.variants?.[String(item.variant_id)];
+    if (entry?.mainPriceCents) {
+      return entry.mainPriceCents;
+    }
     const original = item.original_price ?? item.price ?? 0;
     const charged = item.final_price ?? item.price ?? original;
     const looksLikeBackup = Boolean(entry?.isBackupVariant) || itemLooksLikeBackupVariant(item);
     if (looksLikeBackup) {
-      if (entry?.mainPriceCents && entry.mainPriceCents > Math.max(original, charged)) {
-        return entry.mainPriceCents;
-      }
-      const backupUnit = original > 0 ? original : charged;
+      const backupUnit = charged > 0 ? charged : original;
       return Math.round(backupUnit / PAY_FRACTION);
-    }
-    if (entry?.mainPriceCents) {
-      return entry.mainPriceCents;
     }
     return original || charged;
   }
@@ -264,6 +261,33 @@
       return entry.backupVariantId;
     }
     return entry.mainVariantId;
+  }
+
+  function findExcessBackupLine(cart, variantMap) {
+    const groups = new Map();
+    uniqueGownCartItems(cart.items ?? []).forEach((item) => {
+      const groupKey = hirePeriodGroupKey(normalizeProperties(item.properties));
+      if (!groupKey) {
+        return;
+      }
+      const bucket = groups.get(groupKey) ?? [];
+      bucket.push(item);
+      groups.set(groupKey, bucket);
+    });
+
+    for (const groupItems of groups.values()) {
+      const allowedBackup = Math.floor(groupItems.length / 2);
+      const backupLines = groupItems
+        .filter((item) => {
+          const entry = variantMap?.variants?.[String(item.variant_id)];
+          return Boolean(entry?.isBackupVariant) || itemLooksLikeBackupVariant(item);
+        })
+        .sort((a, b) => catalogPriceCents(b, variantMap) - catalogPriceCents(a, variantMap));
+      if (backupLines.length > allowedBackup) {
+        return backupLines[0];
+      }
+    }
+    return null;
   }
 
   function uniqueGownCartItems(cartItems) {
@@ -374,6 +398,22 @@
     }
 
     return assignments;
+  }
+
+  function planKeepsBackupLimit(plan, cart, variantMap) {
+    const local = computeAssignments(cart.items ?? [], variantMap);
+    const localBackup = local
+      .filter((row) => row.tier === BACKUP_TIER)
+      .map((row) => row.key)
+      .sort();
+    const planBackup = (plan ?? [])
+      .filter((row) => row.tier === BACKUP_TIER)
+      .map((row) => row.key)
+      .sort();
+    if (localBackup.length !== planBackup.length) {
+      return false;
+    }
+    return localBackup.every((key, index) => key === planBackup[index]);
   }
 
   function propertiesNeedUpdate(current, next) {
@@ -522,10 +562,11 @@
       return { cart, changed: false };
     }
 
+    const localAssignments = computeAssignments(cart.items ?? [], variantMap);
     const serverPlan = await fetchServerCartPlan(cart, variantMap);
     const assignments =
-      serverPlan === null
-        ? computeAssignments(cart.items ?? [], variantMap)
+      serverPlan === null || !planKeepsBackupLimit(serverPlan, cart, variantMap)
+        ? localAssignments
         : serverPlan;
 
     const itemsByKey = new Map(
@@ -582,6 +623,20 @@
           );
         }
         return { cart, changed: true };
+      }
+
+      const excessBackup = findExcessBackupLine(cart, variantMap);
+      if (excessBackup) {
+        const entry = variantMap?.variants?.[String(excessBackup.variant_id)];
+        const mainVariantId = entry?.mainVariantId ?? null;
+        if (mainVariantId && String(mainVariantId) !== String(excessBackup.variant_id)) {
+          cart = await swapLineVariant(
+            excessBackup,
+            mainVariantId,
+            cleanupSoloGownProperties(normalizeProperties(excessBackup.properties)),
+          );
+          return { cart, changed: true };
+        }
       }
 
       for (const item of cart.items ?? []) {

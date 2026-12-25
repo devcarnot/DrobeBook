@@ -45,6 +45,16 @@ describe("allocateHireTierCounts", () => {
 });
 
 describe("computeBackupDressAssignments", () => {
+  it("keeps the higher catalog price as main even when both lines are already backup-priced", () => {
+    const assignments = computeBackupDressAssignments([
+      gownLine("romeo", 14_700, {}, { variantId: "romeo-backup" }),
+      gownLine("jude", 11_000, {}, { variantId: "jude-backup" }),
+    ]);
+
+    expect(assignments.find((row) => row.key === "romeo")?.tier).toBe(MAIN_HIRE_TIER);
+    expect(assignments.find((row) => row.key === "jude")?.tier).toBe(BACKUP_HIRE_TIER);
+  });
+
   it("charges most expensive at full price and cheapest as backup", () => {
     const assignments = computeBackupDressAssignments([
       gownLine("a", 15_900),
